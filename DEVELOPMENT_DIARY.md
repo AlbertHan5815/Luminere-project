@@ -23,6 +23,55 @@ Copy this block to the **top** of the log (newest first):
 
 ## Log
 
+### 2026-09-01 — Python skill v1 (F1–F10)
+
+- **Phase:** scaffolding
+- **Worked on:**
+  - Built the Cursor project skill so scoring lives in Python, not in the prompt
+  - CLI pipeline: user turn → theme/shift/priority → gate keep/skip/block → JSONL ledger → HTML stream
+  - Paper pivot demo: JWT login → restyle the login button (`python scripts/pipeline.py demo`)
+  - Self-test for that pivot (`python scripts/selftest.py`)
+- **Decisions:**
+  - Skill path: `.cursor/skills/dialogue-state-gating/` (Cursor-discoverable project skill)
+  - Default scorer: **lexical**. Embedding scorer uses sentence-transformers when installed, else hashed character n-grams. τ = 0.35 lexical / 0.40 embedding — **working, not frozen**
+  - Rank weights stay 0.4 / 0.3 / 0.2 / 0.1 until the formal experiment
+  - F7: if theme confidence < 0.28, `turn` returns one clarification and the agent must not fetch
+  - F8: `data/memory.json` splits working vs session memory; the gate reads working memory
+- **Files touched:**
+  - `.cursor/skills/dialogue-state-gating/SKILL.md`
+  - `.cursor/skills/dialogue-state-gating/scripts/*.py`
+  - `.cursor/skills/dialogue-state-gating/data/keywords.json`
+  - `PLAN_BOOK.md` §4
+  - `DEVELOPMENT_DIARY.md`
+- **Next:**
+  - Step 8: scripted tasks C0–C4 under `experiments/runs/`
+  - Freeze encoder, τ, and rank weights on a small labeled validation set before formal runs
+
+---
+
+### 2026-09-01 — Promotion review: paper design → scaffolding
+
+- **Phase:** scaffolding (promoted from paper design)
+- **Worked on:**
+  - Audited [`PLAN_BOOK.md`](PLAN_BOOK.md) §4.2 against the repo, git history, and this diary
+  - Checked which build-sequence items and open choices could be promoted, and which could not
+- **Promotions made:**
+  - **Step 0 stays Done.** Research framing, RQ, F1–F10, color grammar, and incoming-fetch bullets are agreed on paper. No further paper-design work is required before scripts.
+  - **Phase: paper design → scaffolding.** The plan book already said the design was complete enough to start scaffolding (26 Aug); this diary had not recorded that promotion. Next work is §4.2 step 1.
+  - **Skill location (one §4.5 choice).** Use a **project skill** in this repository, not a personal skill under `~/.cursor/skills/`. The experiment must live in the git repo so runs are reproducible. Exact folder (`skill/` vs `.cursor/skills/dialogue-state-gating/`) is still open until step 5.
+- **Not promoted (nothing to raise yet):**
+  - Steps 1–9 remain **Not started**. The working tree still has only `PLAN_BOOK.md` and this diary; no `keywords.json`, scripts, `SKILL.md`, or experiment logs.
+  - Encoder (sentence-transformer vs host embeddings), rank weights, τ, and whether C4 is a user study or a qualitative demo stay open. Do not freeze them until there is a scorer and a validation set.
+- **Backfill (26 Aug, never logged here):**
+  - Repo is on GitHub as [AlbertHan5815/Luminere-project](https://github.com/AlbertHan5815/Luminere-project), branch `main`, commit `a2ffae8`
+- **Files touched:**
+  - `DEVELOPMENT_DIARY.md`
+- **Next:**
+  - Start step 1: `keywords.json` schema + `keyword_table.py` (CLI-testable)
+  - Optionally pick the skill folder path before writing `SKILL.md`
+
+---
+
 ### 2026-08-26 — Plan book and diary created
 
 - **Phase:** paper design (closing the planning pass)
@@ -113,14 +162,19 @@ Copy this block to the **top** of the log (newest first):
 
 ---
 
-## Progress snapshot (26 August 2026)
+## Progress snapshot (1 September 2026)
 
 | Item | Status |
 |---|---|
 | Research question | Agreed |
-| Functions F1–F10 | Agreed on paper |
-| Color grammar (green / grey / red) | Agreed |
-| Incoming-fetch bullets + P1–P3 series | Agreed |
-| Plan book | Created |
-| Python skill scripts | Not started |
-| Formal experiment runs | Not started |
+| Functions F1–F10 | Implemented in the Python skill (v1) |
+| Color grammar (green / grey / red) | Replay HTML |
+| Incoming-fetch bullets + P1–P3 series | Implemented |
+| Plan book | Updated (§4 living section) |
+| Paper design (step 0) | Closed |
+| Skill location | `.cursor/skills/dialogue-state-gating/` |
+| GitHub remote | `AlbertHan5815/Luminere-project` (`main`) |
+| Python skill scripts (steps 1–7, 9) | **v1 done** |
+| Encoder / τ / rank weights | Working defaults, not frozen |
+| C4 study vs demo | Still open |
+| Formal experiment runs (step 8) | Not started |

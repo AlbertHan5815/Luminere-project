@@ -1,0 +1,3 @@
+# Optional. Stdlib is enough for lexical + hashed-n-gram embedding.
+# For the F5 sentence-transformer scorer:
+sentence-transformers>=3.0.0

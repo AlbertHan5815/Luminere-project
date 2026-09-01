@@ -3,7 +3,7 @@
 **Undergraduate research plan book**  
 **Field:** computer science — machine learning / applied AI for developer tools  
 **Artifact:** a Python agent skill plus a controlled experiment  
-**Last updated:** 26 August 2026
+**Last updated:** 1 September 2026
 
 This document is the program plan. Keep **Introduction** and **Methodology** stable unless the research question changes. Update **Experiment and development** whenever implementation or evaluation design changes. Record day-to-day progress in [`DEVELOPMENT_DIARY.md`](DEVELOPMENT_DIARY.md), not here.
 
@@ -413,21 +413,32 @@ A conservative gate can look “efficient” by fetching less and then failing t
 
 > Update this section whenever build order, file layout, or evaluation protocol changes. Put the dated narrative in the diary.
 
-**Phase now:** paper design complete enough to start scaffolding. Implementation of Python scripts has **not** started.
+**Phase now:** scaffolding — Python skill v1 is runnable from the CLI. Formal ablation C0–C4 has **not** started.
 
-**Last change:** 26 August 2026 — plan book and development diary created from the research conversations.
+**Last change:** 1 September 2026 — project skill at `.cursor/skills/dialogue-state-gating/` (F1–F10, basic F7/F8).
 
-### 4.1 Planned repository layout
+### 4.1 Repository layout
 
 ```
 dialogue-state-gating-research/
-  PLAN_BOOK.md                 ← this file
+  PLAN_BOOK.md
   DEVELOPMENT_DIARY.md
-  skill/                       ← Cursor agent skill (to be added)
+  .cursor/skills/dialogue-state-gating/   ← Cursor project skill
     SKILL.md
     scripts/
-  experiments/                 ← task scripts, logs, figures (to be added)
-  data/                        ← keyword tables, JSONL logs (to be added)
+      pipeline.py              ← turn / fetch / demo / metrics
+      keyword_table.py         ← F2
+      theme_tracker.py         ← F1 + F4
+      theme_priority.py        ← F10
+      relevance_gate.py        ← F3, F5, F6
+      visualize_stream.py      ← F9
+    data/
+      keywords.json
+      themes.json              ← generated
+      memory.json              ← generated (F8 working / session)
+      events.jsonl             ← generated ledger
+      stream.html              ← generated replay
+  experiments/                 ← task scripts, logs, figures (not started)
 ```
 
 ### 4.2 Build sequence
@@ -437,15 +448,15 @@ Work in this order so the experiment has something to measure before the UI is f
 | Step | Deliverable | Status |
 |---|---|---|
 | 0 | Research framing, RQ, F1–F10, visual grammar | **Done** (this book) |
-| 1 | `keywords.json` schema + `keyword_table.py` | Not started |
-| 2 | JSONL event schema + `relevance_gate.py` lexical scorer | Not started |
-| 3 | `theme_tracker.py` + `theme_priority.py` | Not started |
-| 4 | `visualize_stream.py` (bullets + green/grey/red replay) | Not started |
-| 5 | `SKILL.md` wiring: when the agent must run the scripts | Not started |
-| 6 | Embedding scorer (F5) and τ selection | Not started |
-| 7 | Shift detector (F4) | Not started |
+| 1 | `keywords.json` schema + `keyword_table.py` | **Done** |
+| 2 | JSONL event schema + `relevance_gate.py` lexical scorer | **Done** |
+| 3 | `theme_tracker.py` + `theme_priority.py` | **Done** |
+| 4 | `visualize_stream.py` (bullets + green/grey/red replay) | **Done** |
+| 5 | `SKILL.md` wiring: when the agent must run the scripts | **Done** |
+| 6 | Embedding scorer (F5) and τ selection | **Working default** (not frozen) |
+| 7 | Shift detector (F4) | **Done** (lexical/ngram drop + shift cues) |
 | 8 | Scripted tasks C0–C4 + ledger metrics | Not started |
-| 9 | Optional F7 / F8 | Not started |
+| 9 | Optional F7 / F8 | **Basic v1** (clarify JSON + working/session memory) |
 
 ### 4.3 How development will run
 
@@ -466,11 +477,11 @@ Work in this order so the experiment has something to measure before the UI is f
 
 Record the decision in the diary when made.
 
-- Sentence-transformer vs host embeddings  
-- Exact values of rank weights (currently 0.4 / 0.3 / 0.2 / 0.1)  
-- Threshold τ  
-- Whether C4 is a second user study or only a qualitative demo  
-- Personal skill (`~/.cursor/skills/`) vs project skill (`.cursor/skills/`)
+- **Skill location:** decided 1 Sep 2026 — project skill at `.cursor/skills/dialogue-state-gating/`
+- **Encoder:** working default is lexical; `--scorer embedding` uses `sentence-transformers` `all-MiniLM-L6-v2` if installed, otherwise hashed character n-grams. **Not frozen** for the formal experiment.
+- Exact values of rank weights (currently 0.4 / 0.3 / 0.2 / 0.1) — working, not frozen
+- Threshold τ (currently 0.35 lexical, 0.40 embedding) — working, not frozen
+- Whether C4 is a second user study or only a qualitative demo
 
 ---
 

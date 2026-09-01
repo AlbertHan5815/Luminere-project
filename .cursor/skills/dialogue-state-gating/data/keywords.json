@@ -1,0 +1,14 @@
+{
+  "allow": [
+    "JWT",
+    "login button",
+    "variant props"
+  ],
+  "block": [
+    "flask-login",
+    "dashboard"
+  ],
+  "aliases": {
+    "json web token": "JWT"
+  }
+}
