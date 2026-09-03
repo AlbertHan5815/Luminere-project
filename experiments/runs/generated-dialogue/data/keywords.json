@@ -1,0 +1,14 @@
+{
+  "allow": [
+    "Redis",
+    "sliding window",
+    "OpenAPI"
+  ],
+  "block": [
+    "memcached",
+    "GraphQL"
+  ],
+  "aliases": {
+    "open api": "OpenAPI"
+  }
+}

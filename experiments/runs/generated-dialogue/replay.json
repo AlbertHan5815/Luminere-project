@@ -1,0 +1,799 @@
+{
+  "ok": true,
+  "id": "generated-dialogue-2026-09-02",
+  "data_dir": "C:\\Users\\Hanmo\\dialogue-state-gating-research\\experiments\\runs\\generated-dialogue\\data",
+  "stream": "C:\\Users\\Hanmo\\dialogue-state-gating-research\\experiments\\runs\\generated-dialogue\\stream.html",
+  "metrics": {
+    "n": 14,
+    "counts": {
+      "keep": 3,
+      "skip": 5,
+      "block": 6
+    },
+    "tokens_proposed": 53650,
+    "tokens_kept": 610,
+    "tokens_saved": 53040,
+    "save_ratio": 0.9886,
+    "latency_ms_total": 24.17
+  },
+  "transcript": [
+    {
+      "turn": {
+        "turn": 1,
+        "shift": {
+          "detected": false,
+          "reason": "no current P1"
+        },
+        "candidates": [
+          "Redis sliding window",
+          "src/middleware/ratelimit.py",
+          "checkout endpoint timing out"
+        ],
+        "attached": [
+          {
+            "id": "t1",
+            "label": "Redis sliding window",
+            "how": "opened",
+            "similarity": 0.0
+          },
+          {
+            "id": "t1",
+            "label": "Redis sliding window",
+            "how": "attached",
+            "similarity": 0.1754
+          },
+          {
+            "id": "t2",
+            "label": "checkout endpoint timing out",
+            "how": "opened",
+            "similarity": 0.0674
+          }
+        ],
+        "ranked": [
+          {
+            "id": "t1",
+            "label": "Redis sliding window",
+            "status": "active",
+            "created_turn": 1,
+            "last_mention_turn": 1,
+            "mention_count": 2,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.5,
+            "rank_score": 0.82,
+            "priority": 1,
+            "bullet": "P1",
+            "budget_share": 0.625
+          },
+          {
+            "id": "t2",
+            "label": "checkout endpoint timing out",
+            "status": "active",
+            "created_turn": 1,
+            "last_mention_turn": 1,
+            "mention_count": 1,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.4,
+            "rank_score": 0.66,
+            "priority": 2,
+            "bullet": "P2",
+            "budget_share": 0.375
+          }
+        ],
+        "clarify": null,
+        "abandoned_events": [],
+        "scorer": "lexical"
+      },
+      "fetches": [
+        {
+          "t": 1,
+          "text": "src/middleware/ratelimit.py — Redis sliding window limiter",
+          "path": null,
+          "theme_id": "t1",
+          "theme": "Redis sliding window",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.5938,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "keep",
+          "reason": "score 0.59 ≥ τ 0.35",
+          "color": "green",
+          "tokens_proposed": 220,
+          "tokens_kept": 220,
+          "allow_hits": [
+            {
+              "kind": "allow",
+              "term": "Redis",
+              "matched": "Redis",
+              "start": 30,
+              "end": 35
+            },
+            {
+              "kind": "allow",
+              "term": "sliding window",
+              "matched": "sliding window",
+              "start": 36,
+              "end": 50
+            }
+          ],
+          "block_hits": [],
+          "latency_ms": 1.29,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "Redis sliding window",
+              "theme_id": "t1",
+              "priority": 1,
+              "incoming": "src/middleware/ratelimit.py — Redis sliding window limiter",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 1,
+          "text": "tests/test_ratelimit.py — burst then HTTP 429",
+          "path": null,
+          "theme_id": "t2",
+          "theme": "checkout endpoint timing out",
+          "priority": 2,
+          "bullet": "P2",
+          "score": 0.0032,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "skip",
+          "reason": "score 0.00 < τ 0.35",
+          "color": "grey",
+          "tokens_proposed": 180,
+          "tokens_kept": 0,
+          "allow_hits": [],
+          "block_hits": [],
+          "latency_ms": 2.71,
+          "incoming_table": [
+            {
+              "bullet": "P2",
+              "theme": "checkout endpoint timing out",
+              "theme_id": "t2",
+              "priority": 2,
+              "incoming": "tests/test_ratelimit.py — burst then HTTP 429",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 1,
+          "text": "Redis CLUSTER specification dump (48k tokens)",
+          "path": null,
+          "theme_id": "t1",
+          "theme": "Redis sliding window",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.4429,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "skip",
+          "reason": "too long (48000 tokens)",
+          "color": "grey",
+          "tokens_proposed": 48000,
+          "tokens_kept": 0,
+          "allow_hits": [
+            {
+              "kind": "allow",
+              "term": "Redis",
+              "matched": "Redis",
+              "start": 0,
+              "end": 5
+            }
+          ],
+          "block_hits": [],
+          "latency_ms": 1.39,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "Redis sliding window",
+              "theme_id": "t1",
+              "priority": 1,
+              "incoming": "Redis CLUSTER specification dump (48k tokens)",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 1,
+          "text": "memcached python client tutorial",
+          "path": null,
+          "theme_id": "t1",
+          "theme": "Redis sliding window",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.0146,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "block",
+          "reason": "blocked keyword: memcached",
+          "color": "red",
+          "tokens_proposed": 1200,
+          "tokens_kept": 0,
+          "allow_hits": [],
+          "block_hits": [
+            {
+              "kind": "block",
+              "term": "memcached",
+              "matched": "memcached",
+              "start": 0,
+              "end": 9
+            }
+          ],
+          "latency_ms": 1.22,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "Redis sliding window",
+              "theme_id": "t1",
+              "priority": 1,
+              "incoming": "memcached python client tutorial",
+              "status": "grey"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "turn": {
+        "turn": 2,
+        "shift": {
+          "detected": false,
+          "cue": false,
+          "p1_similarity": 0.3746,
+          "new_similarity": 0.523,
+          "reason": "no shift"
+        },
+        "candidates": [
+          "tests/test_ratelimit.py",
+          "never pull memcached docs"
+        ],
+        "attached": [
+          {
+            "id": "t3",
+            "label": "tests/test_ratelimit.py",
+            "how": "opened",
+            "similarity": 0.0638
+          },
+          {
+            "id": "t4",
+            "label": "never pull memcached docs",
+            "how": "opened",
+            "similarity": 0.0
+          }
+        ],
+        "ranked": [
+          {
+            "id": "t1",
+            "label": "Redis sliding window",
+            "status": "active",
+            "created_turn": 1,
+            "last_mention_turn": 1,
+            "mention_count": 2,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.5,
+            "rank_score": 0.78,
+            "priority": 1,
+            "bullet": "P1",
+            "budget_share": 0.5
+          },
+          {
+            "id": "t3",
+            "label": "tests/test_ratelimit.py",
+            "status": "active",
+            "created_turn": 2,
+            "last_mention_turn": 2,
+            "mention_count": 1,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.4,
+            "rank_score": 0.66,
+            "priority": 2,
+            "bullet": "P2",
+            "budget_share": 0.3
+          },
+          {
+            "id": "t2",
+            "label": "checkout endpoint timing out",
+            "status": "active",
+            "created_turn": 1,
+            "last_mention_turn": 1,
+            "mention_count": 1,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.4,
+            "rank_score": 0.62,
+            "priority": 3,
+            "bullet": "P3",
+            "budget_share": 0.2
+          },
+          {
+            "id": "t4",
+            "label": "never pull memcached docs",
+            "status": "active",
+            "created_turn": 2,
+            "last_mention_turn": 2,
+            "mention_count": 1,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.5,
+            "rank_score": 0.16,
+            "priority": 4,
+            "bullet": "P4",
+            "budget_share": 0.0
+          }
+        ],
+        "clarify": null,
+        "abandoned_events": [],
+        "scorer": "lexical"
+      },
+      "fetches": [
+        {
+          "t": 2,
+          "text": "tests/test_ratelimit.py — Redis sliding window burst case",
+          "path": null,
+          "theme_id": "t1",
+          "theme": "Redis sliding window",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.5938,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "keep",
+          "reason": "score 0.59 ≥ τ 0.35",
+          "color": "green",
+          "tokens_proposed": 200,
+          "tokens_kept": 200,
+          "allow_hits": [
+            {
+              "kind": "allow",
+              "term": "Redis",
+              "matched": "Redis",
+              "start": 26,
+              "end": 31
+            },
+            {
+              "kind": "allow",
+              "term": "sliding window",
+              "matched": "sliding window",
+              "start": 32,
+              "end": 46
+            }
+          ],
+          "block_hits": [],
+          "latency_ms": 3.14,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "Redis sliding window",
+              "theme_id": "t1",
+              "priority": 1,
+              "incoming": "tests/test_ratelimit.py — Redis sliding window burst case",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 2,
+          "text": "src/middleware/ratelimit.py — Redis sliding window limiter",
+          "path": null,
+          "theme_id": "t1",
+          "theme": "Redis sliding window",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.5938,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "skip",
+          "reason": "redundant with kept fragment",
+          "color": "grey",
+          "tokens_proposed": 220,
+          "tokens_kept": 0,
+          "allow_hits": [
+            {
+              "kind": "allow",
+              "term": "Redis",
+              "matched": "Redis",
+              "start": 30,
+              "end": 35
+            },
+            {
+              "kind": "allow",
+              "term": "sliding window",
+              "matched": "sliding window",
+              "start": 36,
+              "end": 50
+            }
+          ],
+          "block_hits": [],
+          "latency_ms": 1.66,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "Redis sliding window",
+              "theme_id": "t1",
+              "priority": 1,
+              "incoming": "src/middleware/ratelimit.py — Redis sliding window limiter",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 2,
+          "text": "memcached session store guide",
+          "path": null,
+          "theme_id": "t4",
+          "theme": "never pull memcached docs",
+          "priority": 4,
+          "bullet": "P4",
+          "score": 0.0198,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "block",
+          "reason": "blocked keyword: memcached",
+          "color": "red",
+          "tokens_proposed": 800,
+          "tokens_kept": 0,
+          "allow_hits": [],
+          "block_hits": [
+            {
+              "kind": "block",
+              "term": "memcached",
+              "matched": "memcached",
+              "start": 0,
+              "end": 9
+            }
+          ],
+          "latency_ms": 1.59,
+          "incoming_table": [
+            {
+              "bullet": "P4",
+              "theme": "never pull memcached docs",
+              "theme_id": "t4",
+              "priority": 4,
+              "incoming": "memcached session store guide",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 2,
+          "text": "celery beat crontab for nightly jobs",
+          "path": null,
+          "theme_id": "t1",
+          "theme": "Redis sliding window",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.0331,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "skip",
+          "reason": "score 0.03 < τ 0.35",
+          "color": "grey",
+          "tokens_proposed": 400,
+          "tokens_kept": 0,
+          "allow_hits": [],
+          "block_hits": [],
+          "latency_ms": 1.56,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "Redis sliding window",
+              "theme_id": "t1",
+              "priority": 1,
+              "incoming": "celery beat crontab for nightly jobs",
+              "status": "grey"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "turn": {
+        "turn": 3,
+        "shift": {
+          "detected": true,
+          "cue": true,
+          "p1_similarity": 0.0,
+          "new_similarity": 0.6408,
+          "reason": "shift cue and topic change"
+        },
+        "candidates": [
+          "OpenAPI for POST /checkout",
+          "rate limiter"
+        ],
+        "attached": [
+          {
+            "id": "t5",
+            "label": "OpenAPI for POST /checkout",
+            "how": "opened",
+            "similarity": 0.2875
+          },
+          {
+            "id": "t6",
+            "label": "rate limiter",
+            "how": "opened",
+            "similarity": 0.221
+          }
+        ],
+        "ranked": [
+          {
+            "id": "t5",
+            "label": "OpenAPI for POST /checkout",
+            "status": "active",
+            "created_turn": 3,
+            "last_mention_turn": 3,
+            "mention_count": 3,
+            "pinned": true,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.4,
+            "rank_score": 0.95,
+            "priority": 1,
+            "bullet": "P1",
+            "budget_share": 0.5
+          },
+          {
+            "id": "t3",
+            "label": "tests/test_ratelimit.py",
+            "status": "active",
+            "created_turn": 2,
+            "last_mention_turn": 2,
+            "mention_count": 1,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.4,
+            "rank_score": 0.62,
+            "priority": 2,
+            "bullet": "P2",
+            "budget_share": 0.3
+          },
+          {
+            "id": "t2",
+            "label": "checkout endpoint timing out",
+            "status": "active",
+            "created_turn": 1,
+            "last_mention_turn": 1,
+            "mention_count": 1,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.4,
+            "rank_score": 0.58,
+            "priority": 3,
+            "bullet": "P3",
+            "budget_share": 0.2
+          },
+          {
+            "id": "t4",
+            "label": "never pull memcached docs",
+            "status": "active",
+            "created_turn": 2,
+            "last_mention_turn": 2,
+            "mention_count": 1,
+            "pinned": false,
+            "unfinished": true,
+            "role": "theme",
+            "confidence": 0.5,
+            "rank_score": 0.12,
+            "priority": 4,
+            "bullet": "P4",
+            "budget_share": 0.0
+          }
+        ],
+        "clarify": null,
+        "abandoned_events": [
+          {
+            "text": "src/middleware/ratelimit.py — Redis sliding window limiter",
+            "theme_id": "t1",
+            "theme": "Redis sliding window",
+            "priority": 1,
+            "bullet": "P1",
+            "decision": "block",
+            "reason": "abandoned after shift: Redis sliding window",
+            "tokens_proposed": 220,
+            "tokens_kept": 0,
+            "color": "red",
+            "from_green": true,
+            "t": 3,
+            "scorer": "lexical"
+          },
+          {
+            "text": "tests/test_ratelimit.py — Redis sliding window burst case",
+            "theme_id": "t1",
+            "theme": "Redis sliding window",
+            "priority": 1,
+            "bullet": "P1",
+            "decision": "block",
+            "reason": "abandoned after shift: Redis sliding window",
+            "tokens_proposed": 200,
+            "tokens_kept": 0,
+            "color": "red",
+            "from_green": true,
+            "t": 3,
+            "scorer": "lexical"
+          }
+        ],
+        "scorer": "lexical"
+      },
+      "fetches": [
+        {
+          "t": 3,
+          "text": "src/middleware/ratelimit.py Redis sliding window still in working memory",
+          "path": null,
+          "theme_id": "t1",
+          "theme": "Redis sliding window",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.4024,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "block",
+          "reason": "abandoned after shift: Redis sliding window",
+          "color": "red",
+          "tokens_proposed": 220,
+          "tokens_kept": 0,
+          "allow_hits": [
+            {
+              "kind": "allow",
+              "term": "Redis",
+              "matched": "Redis",
+              "start": 28,
+              "end": 33
+            },
+            {
+              "kind": "allow",
+              "term": "sliding window",
+              "matched": "sliding window",
+              "start": 34,
+              "end": 48
+            }
+          ],
+          "block_hits": [],
+          "latency_ms": 2.12,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "OpenAPI for POST /checkout",
+              "theme_id": "t5",
+              "priority": 1,
+              "incoming": "src/middleware/ratelimit.py Redis sliding window still in working memory",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 3,
+          "text": "api/checkout.yaml — OpenAPI POST /checkout request body",
+          "path": null,
+          "theme_id": "t5",
+          "theme": "OpenAPI for POST /checkout",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.6286,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "keep",
+          "reason": "score 0.63 ≥ τ 0.35",
+          "color": "green",
+          "tokens_proposed": 190,
+          "tokens_kept": 190,
+          "allow_hits": [
+            {
+              "kind": "allow",
+              "term": "OpenAPI",
+              "matched": "OpenAPI",
+              "start": 20,
+              "end": 27
+            }
+          ],
+          "block_hits": [],
+          "latency_ms": 3.64,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "OpenAPI for POST /checkout",
+              "theme_id": "t5",
+              "priority": 1,
+              "incoming": "api/checkout.yaml — OpenAPI POST /checkout request body",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 3,
+          "text": "GraphQL checkout mutation docs",
+          "path": null,
+          "theme_id": "t5",
+          "theme": "OpenAPI for POST /checkout",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.1083,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "block",
+          "reason": "blocked keyword: GraphQL",
+          "color": "red",
+          "tokens_proposed": 700,
+          "tokens_kept": 0,
+          "allow_hits": [],
+          "block_hits": [
+            {
+              "kind": "block",
+              "term": "GraphQL",
+              "matched": "GraphQL",
+              "start": 0,
+              "end": 7
+            }
+          ],
+          "latency_ms": 2.18,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "OpenAPI for POST /checkout",
+              "theme_id": "t5",
+              "priority": 1,
+              "incoming": "GraphQL checkout mutation docs",
+              "status": "grey"
+            }
+          ]
+        },
+        {
+          "t": 3,
+          "text": "blog: swagger UI dark theme",
+          "path": null,
+          "theme_id": "t5",
+          "theme": "OpenAPI for POST /checkout",
+          "priority": 1,
+          "bullet": "P1",
+          "score": 0.0123,
+          "tau": 0.35,
+          "scorer": "lexical",
+          "encoder": "lexical",
+          "decision": "skip",
+          "reason": "score 0.01 < τ 0.35",
+          "color": "grey",
+          "tokens_proposed": 900,
+          "tokens_kept": 0,
+          "allow_hits": [],
+          "block_hits": [],
+          "latency_ms": 1.67,
+          "incoming_table": [
+            {
+              "bullet": "P1",
+              "theme": "OpenAPI for POST /checkout",
+              "theme_id": "t5",
+              "priority": 1,
+              "incoming": "blog: swagger UI dark theme",
+              "status": "grey"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

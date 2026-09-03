@@ -1,0 +1,102 @@
+{
+  "name": "JWT login -> restyle the login button",
+  "ok": true,
+  "passed": 16,
+  "total": 16,
+  "summary": "{'keep': 2, 'skip': 3, 'block': 4} · 380 / 51500 tokens kept",
+  "checks": [
+    {
+      "label": "src/auth/jwt.py — verify_token() -> keep",
+      "ok": true,
+      "detail": "got keep, score 0.46 · score 0.46 ≥ τ 0.35"
+    },
+    {
+      "label": "tests/test_login.py -> skip",
+      "ok": true,
+      "detail": "got skip, score 0.04 · score 0.04 < τ 0.35"
+    },
+    {
+      "label": "RFC 7519 -> skip",
+      "ok": true,
+      "detail": "got skip, score 0.01 · too long (48000 tokens)"
+    },
+    {
+      "label": "flask-login -> block",
+      "ok": true,
+      "detail": "got block, score 0.04 · blocked keyword: flask-login"
+    },
+    {
+      "label": "src/auth/jwt.py still in working memory -> block",
+      "ok": true,
+      "detail": "got block, score 0.35 · abandoned after shift: JWT verification"
+    },
+    {
+      "label": "components/Button.tsx -> keep",
+      "ok": true,
+      "detail": "got keep, score 0.46 · score 0.46 ≥ τ 0.35"
+    },
+    {
+      "label": "tailwind -> skip",
+      "ok": true,
+      "detail": "got skip, score 0.13 · score 0.13 < τ 0.35"
+    },
+    {
+      "label": "dashboard -> block",
+      "ok": true,
+      "detail": "got block, score 0.00 · blocked keyword: dashboard"
+    },
+    {
+      "label": "turn 2 detects a requirement shift",
+      "ok": true,
+      "detail": "{\"detected\": true, \"cue\": true, \"p1_similarity\": 0.0414, \"new_similarity\": 0.6195, \"reason\": \"shift cue and topic change\"}"
+    },
+    {
+      "label": "old JWT keep turns red after shift",
+      "ok": true,
+      "detail": "1 abandoned event(s)"
+    },
+    {
+      "label": "P1 after shift is the login button",
+      "ok": true,
+      "detail": "P1=login button"
+    },
+    {
+      "label": "keyword_table force-blocks flask-login",
+      "ok": true,
+      "detail": "[{\"kind\": \"block\", \"term\": \"flask-login\", \"matched\": \"flask-login\", \"start\": 0, \"end\": 11}]"
+    },
+    {
+      "label": "metrics.n == 9",
+      "ok": true,
+      "detail": "got 9"
+    },
+    {
+      "label": "metrics.counts == {'keep': 2, 'skip': 3, 'block': 4}",
+      "ok": true,
+      "detail": "got {'keep': 2, 'skip': 3, 'block': 4}"
+    },
+    {
+      "label": "metrics.tokens_proposed == 51500",
+      "ok": true,
+      "detail": "got 51500"
+    },
+    {
+      "label": "metrics.tokens_kept == 380",
+      "ok": true,
+      "detail": "got 380"
+    }
+  ],
+  "metrics": {
+    "n": 9,
+    "counts": {
+      "keep": 2,
+      "skip": 3,
+      "block": 4
+    },
+    "tokens_proposed": 51500,
+    "tokens_kept": 380,
+    "tokens_saved": 51120,
+    "save_ratio": 0.9926,
+    "latency_ms_total": 11.14
+  }
+}

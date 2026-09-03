@@ -1,0 +1,90 @@
+{
+  "id": "generated-dialogue-2026-09-02",
+  "title": "Redis rate limiter → OpenAPI checkout",
+  "scorer": "lexical",
+  "keywords": {
+    "allow": ["Redis", "sliding window", "OpenAPI"],
+    "block": ["memcached", "GraphQL"],
+    "aliases": {"open api": "OpenAPI"}
+  },
+  "turns": [
+    {
+      "speaker": "user",
+      "text": "The checkout endpoint is timing out. Check the Redis sliding window in src/middleware/ratelimit.py.",
+      "fetches": [
+        {
+          "text": "src/middleware/ratelimit.py — Redis sliding window limiter",
+          "tokens": 220,
+          "note": "on-theme source plus allow terms; expect keep"
+        },
+        {
+          "text": "tests/test_ratelimit.py — burst then HTTP 429",
+          "tokens": 180,
+          "note": "related tests; keep or skip by score"
+        },
+        {
+          "text": "Redis CLUSTER specification dump (48k tokens)",
+          "tokens": 48000,
+          "note": "on-theme but over MAX_SNIPPET_TOKENS; expect skip"
+        },
+        {
+          "text": "memcached python client tutorial",
+          "tokens": 1200,
+          "note": "blocked library; expect block"
+        }
+      ]
+    },
+    {
+      "speaker": "user",
+      "text": "Never pull memcached docs. Add a unit test for the sliding window in tests/test_ratelimit.py.",
+      "fetches": [
+        {
+          "text": "tests/test_ratelimit.py — Redis sliding window burst case",
+          "tokens": 200,
+          "note": "asked test file plus allow terms; expect keep"
+        },
+        {
+          "text": "src/middleware/ratelimit.py — Redis sliding window limiter",
+          "tokens": 220,
+          "note": "duplicate of a kept fragment; expect skip as redundant"
+        },
+        {
+          "text": "memcached session store guide",
+          "tokens": 800,
+          "note": "blocked keyword again; expect block"
+        },
+        {
+          "text": "celery beat crontab for nightly jobs",
+          "tokens": 400,
+          "note": "off-theme; expect skip"
+        }
+      ]
+    },
+    {
+      "speaker": "user",
+      "text": "Forget the rate limiter. Switch to OpenAPI for POST /checkout in api/checkout.yaml.",
+      "fetches": [
+        {
+          "text": "src/middleware/ratelimit.py Redis sliding window still in working memory",
+          "tokens": 220,
+          "note": "abandoned after shift even with allow terms; expect block"
+        },
+        {
+          "text": "api/checkout.yaml — OpenAPI POST /checkout request body",
+          "tokens": 190,
+          "note": "new P1 file plus allow term; expect keep"
+        },
+        {
+          "text": "GraphQL checkout mutation docs",
+          "tokens": 700,
+          "note": "blocked keyword; expect block"
+        },
+        {
+          "text": "blog: swagger UI dark theme",
+          "tokens": 900,
+          "note": "weakly related UI post; expect skip"
+        }
+      ]
+    }
+  ]
+}

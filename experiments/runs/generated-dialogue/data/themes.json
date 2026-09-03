@@ -1,0 +1,84 @@
+{
+  "turn": 3,
+  "nodes": [
+    {
+      "id": "t1",
+      "label": "Redis sliding window",
+      "status": "abandoned",
+      "created_turn": 1,
+      "last_mention_turn": 3,
+      "mention_count": 2,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t2",
+      "label": "checkout endpoint timing out",
+      "status": "active",
+      "created_turn": 1,
+      "last_mention_turn": 1,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t3",
+      "label": "tests/test_ratelimit.py",
+      "status": "active",
+      "created_turn": 2,
+      "last_mention_turn": 2,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t4",
+      "label": "never pull memcached docs",
+      "status": "active",
+      "created_turn": 2,
+      "last_mention_turn": 2,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t5",
+      "label": "OpenAPI for POST /checkout",
+      "status": "active",
+      "created_turn": 3,
+      "last_mention_turn": 3,
+      "mention_count": 3,
+      "pinned": true,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t6",
+      "label": "rate limiter",
+      "status": "abandoned",
+      "created_turn": 3,
+      "last_mention_turn": 3,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    }
+  ],
+  "edges": [
+    {
+      "from": "t1",
+      "to": "t5",
+      "rel": "replaced_by"
+    }
+  ]
+}

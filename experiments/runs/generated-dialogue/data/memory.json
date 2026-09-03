@@ -1,0 +1,42 @@
+{
+  "working": {
+    "theme_ids": [
+      "t5",
+      "t3",
+      "t2"
+    ],
+    "green_fragments": [
+      {
+        "text": "api/checkout.yaml — OpenAPI POST /checkout request body",
+        "theme_id": "t5",
+        "tokens_kept": 190
+      }
+    ],
+    "budget_total": 4000,
+    "budget_used": {
+      "1": 190,
+      "2": 0,
+      "3": 0
+    }
+  },
+  "session": {
+    "abandoned_theme_ids": [
+      "t1",
+      "t6"
+    ]
+  },
+  "last_p1_id": "t5",
+  "last_turn_text": "Forget the rate limiter. Switch to OpenAPI for POST /checkout in api/checkout.yaml.",
+  "scorer": "lexical",
+  "tau": {
+    "lexical": 0.35,
+    "embedding": 0.4
+  },
+  "clarify_tau": 0.28,
+  "rank_weights": {
+    "recency": 0.4,
+    "emphasis": 0.3,
+    "unfinished": 0.2,
+    "allow": 0.1
+  }
+}

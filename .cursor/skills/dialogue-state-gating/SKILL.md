@@ -35,7 +35,7 @@ python scripts/pipeline.py visualize
    - `block` (red): do **not** fetch; do not put the snippet in working context.
 3. **Keyword edits** — `python scripts/keyword_table.py add --allow "TERM"` or `--block "TERM"`. Then re-gate.
 4. **Pin / drop a theme** — `python scripts/theme_tracker.py pin --id tN` or `drop --id tN`.
-5. **Replay / figure** — `pipeline.py visualize` writes `data/stream.html`.
+5. **Replay / figure / GUI** — `pipeline.py visualize` writes `data/stream.html`. `pipeline.py gui` rebuilds it and opens the browser.
 6. **Ledger** — `pipeline.py metrics` (tokens proposed vs kept, keep/skip/block counts).
 
 ## Scorer
@@ -56,3 +56,8 @@ python scripts/pipeline.py demo
 ```
 
 JWT login → restyle the login button. Open `data/stream.html`.
+
+```
+python scripts/pipeline.py gui
+python scripts/selftest.py --open
+```

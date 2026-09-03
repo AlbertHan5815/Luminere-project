@@ -106,8 +106,22 @@ def cmd_visualize(args: argparse.Namespace) -> None:
     dest = VS.write_stream(
         C.data_dir(args.data_dir),
         Path(args.out) if args.out else None,
+        title=getattr(args, "title", None),
     )
-    C.emit({"ok": True, "out": str(dest)})
+    result = {"ok": True, "out": str(dest)}
+    if getattr(args, "open", False):
+        result["opened"] = VS.open_html(dest)
+    C.emit(result)
+
+
+def cmd_gui(args: argparse.Namespace) -> None:
+    dest = VS.write_stream(
+        C.data_dir(args.data_dir),
+        Path(args.out) if args.out else None,
+        title=args.title or "Dialogue-state gating",
+    )
+    opened = None if args.no_open else VS.open_html(dest)
+    C.emit({"ok": True, "out": str(dest), "opened": opened})
 
 
 def cmd_demo(args: argparse.Namespace) -> None:
@@ -127,16 +141,17 @@ def cmd_demo(args: argparse.Namespace) -> None:
         for cand in turn["fetches"]:
             fetches.append(RG.gate_candidate(d, cand["text"], cand.get("tokens"), args.scorer))
         transcript.append({"turn": result, "fetches": fetches})
-    html_path = VS.write_stream(d)
-    C.emit(
-        {
-            "ok": True,
-            "data_dir": str(d),
-            "stream": str(html_path),
-            "metrics": RG.metrics(d),
-            "transcript": transcript,
-        }
-    )
+    html_path = VS.write_stream(d, title="JWT login → restyle the login button")
+    result = {
+        "ok": True,
+        "data_dir": str(d),
+        "stream": str(html_path),
+        "metrics": RG.metrics(d),
+        "transcript": transcript,
+    }
+    if getattr(args, "open", False):
+        result["opened"] = VS.open_html(html_path)
+    C.emit(result)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -158,8 +173,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("metrics")
     vis = sub.add_parser("visualize")
     vis.add_argument("--out", default=None)
+    vis.add_argument("--open", action="store_true")
+    vis.add_argument("--title", default=None)
+    gui = sub.add_parser("gui")
+    gui.add_argument("--out", default=None)
+    gui.add_argument("--title", default=None)
+    gui.add_argument("--no-open", action="store_true")
     demo = sub.add_parser("demo")
     demo.add_argument("--scorer", choices=["lexical", "embedding"], default="lexical")
+    demo.add_argument("--open", action="store_true")
     return parser
 
 
@@ -172,6 +194,7 @@ def main(argv: list[str] | None = None) -> int:
         "status": cmd_status,
         "metrics": cmd_metrics,
         "visualize": cmd_visualize,
+        "gui": cmd_gui,
         "demo": cmd_demo,
     }[args.cmd](args)
     return 0
