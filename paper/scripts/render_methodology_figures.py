@@ -1,9 +1,8 @@
-"""Render labeled source and runtime PNGs for paper/methodology.md.
+"""Render runtime dashboard PNGs for paper/methodology.md.
 
-Code figures are syntax-highlighted crops of the live skill. Runtime figures
-prefer Playwright screenshots of the JWT-pivot dashboard; F7/F8 use small HTML
-pages from real JSON. If no browser is available, the same payload is drawn
-with Pillow so the paper still has figures.
+Code listings live in paper/methodology_code.py and are captured by hand.
+This script only screenshots the JWT-pivot dashboard (Playwright) or draws
+the same payload with Pillow if no browser is available.
 """
 
 from __future__ import annotations
@@ -38,72 +37,6 @@ RED_BG = "#f8e8e6"
 GREY = "#7a756c"
 GREY_BG = "#eeebe4"
 
-CODE_FIGURES = [
-    {
-        "id": "f1",
-        "fid": "F1",
-        "header": "theme_tracker.py  ·  _attach_or_open  ·  F1  ·  lines 25–76",
-        "spans": [{"file": "theme_tracker.py", "start": 25, "end": 76}],
-    },
-    {
-        "id": "f2",
-        "fid": "F2",
-        "header": "_common.py  ·  keyword_hits  ·  F2  ·  lines 221–248",
-        "spans": [{"file": "_common.py", "start": 221, "end": 248}],
-    },
-    {
-        "id": "f10",
-        "fid": "F10",
-        "header": "_common.py  ·  rank_themes  ·  F10  ·  lines 435–472",
-        "spans": [{"file": "_common.py", "start": 435, "end": 472}],
-    },
-    {
-        "id": "f4",
-        "fid": "F4",
-        "header": "_common.py  ·  detect_shift  ·  F4  ·  lines 475–510",
-        "spans": [{"file": "_common.py", "start": 475, "end": 510}],
-    },
-    {
-        "id": "f5",
-        "fid": "F5",
-        "header": "_common.py  ·  score_snippet  ·  F5  ·  lines 320–364",
-        "spans": [{"file": "_common.py", "start": 320, "end": 364}],
-    },
-    {
-        "id": "f3",
-        "fid": "F3",
-        "header": "relevance_gate.py  ·  gate_candidate  ·  F3  ·  lines 51–120",
-        "spans": [{"file": "relevance_gate.py", "start": 51, "end": 120}],
-    },
-    {
-        "id": "f7",
-        "fid": "F7",
-        "header": "theme_tracker.py  ·  update_from_turn (clarify)  ·  F7  ·  lines 192–204",
-        "spans": [{"file": "theme_tracker.py", "start": 192, "end": 204}],
-    },
-    {
-        "id": "f8",
-        "fid": "F8",
-        "header": "_common.py  ·  empty_memory  ·  F8  ·  lines 134–151",
-        "spans": [{"file": "_common.py", "start": 134, "end": 151}],
-    },
-    {
-        "id": "f9",
-        "fid": "F9",
-        "header": "visualize_stream.py  ·  inject_payload / write_stream  ·  F9  ·  lines 65–84",
-        "spans": [{"file": "visualize_stream.py", "start": 65, "end": 84}],
-    },
-    {
-        "id": "f6",
-        "fid": "F6",
-        "header": "relevance_gate.py  ·  ledger record + metrics  ·  F6  ·  lines 135–183",
-        "spans": [
-            {"file": "relevance_gate.py", "start": 135, "end": 161},
-            {"file": "relevance_gate.py", "start": 164, "end": 183},
-        ],
-    },
-]
-
 DASHBOARD_SELECTORS = {
     "f1": ["#themes"],
     "f2": ["#keywords"],
@@ -129,34 +62,6 @@ def _font(name: str, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
         if path.exists():
             return ImageFont.truetype(str(path), size)
     return ImageFont.load_default()
-
-
-def _extract_span(path: Path, start: int, end: int) -> str:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    chunk = lines[start - 1 : end]
-    if not chunk:
-        raise ValueError(f"empty span {path} {start}-{end}")
-    return "\n".join(chunk) + "\n"
-
-
-def _highlight_png(code: str, line_start: int) -> Image.Image:
-    from pygments import highlight
-    from pygments.formatters import ImageFormatter
-    from pygments.lexers import PythonLexer
-
-    formatter = ImageFormatter(
-        image_format="PNG",
-        line_numbers=True,
-        line_number_start=line_start,
-        line_number_chars=4,
-        font_name="Consolas",
-        font_size=14,
-        line_pad=4,
-        image_pad=14,
-        style="friendly",
-    )
-    raw = highlight(code, PythonLexer(), formatter)
-    return Image.open(BytesIO(raw)).convert("RGB")
 
 
 def _add_header(img: Image.Image, text: str, runtime: bool = False) -> Image.Image:
@@ -187,20 +92,6 @@ def _stack(images: list[Image.Image], gap: int = 10, bg: str = "#f7f4ee") -> Ima
         out.paste(im, (0, y))
         y += im.height + gap
     return out
-
-
-def render_code_figure(spec: dict) -> Path:
-    parts: list[Image.Image] = []
-    for span in spec["spans"]:
-        path = SCRIPTS / span["file"]
-        code = _extract_span(path, span["start"], span["end"])
-        parts.append(_highlight_png(code, span["start"]))
-    img = parts[0] if len(parts) == 1 else _stack(parts, gap=8, bg="#f0f0f0")
-    labeled = _add_header(img, spec["header"])
-    dest = FIGURES / f"{spec['id']}_code.png"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    labeled.save(dest, "PNG", optimize=True)
-    return dest
 
 
 def _run_pipeline(args: list[str], data_dir: Path) -> dict:
@@ -686,11 +577,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     FIGURES.mkdir(parents=True, exist_ok=True)
 
-    print("Rendering code figures…")
-    for spec in CODE_FIGURES:
-        dest = render_code_figure(spec)
-        print(f"  {dest.name}")
-
     with tempfile.TemporaryDirectory(prefix="dsg-method-") as tmp:
         root = Path(tmp)
         demo_dir = root / "demo"
@@ -715,5 +601,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    # ImageFormatter needs a display-style font name on Windows.
     raise SystemExit(main())

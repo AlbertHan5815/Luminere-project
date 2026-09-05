@@ -23,6 +23,23 @@ Copy this block to the **top** of the log (newest first):
 
 ## Log
 
+### 2026-09-05 — References cleaned to paper-ready format
+
+- **Phase:** paper design
+- **Worked on:**
+  - Reformatted `paper/references.md` to read as an actual APA 7 reference page (title, one-line formatting note, alphabetized entries) instead of a dev-facing file
+  - Removed the verification/provenance commentary from the reader-facing file and archived it here instead
+- **Decisions:**
+  - `paper/references.md` now carries no meta-commentary about how entries were checked — that belongs in this diary, not in a section a reader (or Lumiere reviewer) sees
+  - Provenance, for the record: Hu et al. (2026) is 5 authors (Zhanghao Hu, Qinglin Zhu, Hanqi Yan, Yulan He, Lin Gui) per arXiv 2602.02007; an earlier draft had two extra names not on that record, now removed. The OpenHands SDK paper (arXiv 2511.03690, Nov 2025) is cited from its MLSys 2026 industry-track publication, so in-text citations use Wang, Rosenberg, et al. (2026). Dong et al. (2025) also has a *Journal of Software* 2026 version (37(8), 3089–3115); the open-access arXiv record stays primary. Lin et al. (2026, ReacTOD), Lee et al. (2025, Def-DTS), Sun et al. (2026, CobSeg), and Li et al. (2026, ACM) were added to back claims in `methodology.md` that the first introduction draft left uncited.
+- **Files touched:**
+  - `paper/references.md`
+  - `DEVELOPMENT_DIARY.md`
+- **Next:**
+  - None — reference list is stable until new claims need new citations
+
+---
+
 ### 2026-09-01 — Python skill v1 (F1–F10)
 
 - **Phase:** scaffolding
