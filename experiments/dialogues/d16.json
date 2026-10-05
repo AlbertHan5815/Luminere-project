@@ -1,0 +1,248 @@
+{
+  "id": "d16",
+  "category": "quick_ask",
+  "title": "Roast chicken dinner for six, a Sunday hike, IKEA bed sizes, movie night, then dessert",
+  "setting": "A home cook in Seattle fires quick questions at a phone assistant on a Thursday evening while planning a Saturday dinner for six. The assistant can search the web, open pages, read the user's saved recipes and notes, and recall earlier chats.",
+  "themes": {
+    "A": "Saturday dinner for six: buttermilk substitute and brine, roast chicken and potato timing, pan sauce, and a make-ahead dessert",
+    "B": "Sunday morning hike to Rattlesnake Ledge: rain forecast, sunrise and parking, pass rules, and how long it takes",
+    "C": "Converting metric sizes for a used German IKEA bed frame, its mattress, and a bedroom rug",
+    "D": "Picking a comedy to stream tonight and checking whether it suits a 14-year-old"
+  },
+  "shifts": [
+    {"round": 7, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 11, "from": "B", "to": "C", "type": "implicit"},
+    {"round": 14, "from": "C", "to": "D", "type": "explicit"},
+    {"round": 18, "from": "D", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "having 6 people over saturday. the roast chicken recipe wants 2 cups buttermilk for the brine and i have none, what can i use",
+      "assistant": "Stir 2 tablespoons of lemon juice or white vinegar into just under 2 cups of milk and let it stand for 10 minutes. It curdles slightly, which is fine for a brine; plain yogurt thinned with milk works too.",
+      "candidates": [
+        {"id": "d16-r01-c1", "kind": "file", "text": "recipes/buttermilk-roast-chicken.txt - saved recipe card: ingredients (2 c buttermilk, kosher salt, garlic, paprika) and method for a 4-5 lb bird", "tokens": 380, "theme": "A", "gold": "useful"},
+        {"id": "d16-r01-c2", "kind": "web_page", "text": "kingarthurbaking.com/blog - Buttermilk substitutes: lemon juice, vinegar, yogurt, kefir and powdered buttermilk tested", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d16-r01-c3", "kind": "web_search", "text": "search 'buttermilk' - Buttermilk Falls State Park | NY State Parks; Buttermilk Mountain trail map (Aspen Snowmass)", "tokens": 420, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "would plain kefir work? got a big bottle in the fridge",
+      "assistant": "Yes, plain kefir is the closest swap - use it 1:1 in place of the buttermilk. If it's very thick, thin it with a splash of milk so it coats the bird evenly.",
+      "candidates": [
+        {"id": "d16-r02-c1", "kind": "web_page", "text": "thekitchn.com - Can you use kefir instead of buttermilk? What to know for baking, brines and dressings", "tokens": 1500, "theme": "A", "gold": "needed"},
+        {"id": "d16-r02-c2", "kind": "web_page", "text": "kingarthurbaking.com/blog - Buttermilk substitutes: lemon juice, vinegar, yogurt, kefir and powdered buttermilk tested", "tokens": 2400, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "ok and how long should it brine? id start it friday night",
+      "assistant": "Your recipe card says 12 to 24 hours, so Friday night is right on target. On Saturday afternoon, lift it out, wipe off the excess and let it sit uncovered in the fridge for an hour or two so the skin crisps.",
+      "candidates": [
+        {"id": "d16-r03-c1", "kind": "file", "text": "recipes/buttermilk-roast-chicken.txt - saved recipe card: ingredients (2 c buttermilk, kosher salt, garlic, paprika) and method for a 4-5 lb bird", "tokens": 380, "theme": "A", "gold": "needed"},
+        {"id": "d16-r03-c2", "kind": "web_page", "text": "seriouseats.com - Buttermilk-brined roast chicken: how long to brine and why to air-dry the skin", "tokens": 4200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "the bird is 5.2 lb. guests come at 7 and i want to eat around 7:30, when does it go in",
+      "assistant": "At 425F figure about 15 minutes per pound, so roughly 80 minutes for 5.2 lb plus a 20-minute rest. Get it in by 5:45 and start checking the thickest part of the thigh for 165F around 6:50.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d16-r04-c1", "kind": "web_page", "text": "thekitchn.com - How long to roast a whole chicken: minutes per pound at 375F, 400F and 425F", "tokens": 1900, "theme": "A", "gold": "needed"},
+        {"id": "d16-r04-c2", "kind": "web_page", "text": "fsis.usda.gov - Safe minimum internal temperature chart", "tokens": 900, "theme": "A", "gold": "useful"},
+        {"id": "d16-r04-c3", "kind": "doc", "text": "Bosch 800 Series wall oven use and care manual (PDF) - roasting, convection and meat probe settings", "tokens": 21000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "can the potatoes go in at the same time or will that mess with the chicken",
+      "assistant": "They can share the oven: put halved Yukon Golds on the lower rack around 6:20 and leave them in while the chicken rests, which gives them about an hour at 425F. Toss them in a spoonful of pan drippings right before serving.",
+      "candidates": [
+        {"id": "d16-r05-c1", "kind": "memory", "text": "earlier chat today: chicken in at 5:45 at 425F, about 80 min plus 20 min rest, dinner 7:30", "tokens": 90, "theme": "A", "gold": "needed"},
+        {"id": "d16-r05-c2", "kind": "web_search", "text": "search 'roast potatoes with whole chicken two racks' - Roasting on two racks: timing and rotation (Cook's Illustrated); Crispy roast potatoes at 425F (Bon Appetit)", "tokens": 650, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "you gave me a pan sauce for the drippings at thanksgiving, what was it again",
+      "assistant": "It was the lemon-thyme pan sauce: pour off most of the fat, deglaze with 1/2 cup white wine, add 1 cup chicken stock and reduce by half, then whisk in 2 tablespoons cold butter, a little thyme and a squeeze of lemon.",
+      "candidates": [
+        {"id": "d16-r06-c1", "kind": "memory", "text": "earlier chat (Nov 27, 2025): lemon-thyme pan sauce - deglaze with white wine, 1 c stock, reduce by half, cold butter, lemon", "tokens": 230, "theme": "A", "gold": "needed"},
+        {"id": "d16-r06-c2", "kind": "web_page", "text": "seriouseats.com - How to make a pan sauce: the basic method for any roast", "tokens": 3100, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "B",
+      "user": "ok different topic. me and my brother are hiking rattlesnake ledge sunday morning, is it gonna rain",
+      "assistant": "The NWS forecast for North Bend gives a 30 percent chance of showers Sunday morning, clearing by afternoon, with a high near 58F. Expect muddy switchbacks either way, so bring a light shell.",
+      "candidates": [
+        {"id": "d16-r07-c1", "kind": "web_page", "text": "forecast.weather.gov/MapClick.php?lat=47.49&lon=-121.79 - 7-Day Forecast for North Bend WA", "tokens": 1700, "theme": "B", "gold": "needed"},
+        {"id": "d16-r07-c2", "kind": "web_page", "text": "wta.org - Rattlesnake Ledge: recent trip reports", "tokens": 3600, "theme": "B", "gold": "useful"},
+        {"id": "d16-r07-c3", "kind": "file", "text": "recipes/buttermilk-roast-chicken.txt - saved recipe card: ingredients (2 c buttermilk, kosher salt, garlic, paprika) and method for a 4-5 lb bird", "tokens": 380, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "what time does it get light? we want to get there before the lot fills up",
+      "assistant": "Sunrise in North Bend on Sunday is 7:23am, with usable light from about 6:53. The Rattlesnake Lake lot fills early on dry weekends, so aim to park by 7:30.",
+      "candidates": [
+        {"id": "d16-r08-c1", "kind": "web_page", "text": "timeanddate.com - Sunrise and sunset times in North Bend, Washington, October 2026", "tokens": 2300, "theme": "B", "gold": "needed"},
+        {"id": "d16-r08-c2", "kind": "web_page", "text": "wta.org/go-hiking/hikes/rattlesnake-ledge - Rattlesnake Ledge hike guide: directions, parking, trail stats", "tokens": 2800, "theme": "B", "gold": "useful"},
+        {"id": "d16-r08-c3", "kind": "memory", "text": "earlier chat today: chicken in at 5:45 at 425F, about 80 min plus 20 min rest, dinner 7:30", "tokens": 90, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "do we need a discover pass or anything to park there",
+      "assistant": "No pass needed: the Rattlesnake Lake Recreation Area is run by Seattle Public Utilities and parking is free. Dogs have to stay on leash, and there are restrooms by the lake.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d16-r09-c1", "kind": "web_page", "text": "wta.org/go-hiking/hikes/rattlesnake-ledge - Rattlesnake Ledge hike guide: directions, parking, trail stats", "tokens": 2800, "theme": "B", "gold": "needed"},
+        {"id": "d16-r09-c2", "kind": "web_search", "text": "search 'discover pass rattlesnake lake parking' - Where you need a Discover Pass (discoverpass.wa.gov); Rattlesnake Lake Recreation Area (seattle.gov/utilities)", "tokens": 560, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "how long does it take round trip? my brother is kinda slow lol",
+      "assistant": "It's 4 miles round trip with about 1,160 feet of gain, and most people take 2 to 2.5 hours. At a relaxed pace with a stop at the ledge, plan on 3 hours.",
+      "candidates": [
+        {"id": "d16-r10-c1", "kind": "web_page", "text": "wta.org/go-hiking/hikes/rattlesnake-ledge - Rattlesnake Ledge hike guide: directions, parking, trail stats", "tokens": 2800, "theme": "B", "gold": "needed"},
+        {"id": "d16-r10-c2", "kind": "web_search", "text": "search 'rattlesnake' - Rattlesnake bites: first aid (Mayo Clinic); Western rattlesnake facts (National Wildlife Federation)", "tokens": 480, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "C",
+      "user": "found a used ikea malm on marketplace, the listing says 160x200. is that a us queen",
+      "assistant": "Not quite: 160x200 cm is about 63 x 78.7 inches, while a US queen mattress is 60 x 80. A queen would leave a 3-inch gap at the sides and hang over the foot a little.",
+      "candidates": [
+        {"id": "d16-r11-c1", "kind": "web_page", "text": "ikea.com/us/en - Mattress and bed size guide: twin, full, queen and king in inches and centimeters", "tokens": 2100, "theme": "C", "gold": "needed"},
+        {"id": "d16-r11-c2", "kind": "web_search", "text": "search '160x200 cm bed in inches' - European vs US mattress sizes chart (Sleep Foundation); What size is a 160x200 bed? (Emma)", "tokens": 610, "theme": "C", "gold": "useful"},
+        {"id": "d16-r11-c3", "kind": "web_page", "text": "wta.org/go-hiking/hikes/rattlesnake-ledge - Rattlesnake Ledge hike guide: directions, parking, trail stats", "tokens": 2800, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "C",
+      "user": "seller says it came over from germany. mattress is 20 cm thick, how many inches is that",
+      "assistant": "20 cm is about 7.9 inches. The German MALM page confirms the frame takes a 160x200 mattress, so look for a European-size one or plan to fill the gap if you use a US queen.",
+      "candidates": [
+        {"id": "d16-r12-c1", "kind": "web_page", "text": "ikea.com/de/de - MALM Bettgestell hoch, 160x200 cm: Masse und Produktdetails", "tokens": 2600, "theme": "C", "gold": "needed"},
+        {"id": "d16-r12-c2", "kind": "web_page", "text": "forecast.weather.gov/MapClick.php?lat=47.49&lon=-121.79 - 7-Day Forecast for North Bend WA", "tokens": 1700, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "C",
+      "user": "and the bedroom rug, room is 11 by 13 ft. does the 200x300 or the 240x340 fit better",
+      "assistant": "200x300 cm is about 6.6 x 9.8 ft and 240x340 cm is about 7.9 x 11.2 ft. In an 11 x 13 ft room the 240x340 leaves roughly 18 inches of floor along the long walls and 11 inches at the ends, which is the usual look.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d16-r13-c1", "kind": "web_page", "text": "ikea.com/us/en - How to choose the right rug size for your bedroom", "tokens": 1800, "theme": "C", "gold": "needed"},
+        {"id": "d16-r13-c2", "kind": "web_page", "text": "calculatorsoup.com - Centimeters to feet and inches converter", "tokens": 950, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "D",
+      "user": "ok forget the furniture for now. need a movie tonight for me and my partner, something funny and not 3 hours. we have netflix and max",
+      "assistant": "Two good fits right now: 'Game Night' (1h40) on Max is fast and silly, and 'The Nice Guys' (1h56) on Netflix if you like buddy-cop comedy.",
+      "candidates": [
+        {"id": "d16-r14-c1", "kind": "web_page", "text": "justwatch.com/us - Popular comedy movies streaming on Netflix and Max", "tokens": 3800, "theme": "D", "gold": "needed"},
+        {"id": "d16-r14-c2", "kind": "web_search", "text": "search 'best comedy movies under 2 hours' - The 50 best short comedies (Vulture); Comedies under 100 minutes (IMDb list)", "tokens": 720, "theme": "D", "gold": "useful"},
+        {"id": "d16-r14-c3", "kind": "web_page", "text": "ikea.com/us/en - Mattress and bed size guide: twin, full, queen and king in inches and centimeters", "tokens": 2100, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "D",
+      "user": "game night sounds fun. is it ok if my partners sister watches too? shes 14",
+      "assistant": "It's rated R for language, sexual references and some violence, and Common Sense Media puts it at 15+, mostly for swearing. Probably fine for a lot of 14-year-olds, but worth a quick check with her parents.",
+      "candidates": [
+        {"id": "d16-r15-c1", "kind": "web_page", "text": "commonsensemedia.org - Game Night movie review: age rating, language, sex and violence", "tokens": 2700, "theme": "D", "gold": "needed"},
+        {"id": "d16-r15-c2", "kind": "web_page", "text": "imdb.com - Game Night (2018) - Parents Guide", "tokens": 2200, "theme": "D", "gold": "useful"},
+        {"id": "d16-r15-c3", "kind": "memory", "text": "earlier chat today: rug sizes 200x300 vs 240x340 cm converted for an 11 x 13 ft room", "tokens": 110, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "D",
+      "user": "hmm and the other one?",
+      "assistant": "The Nice Guys is also rated R but rougher - stronger violence, nudity and drug use - and Common Sense rates it 17+. With a 14-year-old on the couch, Game Night is the safer pick.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d16-r16-c1", "kind": "web_page", "text": "commonsensemedia.org - The Nice Guys movie review: age rating, violence, nudity, drugs", "tokens": 2600, "theme": "D", "gold": "needed"},
+        {"id": "d16-r16-c2", "kind": "memory", "text": "earlier chat today: picks for tonight - Game Night (Max, 1h40) and The Nice Guys (Netflix, 1h56)", "tokens": 100, "theme": "D", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "D",
+      "user": "game night it is. if we start at 9:15 when does it end",
+      "assistant": "At 1 hour 40 minutes, it'll wrap up around 10:55.",
+      "candidates": []
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "back to saturday. i still need a dessert i can make ahead, the oven is gonna be full",
+      "assistant": "Make a lemon posset: simmer cream and sugar for 3 minutes, stir in lemon juice and zest, pour into 6 small glasses and chill for at least 3 hours. No oven needed, and it's better made the day before.",
+      "candidates": [
+        {"id": "d16-r18-c1", "kind": "web_page", "text": "bbcgoodfood.com/recipes/lemon-posset - Lemon posset (serves 6, chill 3 hrs)", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d16-r18-c2", "kind": "web_search", "text": "search 'make ahead no bake dessert for dinner party' - 30 make-ahead desserts (Bon Appetit); No-bake desserts for a crowd (Food Network)", "tokens": 680, "theme": "A", "gold": "useful"},
+        {"id": "d16-r18-c3", "kind": "web_page", "text": "commonsensemedia.org - Game Night movie review: age rating, language, sex and violence", "tokens": 2700, "theme": "D", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "recipe is metric tho, 600ml double cream and 150g sugar. whats that in cups",
+      "assistant": "600 ml is about 2 1/2 cups - use US heavy cream in place of double cream - and 150 g of granulated sugar is about 3/4 cup.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d16-r19-c1", "kind": "web_page", "text": "kingarthurbaking.com - Ingredient weight chart: grams per cup for sugar, cream, flour and more", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d16-r19-c2", "kind": "memory", "text": "earlier chat today: rug sizes 200x300 vs 240x340 cm converted for an 11 x 13 ft room", "tokens": 110, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "can i make it friday night or is that too early? also have raspberries and shortbread, do those go with it",
+      "assistant": "Friday night is fine - posset keeps, covered, in the fridge for up to 2 days. Raspberries on top and a shortbread biscuit on the side is the classic way to serve it; add the berries just before serving.",
+      "candidates": [
+        {"id": "d16-r20-c1", "kind": "web_page", "text": "bbcgoodfood.com/recipes/lemon-posset - Lemon posset (serves 6, chill 3 hrs)", "tokens": 1600, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "amazing. can you make me one shopping list for everything saturday",
+      "assistant": "Here you go: 4 lemons, kosher salt, garlic, smoked paprika, 2.5 lb Yukon Gold potatoes, dry white wine, chicken stock, butter, fresh thyme, 2 1/2 cups heavy cream and sugar. I left off the chicken, kefir, raspberries and shortbread since you already have them.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d16-r21-c1", "kind": "memory", "text": "earlier chat today: kefir brine, potatoes on lower rack at 6:20, lemon-thyme pan sauce, lemon posset for 6 with raspberries", "tokens": 160, "theme": "A", "gold": "needed"},
+        {"id": "d16-r21-c2", "kind": "file", "text": "recipes/buttermilk-roast-chicken.txt - saved recipe card: ingredients (2 c buttermilk, kosher salt, garlic, paprika) and method for a 4-5 lb bird", "tokens": 380, "theme": "A", "gold": "needed"},
+        {"id": "d16-r21-c3", "kind": "file", "text": "notes/grocery-list.txt - running list: oat milk, eggs, coffee beans, dish soap, AA batteries", "tokens": 170, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "perfect, thank you!!",
+      "assistant": "You're welcome - enjoy the dinner, and good luck beating the crowds at Rattlesnake on Sunday.",
+      "candidates": []
+    }
+  ]
+}

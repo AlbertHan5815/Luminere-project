@@ -1,0 +1,237 @@
+{
+  "id": "d14",
+  "category": "studying",
+  "title": "Stats homework on t-tests in R, coding interview drills, and a scholarship personal statement",
+  "setting": "A college junior works with an AI tutor that can open her course folders, code files, and drafts and search the web: first to finish STAT 2100 Homework 5 (a two-sample t-test and confidence interval in R), then to drill hash-map and two-pointer problems for Friday's internship phone screen, and then to cut her Hartwell STEM Scholarship personal statement down to the word limit.",
+  "themes": {
+    "A": "STAT 2100 Homework 5 in R: Welch two-sample t-test, p-value interpretation, 95% confidence interval, assumption checks",
+    "B": "Prep for Friday's Brightline software engineering intern phone screen: hash-map and two-pointer problems in Python",
+    "C": "500-word personal statement for the Hartwell STEM Scholarship (due Oct 20)"
+  },
+  "shifts": [
+    {"round": 8, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 16, "from": "B", "to": "C", "type": "implicit"},
+    {"round": 21, "from": "C", "to": "B", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "stats hw5 is killing me. q1 wants a two sample t test on the caffeine data (stat2100/hw5/caffeine.csv). what do i even run in R",
+      "assistant": "Q1 on the HW5 sheet asks whether mean reaction time differs between the caffeine and placebo groups, so after reading the CSV run t.test(reaction_ms ~ group, data = caffeine). R uses the Welch version by default, which is what the instructions ask for since equal variances aren't assumed.",
+      "candidates": [
+        {"id": "d14-r01-c1", "kind": "file", "text": "stat2100/hw5/caffeine.csv - 40 rows: subject, group (caffeine/placebo), reaction_ms", "tokens": 450, "theme": "A", "gold": "needed"},
+        {"id": "d14-r01-c2", "kind": "file", "text": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d14-r01-c3", "kind": "web_page", "text": "rdocumentation.org/packages/stats/versions/3.6.2/topics/t.test - 't.test: Student's t-Test' (R documentation)", "tokens": 2200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "ok got t = -2.47, df = 36.8, p-value = 0.018. how do i say that in words",
+      "assistant": "Using the template in your week 6 notes: if caffeine had no effect on mean reaction time, there would be about a 1.8% chance of seeing a difference this large or larger. Since 0.018 < 0.05, reject H0 and conclude that mean reaction time differs between the groups, and avoid saying the test 'proves' anything, which the notes say loses points.",
+      "candidates": [
+        {"id": "d14-r02-c1", "kind": "file", "text": "stat2100/notes/week6_hypothesis_tests.md - lecture notes: null and alternative hypotheses, p-value interpretation template, common wording mistakes", "tokens": 950, "theme": "A", "gold": "needed"},
+        {"id": "d14-r02-c2", "kind": "web_page", "text": "statology.org/p-value-interpretation - 'How to Interpret a P-Value (With Examples)'", "tokens": 2600, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "wait is it one sided or two sided, it says 'does caffeine change reaction time'",
+      "assistant": "'Change' doesn't name a direction, so it's two-sided, which is t.test's default. You'd only set alternative = 'less' if the question asked whether caffeine lowers reaction time.",
+      "candidates": [
+        {"id": "d14-r03-c1", "kind": "file", "text": "stat2100/notes/week6_hypothesis_tests.md - lecture notes: null and alternative hypotheses, p-value interpretation template, common wording mistakes", "tokens": 950, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "ok q2 is the confidence interval. R gave (-48.2, -4.9), do i just report that",
+      "assistant": "Check the direction first: Q2 asks for the interval for placebo minus caffeine, but R subtracts in factor-level order (caffeine minus placebo), so flip it to (4.9, 48.2) ms. In words: we're 95% confident caffeine lowers mean reaction time by between about 5 and 48 ms.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d14-r04-c1", "kind": "file", "text": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d14-r04-c2", "kind": "file", "text": "stat2100/notes/week7_confidence_intervals.md - lecture notes: t intervals, interpreting 95% confidence, link between intervals and tests", "tokens": 900, "theme": "A", "gold": "useful"},
+        {"id": "d14-r04-c3", "kind": "doc", "text": "OpenIntro Statistics (4th ed.), Chapter 7 Inference for numerical data, 7.3 Difference of two means", "tokens": 24000, "theme": "A", "gold": "useful"},
+        {"id": "d14-r04-c4", "kind": "web_page", "text": "mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/caffeine/art-20049372 - 'Caffeine: How much is too much?'", "tokens": 2100, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "why doesnt it include 0, is that the same as the p value thing",
+      "assistant": "Yes, they agree: a 95% interval that excludes 0 goes with a two-sided test that has p < 0.05, which matches your p = 0.018. Your week 7 notes call this the link between intervals and tests.",
+      "candidates": [
+        {"id": "d14-r05-c1", "kind": "file", "text": "stat2100/notes/week7_confidence_intervals.md - lecture notes: t intervals, interpreting 95% confidence, link between intervals and tests", "tokens": 900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "last one, q5 says check the assumptions. what plots does she want",
+      "assistant": "Q5 wants a normal Q-Q plot for each group - qqnorm() and qqline() on each subset, or ggplot with stat_qq() + stat_qq_line() and facet_wrap(~group) - plus one sentence on independence, which the instructions say comes from the random assignment.",
+      "candidates": [
+        {"id": "d14-r06-c1", "kind": "file", "text": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d14-r06-c2", "kind": "web_search", "text": "search 'qq plot by group ggplot2': tidyverse 'stat_qq: A quantile-quantile plot'; Stack Overflow 'QQ plot for each group with facet_wrap'; STHDA 'QQ-plots: Quantile-Quantile plots'", "tokens": 700, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "done!! knitting it now",
+      "assistant": "Nice. If knitting fails, the usual culprit is reading the CSV with an absolute path, so use a path relative to the .Rmd file.",
+      "candidates": []
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "ok totally different thing. i have a phone screen friday for a swe internship at brightline and the recruiter said 'arrays and hashing'. can we practice",
+      "assistant": "The recruiter email says it's 45 minutes on CoderPad in the language of your choice, covering arrays, hashing, and two pointers. Let's start with Two Sum (hash map) and then Container With Most Water (two pointers), since those are the patterns they named.",
+      "candidates": [
+        {"id": "d14-r08-c1", "kind": "file", "text": "career/brightline_recruiter_email.txt - recruiter email: 45-min technical phone screen on CoderPad, language of choice, topics: arrays, hashing, two pointers", "tokens": 400, "theme": "B", "gold": "needed"},
+        {"id": "d14-r08-c2", "kind": "web_page", "text": "gobrightline.com/schedules - Brightline trains: Miami to Orlando schedules and fares", "tokens": 1900, "theme": "none", "gold": "irrelevant"},
+        {"id": "d14-r08-c3", "kind": "file", "text": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "tokens": 1300, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "ok two sum. i know brute force is n^2, whats the trick",
+      "assistant": "Store each number's index in a dict as you go: for each x, check whether target - x is already in the dict, and if it is, return both indices. That's one pass, O(n) time and O(n) space.",
+      "candidates": [
+        {"id": "d14-r09-c1", "kind": "web_page", "text": "leetcode.com/problems/two-sum - '1. Two Sum' (problem statement, constraints, examples)", "tokens": 1100, "theme": "B", "gold": "useful"},
+        {"id": "d14-r09-c2", "kind": "memory", "text": "earlier chat: HW5 Welch t-test t = -2.47, p = 0.018; CI flipped to (4.9, 48.2) ms", "tokens": 120, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "can you look at my attempt, it fails on [3,3] with target 6",
+      "assistant": "Your loop stores nums[i] in the dict before checking for its complement, so with [3, 3] the first 3 finds itself. Move the 'if target - x in seen' check above 'seen[x] = i' and it returns [0, 1].",
+      "candidates": [
+        {"id": "d14-r10-c1", "kind": "file", "text": "interview_prep/leetcode/0001_two_sum.py - hash-map solution attempt, 14 lines", "tokens": 260, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "ok now two pointers. what kinds of problems is that even for",
+      "assistant": "Two pointers fits sorted arrays or strings where you compare elements from both ends, or a slow and a fast index moving the same way: pair sums in a sorted array, palindrome checks, removing duplicates in place, and Container With Most Water. Your patterns cheat sheet lists those same four.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d14-r11-c1", "kind": "file", "text": "interview_prep/notes/patterns.md - cheat sheet: hash map, two pointers, sliding window, prefix sums, with example problems", "tokens": 700, "theme": "B", "gold": "useful"},
+        {"id": "d14-r11-c2", "kind": "web_page", "text": "leetcode.com/explore/learn/card/array-and-string - 'Array and String: Two-pointer Technique' (LeetCode Explore)", "tokens": 3200, "theme": "B", "gold": "useful"},
+        {"id": "d14-r11-c3", "kind": "doc", "text": "interview_prep/books/cracking_the_coding_interview_6e.pdf - Chapter 1 Arrays and Strings (hash tables, ArrayList, StringBuilder, interview questions)", "tokens": 13000, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "give me container with most water. dont tell me the answer yet",
+      "assistant": "Given heights like [1,8,6,2,5,4,8,3,7], pick two lines that, together with the x-axis, hold the most water (49 for this example); n can be up to 10^5, so aim for O(n). One hint if you want it: think about which of the two lines limits the area.",
+      "candidates": [
+        {"id": "d14-r12-c1", "kind": "web_page", "text": "leetcode.com/problems/container-with-most-water - '11. Container With Most Water' (problem statement, constraints, examples)", "tokens": 1200, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "ok wrote it, its in interview_prep/leetcode/0011_container.py. is it right",
+      "assistant": "The approach is right and O(n): you move the shorter line inward each step, which is the key insight. One bug: you compute the width as right - left + 1, but it should be right - left, so [1,1] returns 2 instead of 1.",
+      "candidates": [
+        {"id": "d14-r13-c1", "kind": "file", "text": "interview_prep/leetcode/0011_container.py - two-pointer solution, 18 lines", "tokens": 280, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "fixed. what do they usually ask after you solve it",
+      "assistant": "Expect follow-ups on complexity (why O(n), and why moving the shorter line is safe), what tests you'd write (two elements, all equal heights, strictly decreasing), and a twist like returning the indices instead of the area. The recruiter email also says the last 10 minutes are for your questions, so have one ready.",
+      "candidates": [
+        {"id": "d14-r14-c1", "kind": "file", "text": "career/brightline_recruiter_email.txt - recruiter email: 45-min technical phone screen on CoderPad, language of choice, topics: arrays, hashing, two pointers", "tokens": 400, "theme": "B", "gold": "needed"},
+        {"id": "d14-r14-c2", "kind": "web_page", "text": "techinterviewhandbook.org/coding-interview-techniques - 'Coding interview techniques and best practices' (Tech Interview Handbook)", "tokens": 4200, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "ok what else",
+      "assistant": "Your progress checklist still has 3Sum (15) and Group Anagrams (49) unchecked, and they cover exactly the email's topics: 3Sum is sorting plus two pointers, and Group Anagrams is a dict of lists keyed by sorted letters. Want to do Group Anagrams now and save 3Sum for tomorrow?",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d14-r15-c1", "kind": "file", "text": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "tokens": 220, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "C",
+      "user": "my hartwell scholarship essay is due the 20th and i have 912 words. the limit is 500. help",
+      "assistant": "Your draft spends about 350 words on the restaurant background before the setback even shows up. The Hartwell criteria score 'persistence' and 'connection to goals', so compress the background to two or three sentences and keep the failed CS 1 midterm and how you rebuilt from it.",
+      "candidates": [
+        {"id": "d14-r16-c1", "kind": "file", "text": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "tokens": 1400, "theme": "C", "gold": "needed"},
+        {"id": "d14-r16-c2", "kind": "file", "text": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "tokens": 900, "theme": "C", "gold": "needed"},
+        {"id": "d14-r16-c3", "kind": "web_search", "text": "search 'hartwell scholarship': The Hartwell Foundation 'Individual Biomedical Research Award'; The Hartwell Foundation 'Fellowships'", "tokens": 400, "theme": "none", "gold": "irrelevant"},
+        {"id": "d14-r16-c4", "kind": "file", "text": "interview_prep/leetcode/0011_container.py - two-pointer solution, 18 lines", "tokens": 280, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "but the restaurant part is literally who i am",
+      "assistant": "Then keep it, just compress it: your strongest line is the one about debugging Python on the order-printer receipts between dinner rushes, which shows who you are and leads straight into the setback. Cut the paragraph about the restaurant's history around it.",
+      "candidates": [
+        {"id": "d14-r17-c1", "kind": "file", "text": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "tokens": 1400, "theme": "C", "gold": "needed"},
+        {"id": "d14-r17-c2", "kind": "file", "text": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "tokens": 220, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "ok next the ending. it feels so cheesy",
+      "assistant": "The cheesy part is 'I learned that I can do anything I set my mind to.' End on something concrete tied to your goal instead, like the Tuesday CS 1 tutoring sessions you now run, which the draft only mentions in passing in paragraph 3.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d14-r18-c1", "kind": "file", "text": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "tokens": 1400, "theme": "C", "gold": "needed"},
+        {"id": "d14-r18-c2", "kind": "web_page", "text": "collegeessayguy.com/blog/how-to-end-a-college-essay - 'How to End a College Essay'", "tokens": 5200, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "is it ok to mention my gpa dropped that semester or does that look bad",
+      "assistant": "The Hartwell guidelines give you a separate 150-word 'Additional context' box for academic circumstances, so explain the GPA drop there and keep the statement focused on what you did about the setback.",
+      "candidates": [
+        {"id": "d14-r19-c1", "kind": "file", "text": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "tokens": 900, "theme": "C", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "C",
+      "user": "ok i got it to 512. close enough right?",
+      "assistant": "Not quite: the guidelines say readers stop at word 500, so your last 12 words, which are your new closing line, would never be read. Trim the list of classes in paragraph 2 instead.",
+      "candidates": [
+        {"id": "d14-r20-c1", "kind": "file", "text": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "tokens": 900, "theme": "C", "gold": "needed"},
+        {"id": "d14-r20-c2", "kind": "file", "text": "scholarships/hartwell_statement_v3.docx - personal statement draft, 512 words", "tokens": 800, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "ok one more before bed, give me 3sum to try tomorrow morning. hints only",
+      "assistant": "3Sum: return all unique triplets in an integer array that sum to 0; for example, [-1,0,1,2,-1,-4] gives [[-1,-1,2],[-1,0,1]]. Hints: sort first, fix one number, run your two-pointer pair search on the rest, and skip repeated values so you don't output duplicates.",
+      "candidates": [
+        {"id": "d14-r21-c1", "kind": "web_page", "text": "leetcode.com/problems/3sum - '15. 3Sum' (problem statement, constraints, examples)", "tokens": 1150, "theme": "B", "gold": "needed"},
+        {"id": "d14-r21-c2", "kind": "file", "text": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "tokens": 220, "theme": "B", "gold": "useful"},
+        {"id": "d14-r21-c3", "kind": "file", "text": "scholarships/hartwell_statement_v3.docx - personal statement draft, 512 words", "tokens": 800, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "B",
+      "user": "perfect. thanks for everything today, seriously",
+      "assistant": "Anytime. Get some sleep, and good luck Friday!",
+      "candidates": []
+    }
+  ]
+}

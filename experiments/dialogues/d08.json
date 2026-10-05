@@ -1,0 +1,256 @@
+{
+  "id": "d08",
+  "category": "file_editing",
+  "title": "Damped-pendulum lab report in LaTeX, then a 10-slide talk outline",
+  "setting": "Jonas Weber, a second-year physics undergraduate, is finishing report.tex for the PHYS 2310 damped-pendulum lab in an Overleaf project (references.bib, figures/, analysis/), then has to present the results on Friday using the department's Google Slides template. The assistant can open project files and search the web.",
+  "themes": {
+    "A": "Fix report.tex for the damped-pendulum lab: float placement, siunitx units, BibTeX references, TA comments",
+    "B": "Turn the report into a 10-slide, 10-minute presentation outline in slides.md"
+  },
+  "shifts": [
+    {"round": 12, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 16, "from": "B", "to": "A", "type": "return"},
+    {"round": 18, "from": "A", "to": "B", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "my lab report compiles but figure 2 floats all the way to the end, after the references. why??",
+      "assistant": "Figure 2 uses the [h] specifier alone; when LaTeX can't place it right there it changes it to [ht], and if that fails too, the figure and every later float are held back until the end of the document. Use [htbp] so it can also go on a float page near Section 3.2; the float package's [H] is the last resort.",
+      "candidates": [
+        {"id": "d08-r01-c1", "kind": "file", "text": "report.tex - PHYS 2310 damped pendulum report, 412 lines: Abstract, Theory, Method, Results (3 figures, 2 tables), Discussion, Appendix A", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d08-r01-c2", "kind": "file", "text": "report.log - pdfLaTeX log, 1,840 lines: float specifier warnings, 1 overfull hbox, undefined citations", "tokens": 2400, "theme": "A", "gold": "useful"},
+        {"id": "d08-r01-c3", "kind": "web_page", "text": "https://www.overleaf.com/learn/latex/Positioning_images_and_tables - 'Positioning images and tables' (Overleaf docs)", "tokens": 3800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "htbp fixed it. but now fig 2 and fig 3 sit alone on a page with nothing else",
+      "assistant": "That's a float page: both figures use width=\\textwidth with a 4:3 plot, so together they're taller than LaTeX allows on a text page (\\topfraction is 0.7 by default). Shrinking them to 0.8\\textwidth, or putting them side by side in one figure with subcaption, keeps text on the page.",
+      "candidates": [
+        {"id": "d08-r02-c1", "kind": "file", "text": "report.tex - Results: figures fig:2 (figures/decay.pdf) and fig:3 (figures/logdecay.pdf), both width=\\textwidth", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d08-r02-c2", "kind": "doc", "text": "LaTeX2e: An unofficial reference manual - section 'Floats' (\\topfraction, \\floatpagefraction, \\textfraction)", "tokens": 6500, "theme": "A", "gold": "useful"},
+        {"id": "d08-r02-c3", "kind": "web_page", "text": "https://support.microsoft.com/en-us/office/wrap-text-around-a-picture-in-word - 'Wrap text around a picture in Word' (Microsoft Support)", "tokens": 1500, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "side by side sounds good, they're the amplitude decay plot and the log plot",
+      "assistant": "Wrapped both in one figure with two subfigure environments at 0.48\\linewidth, labelled fig:decay and fig:logdecay, and added \\usepackage{subcaption} to the preamble. Besides the old labels themselves, Section 4 still referred to fig:2 and fig:3 in two places, so I updated those refs to the new labels.",
+      "candidates": [
+        {"id": "d08-r03-c1", "kind": "file", "text": "report.tex - Results: figures fig:2 (figures/decay.pdf) and fig:3 (figures/logdecay.pdf), placement [htbp]", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d08-r03-c2", "kind": "code_search", "text": "project search 'fig:2|fig:3' - 4 hits: report.tex lines 287, 296, 344, 351", "tokens": 320, "theme": "A", "gold": "needed"},
+        {"id": "d08-r03-c3", "kind": "doc", "text": "subcaption package documentation (CTAN PDF, v1.6) - section 'The subfigure and subtable environments'", "tokens": 9500, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "ok units next. my TA wrote 'use siunitx' like 10 times on the draft. I just typed stuff like 9.81 m/s^2",
+      "assistant": "Load \\usepackage{siunitx} and write quantities as \\qty{9.81}{\\metre\\per\\second\\squared}; that's version 3 syntax, where \\SI and \\si became \\qty and \\unit. I found 23 hand-typed units, mostly in Method and Table 1, and all ten of the TA's siunitx notes point at those.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d08-r04-c1", "kind": "file", "text": "report.tex - PHYS 2310 damped pendulum report, 418 lines: Abstract, Theory, Method, Results (2 figures, 2 tables), Discussion, Appendix A", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d08-r04-c2", "kind": "file", "text": "TA_feedback_draft1.pdf - annotated first draft from TA M. Okafor, 14 margin comments", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d08-r04-c3", "kind": "doc", "text": "siunitx manual v3.3 (CTAN PDF, 2024) - sections 'Units', 'Numbers', 'Quantities', 'Tabular material'", "tokens": 32000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "so gamma is \\qty{0.052}{\\per\\second}? and table 1 has values like 0.052 +- 0.003, how do those work",
+      "assistant": "Yes. For uncertainties siunitx accepts \\qty{0.052(3)}{\\per\\second} or \\qty{0.052 +- 0.003}{\\per\\second}, both printed as 0.052 +/- 0.003 s^-1. In Table 1, switch those columns to S with table-format=1.3(1) so the values line up on the decimal point.",
+      "candidates": [
+        {"id": "d08-r05-c1", "kind": "file", "text": "report.tex - Table 1 (tab:fits): 5 trials, l c c c columns for length, period, damping constant, Q", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d08-r05-c2", "kind": "web_page", "text": "https://tex.stackexchange.com/questions/158376/ - 'siunitx: aligning numbers with uncertainties in an S column'", "tokens": 2200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "table looks great. now bibtex: every citation shows [?] even though the bib has 6 entries",
+      "assistant": "report.tex says \\bibliography{refs}, but the file is references.bib, so BibTeX finds no database - report.blg says exactly that. Change it to \\bibliography{references}; Overleaf reruns pdfLaTeX, BibTeX and pdfLaTeX twice on its own.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d08-r06-c1", "kind": "file", "text": "report.tex - end matter: \\bibliographystyle{plain}, \\bibliography{refs}, Appendix A", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d08-r06-c2", "kind": "file", "text": "references.bib - 6 entries: taylor2005classical, baker2005pendulum, nelson1986damping, phys2310manual, phet_pendulum, fowles2004", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d08-r06-c3", "kind": "file", "text": "report.blg - BibTeX log: 'I couldn't open database file refs.bib', 6 warnings", "tokens": 300, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "omg. ok now two entries have no year at all and one URL runs off the page",
+      "assistant": "The two without a year are phys2310manual and phet_pendulum, both @misc entries with no year field; add year = {2026} and a note with the access date. For the long PhET URL, \\usepackage{xurl} lets it break at any character.",
+      "candidates": [
+        {"id": "d08-r07-c1", "kind": "file", "text": "references.bib - 6 entries: taylor2005classical, baker2005pendulum, nelson1986damping, phys2310manual, phet_pendulum, fowles2004", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d08-r07-c2", "kind": "file", "text": "report.tex - preamble: graphicx, amsmath, siunitx, subcaption, hyperref", "tokens": 5200, "theme": "A", "gold": "useful"},
+        {"id": "d08-r07-c3", "kind": "web_search", "text": "web search: bibtex long url overflows margin - results: 'Breaking long URLs in the bibliography', 'xurl package (CTAN)', 'url vs xurl line breaks'", "tokens": 650, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "TA also said to use the department citation style, apsrev4-2 I think? I have plain",
+      "assistant": "Section 5 of the lab handbook does ask for APS style. apsrev4-2 works in the article class with \\usepackage[numbers]{natbib}, and Overleaf has REVTeX 4.2 installed; it gives numbered references with article titles, which is what the TA's comment on page 9 asks for.",
+      "candidates": [
+        {"id": "d08-r08-c1", "kind": "doc", "text": "PHYS 2310 Lab Handbook 2026 (PDF) - section 5 'Writing the lab report' (structure, figures, citation style)", "tokens": 7800, "theme": "A", "gold": "needed"},
+        {"id": "d08-r08-c2", "kind": "file", "text": "TA_feedback_draft1.pdf - annotated first draft from TA M. Okafor, 14 margin comments", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d08-r08-c3", "kind": "web_page", "text": "https://ctan.org/pkg/revtex - 'revtex - Styles for various Physics Journals' (CTAN)", "tokens": 1200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "compiles. anything else?",
+      "assistant": "Two of the TA's comments are still open: the abstract gives g = 9.79 +- 0.0213 m/s^2 with too many uncertainty digits, and the Discussion never compares your g with the accepted local value. Everything else on the feedback sheet is addressed.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d08-r09-c1", "kind": "file", "text": "TA_feedback_draft1.pdf - annotated first draft from TA M. Okafor, 14 margin comments", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d08-r09-c2", "kind": "file", "text": "report.tex - PHYS 2310 damped pendulum report, 421 lines, apsrev4-2 bibliography, siunitx throughout", "tokens": 5200, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "fix the abstract number. which local g do I compare to?",
+      "assistant": "The abstract now reads \\qty{9.79 +- 0.02}{\\metre\\per\\second\\squared}. Appendix B of the lab handbook gives g = 9.8031 m/s^2 for the physics building, so cite the handbook and note that your value agrees with it within one standard uncertainty.",
+      "candidates": [
+        {"id": "d08-r10-c1", "kind": "file", "text": "report.tex - Abstract and Discussion sections", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d08-r10-c2", "kind": "doc", "text": "PHYS 2310 Lab Handbook 2026 (PDF) - appendix B 'Local constants' (g for the physics building, room temperature, air density)", "tokens": 7800, "theme": "A", "gold": "needed"},
+        {"id": "d08-r10-c3", "kind": "web_search", "text": "web search: local gravitational acceleration calculator - results: 'Gravity Information System (PTB)', 'NOAA surface gravity prediction', 'g by latitude and elevation'", "tokens": 600, "theme": "A", "gold": "useful"},
+        {"id": "d08-r10-c4", "kind": "web_page", "text": "https://www.omnicalculator.com/physics/g-force - 'G-force Calculator' (acceleration in g for cars, rides and aircraft)", "tokens": 1800, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "A",
+      "user": "final compile: no warnings except one overfull hbox in the discussion",
+      "assistant": "It's at lines 369-373, where \\qty{0.052 +- 0.003}{\\per\\second} lands at the end of a line next to a long reference and can't break. It overflows by 3.2pt, which is barely visible; rewording the sentence slightly is the clean fix if you want zero warnings.",
+      "candidates": [
+        {"id": "d08-r11-c1", "kind": "file", "text": "report.log - pdfLaTeX log: 'Overfull \\hbox (3.2pt too wide) in paragraph at lines 369--373'", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d08-r11-c2", "kind": "file", "text": "report.tex - Discussion section (lines 352-398)", "tokens": 5200, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "ok report's done, submitting tonight. next problem: I present this friday, 10 slides max, 10 minutes. can you draft an outline in slides.md? the department makes us use their google slides template so no Beamer please",
+      "assistant": "Here's a 10-slide outline in slides.md: title; why damping matters; theory (one equation); setup photo; method; raw amplitude data; decay fit; results for g and gamma; error sources; conclusion. It follows the handbook's talk rubric and leaves about a minute per slide.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["Beamer"]},
+      "candidates": [
+        {"id": "d08-r12-c1", "kind": "file", "text": "report.tex - final version: Abstract, Theory, Method, Results (fig:decay, fig:logdecay, tab:fits), Discussion, Appendix A", "tokens": 5200, "theme": "B", "gold": "needed"},
+        {"id": "d08-r12-c2", "kind": "doc", "text": "PHYS 2310 Lab Handbook 2026 (PDF) - section 6 'Oral presentations' (10 minutes, max 10 slides, marking rubric)", "tokens": 7800, "theme": "B", "gold": "needed"},
+        {"id": "d08-r12-c3", "kind": "web_search", "text": "web search: convert latex report to slides - results: 'Beamer tutorial: from article to presentation (Overleaf)', 'Pandoc: Markdown to Beamer or PowerPoint', 'Making slides from a paper'", "tokens": 720, "theme": "B", "gold": "banned"},
+        {"id": "d08-r12-c4", "kind": "doc", "text": "siunitx manual v3.3 (CTAN PDF, 2024) - sections 'Units', 'Numbers', 'Quantities', 'Tabular material'", "tokens": 32000, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "theory slide - how much math? it's other 2nd years in the audience",
+      "assistant": "One equation is enough: theta(t) = theta_0 e^(-gamma t) cos(omega t), plus one line saying that small angles keep the period independent of amplitude. Keep the derivation from your Theory section as a backup slide in case the examiner asks.",
+      "candidates": [
+        {"id": "d08-r13-c1", "kind": "file", "text": "report.tex - Theory section (eqs. 1-6): small-angle approximation, damped oscillator solution, Q factor", "tokens": 5200, "theme": "B", "gold": "needed"},
+        {"id": "d08-r13-c2", "kind": "file", "text": "TA_feedback_draft1.pdf - annotated first draft from TA M. Okafor, 14 margin comments", "tokens": 1600, "theme": "A", "gold": "stale"},
+        {"id": "d08-r13-c3", "kind": "web_search", "text": "web search: short undergraduate physics talk tips - results: 'Giving a good physics talk (APS Physics student guide)', 'Ten Simple Rules for Making Good Oral Presentations (PLOS)'", "tokens": 700, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "can I just paste fig:decay from the report onto a slide or will it look bad",
+      "assistant": "The plot itself is fine, but plot_decay.py draws it at figsize 6x4 with 9 pt labels, which will be unreadable from the back of a lecture room. Re-export it with fontsize 18 and linewidth 2 as a 1920x1080 PNG for Google Slides - a two-line change in the script.",
+      "candidates": [
+        {"id": "d08-r14-c1", "kind": "file", "text": "analysis/plot_decay.py - matplotlib script writing figures/decay.pdf (figsize=(6, 4), fontsize 9, dpi 150)", "tokens": 650, "theme": "B", "gold": "needed"},
+        {"id": "d08-r14-c2", "kind": "file", "text": "references.bib - 6 entries: taylor2005classical, baker2005pendulum, nelson1986damping, phys2310manual, phet_pendulum, fowles2004", "tokens": 700, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "now the results slide, what numbers go on it",
+      "assistant": "Three numbers: g = 9.79 +- 0.02 m/s^2 next to the handbook's 9.8031, gamma = 0.052 +- 0.003 s^-1, and Q = 35 +- 2. Make g the big number with the accepted value underneath so the comparison reads at a glance.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d08-r15-c1", "kind": "file", "text": "report.tex - Results section: tab:fits and summary values for g, gamma and Q", "tokens": 5200, "theme": "B", "gold": "needed"},
+        {"id": "d08-r15-c2", "kind": "web_search", "text": "web search: physics presentation results slide design - results: 'Metropolis Beamer theme for scientific talks', 'Google Slides science presentation templates', 'Designing a results slide'", "tokens": 680, "theme": "B", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "A",
+      "user": "wait. making the results slide I noticed the report says L = 0.75 m in Method but table 1 has 0.745 m. which did the fit actually use",
+      "assistant": "fit_pendulum.py uses L = 0.745 m, measured to the bob's centre of mass, so Table 1 and the fit are right and the Method sentence is the typo. I changed line 142 of report.tex to \\qty{0.745 +- 0.002}{\\metre}.",
+      "candidates": [
+        {"id": "d08-r16-c1", "kind": "file", "text": "analysis/fit_pendulum.py - least-squares fit of theta(t) to the video data; constants L = 0.745, dL = 0.002, frame rate 60", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d08-r16-c2", "kind": "file", "text": "report.tex - Method section (lines 120-168): apparatus, length measurement, video timing at 60 fps", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d08-r16-c3", "kind": "file", "text": "slides.md - 10-slide outline draft: title, motivation, theory, setup, method, data, fit, results, errors, conclusion", "tokens": 450, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "A",
+      "user": "does that change g in the abstract?",
+      "assistant": "No - the fit already used 0.745 m, so g = 9.79 +- 0.02 m/s^2 stands and only the Method sentence was wrong. A project search shows 0.75 also typed on line 31 of slides.md, so fix that one when you go back to the slides.",
+      "candidates": [
+        {"id": "d08-r17-c1", "kind": "file", "text": "analysis/fit_pendulum.py - least-squares fit of theta(t) to the video data; constants L = 0.745, dL = 0.002, frame rate 60", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d08-r17-c2", "kind": "code_search", "text": "project search '0.75' - 3 hits: report.tex:142 (now 0.745), slides.md:31, analysis/fit_pendulum.py:12 (L = 0.745)", "tokens": 320, "theme": "A", "gold": "needed"},
+        {"id": "d08-r17-c3", "kind": "memory", "text": "earlier chat (today): results slide plan - g with the handbook value underneath, gamma, Q = 35 +- 2", "tokens": 110, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "ok recompiled, all good. back to the slides: fix the 0.75 there and let's do the error sources slide",
+      "assistant": "slides.md line 31 now says L = 0.745 m. For error sources, use the three the report ranks largest: video timing at 60 fps (+-1/60 s per crossing), reading the amplitude off the protractor (+-0.5 deg), and air drag not being purely linear at large angles.",
+      "candidates": [
+        {"id": "d08-r18-c1", "kind": "file", "text": "slides.md - 10-slide outline draft: title, motivation, theory, setup, method, data, fit, results, errors, conclusion", "tokens": 450, "theme": "B", "gold": "needed"},
+        {"id": "d08-r18-c2", "kind": "file", "text": "report.tex - Discussion: 'Sources of uncertainty' subsection and uncertainty budget table", "tokens": 5200, "theme": "B", "gold": "needed"},
+        {"id": "d08-r18-c3", "kind": "file", "text": "analysis/fit_pendulum.py - least-squares fit of theta(t) to the video data; constants L = 0.745, dL = 0.002, frame rate 60", "tokens": 1400, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "how do I show the uncertainty propagation without a wall of math",
+      "assistant": "Show only the outcome: a small bar chart of each source's share of the uncertainty in g from Appendix A (timing about 70%, length 25%, angle 5%), and park the propagation formula on a backup slide.",
+      "candidates": [
+        {"id": "d08-r19-c1", "kind": "file", "text": "report.tex - Appendix A: uncertainty propagation for g and gamma, contribution table", "tokens": 5200, "theme": "B", "gold": "needed"},
+        {"id": "d08-r19-c2", "kind": "doc", "text": "The beamer class User's Guide v3.71 (CTAN PDF) - section 9 'Creating Overlays' (\\pause, \\only, \\uncover)", "tokens": 45000, "theme": "B", "gold": "banned"},
+        {"id": "d08-r19-c3", "kind": "web_page", "text": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.0030077 - 'Ten Simple Rules for Making Good Oral Presentations'", "tokens": 4200, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "end with a 'Questions?' slide or a summary?",
+      "assistant": "End on a summary slide with g and gamma and one sentence on what you'd improve (a photogate instead of video timing), and leave it up during questions. The handbook rubric gives a point for 'clear summary of findings', which a bare 'Questions?' slide doesn't earn.",
+      "candidates": [
+        {"id": "d08-r20-c1", "kind": "file", "text": "slides.md - 10-slide outline with speaker notes for slides 1-9", "tokens": 800, "theme": "B", "gold": "needed"},
+        {"id": "d08-r20-c2", "kind": "doc", "text": "PHYS 2310 Lab Handbook 2026 (PDF) - section 6 'Oral presentations' (10 minutes, max 10 slides, marking rubric)", "tokens": 7800, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "timing check, will this fit in 10 min?",
+      "assistant": "Nine content slides at about a minute each plus 30 seconds on the title comes in just under 10 minutes, in line with the handbook's one-minute-per-slide guideline. The theory and error slides tend to run long, so rehearse those two with a timer.",
+      "candidates": [
+        {"id": "d08-r21-c1", "kind": "file", "text": "slides.md - 10 slides with speaker notes, about 1,150 words of notes", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d08-r21-c2", "kind": "doc", "text": "PHYS 2310 Lab Handbook 2026 (PDF) - section 6 'Oral presentations' (10 minutes, max 10 slides, marking rubric)", "tokens": 7800, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "B",
+      "user": "thx, moving it into the google slides template tomorrow",
+      "assistant": "Sounds good - the template's 'Title and body' layout takes the slides.md bullets directly, and the re-exported PNGs drop straight into the figure placeholders.",
+      "candidates": []
+    }
+  ]
+}

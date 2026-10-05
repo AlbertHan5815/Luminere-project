@@ -1,0 +1,245 @@
+{
+  "id": "d11",
+  "category": "studying",
+  "title": "Bio unit test on cellular energy, an Of Mice and Men essay, then back to bio the night before",
+  "setting": "A 10th-grade Honors Biology student revises for Thursday's Unit 4 test on photosynthesis and cellular respiration with an AI tutor that can open her notes folder, review sheets, and essay drafts and search the web. Midway she turns to her English 10 essay on Of Mice and Men, then comes back to biology the night before the test.",
+  "themes": {
+    "A": "Honors Biology Unit 4 test: photosynthesis vs cellular respiration, ATP yield, the Calvin cycle, fermentation",
+    "B": "English 10 literary analysis essay on loneliness in Steinbeck's Of Mice and Men"
+  },
+  "shifts": [
+    {"round": 9, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 17, "from": "B", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "ok so my bio unit test is thursday (unit 4, cellular energy) and i still mix up photosynthesis and respiration. can you open my ch 8 notes and give me the big picture first",
+      "assistant": "Your ch 8 notes frame them as mirror images: photosynthesis uses light energy to build glucose from CO2 and water in the chloroplast, and cellular respiration breaks glucose down with O2 in the mitochondria to make ATP. The products of one are the reactants of the other, which is the diagram Mr. Alvarez put at the top of the notes.",
+      "candidates": [
+        {"id": "d11-r01-c1", "kind": "file", "text": "notes/bio/ch8_photosynthesis.md - class notes: overall equation, chloroplast structure, light-dependent reactions, Calvin cycle, comparison diagram", "tokens": 1150, "theme": "A", "gold": "needed"},
+        {"id": "d11-r01-c2", "kind": "doc", "text": "Miller & Levine Biology (2019), Chapter 8 Photosynthesis: 8.1 Energy and Life, 8.2 Photosynthesis: An Overview, 8.3 The Process of Photosynthesis", "tokens": 21000, "theme": "A", "gold": "useful"},
+        {"id": "d11-r01-c3", "kind": "file", "text": "notes/chem/ch5_thermochemistry.md - enthalpy, exothermic vs endothermic reactions, calorimetry lab notes", "tokens": 900, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "where do they actually happen tho. like which PART of the chloroplast and which part of the mitochondria",
+      "assistant": "In the chloroplast, the light-dependent reactions run in the thylakoid membranes (stacked into grana) and the Calvin cycle runs in the stroma. In respiration, glycolysis is in the cytoplasm, the Krebs cycle is in the mitochondrial matrix, and the electron transport chain sits on the inner membrane (the cristae).",
+      "candidates": [
+        {"id": "d11-r02-c1", "kind": "file", "text": "notes/bio/ch9_respiration.md - class notes: glycolysis, Krebs cycle, electron transport chain, mitochondria diagram, ATP tally, fermentation", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d11-r02-c2", "kind": "file", "text": "notes/bio/ch8_photosynthesis.md - class notes: overall equation, chloroplast structure, light-dependent reactions, Calvin cycle, comparison diagram", "tokens": 1150, "theme": "A", "gold": "needed"},
+        {"id": "d11-r02-c3", "kind": "web_search", "text": "search 'thylakoid stroma matrix cristae location': Khan Academy 'Photosynthesis in plants'; Biology LibreTexts 'The Light-Dependent Reactions'; BioNinja 'Chloroplast Structure'", "tokens": 700, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "ok next, ATP. the textbook says 36 ATP per glucose but a khan academy video said 30-32?? which one do i put on the test",
+      "assistant": "Go with your review sheet: question 17 says to use 36 ATP per glucose (the textbook value), and Mr. Alvarez's note says 30-32 also earns credit if you explain it. The gap comes from newer measurements of how much ATP each NADH and FADH2 actually yields in the electron transport chain.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d11-r03-c1", "kind": "file", "text": "notes/bio/unit4_review_sheet.pdf - Mr. Alvarez, Unit 4 Review: Cellular Energy, 24 questions with teacher notes on expected answers", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d11-r03-c2", "kind": "doc", "text": "Miller & Levine Biology (2019), Chapter 9 Cellular Respiration and Fermentation, 9.2 The Process of Cellular Respiration", "tokens": 17000, "theme": "A", "gold": "useful"},
+        {"id": "d11-r03-c3", "kind": "web_page", "text": "atptour.com/en/rankings/singles - ATP Rankings: Singles", "tokens": 2600, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "can u break down where the 36 comes from step by step",
+      "assistant": "Per your ch 9 notes: glycolysis nets 2 ATP (it makes 4 but spends 2 to get started), the Krebs cycle makes 2 ATP (one per turn, two turns per glucose), and the electron transport chain makes about 32 from the NADH and FADH2, so 2 + 2 + 32 = 36.",
+      "candidates": [
+        {"id": "d11-r04-c1", "kind": "file", "text": "notes/bio/ch9_respiration.md - class notes: glycolysis, Krebs cycle, electron transport chain, mitochondria diagram, ATP tally, fermentation", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d11-r04-c2", "kind": "doc", "text": "Miller & Levine Biology (2019), Chapter 9 Cellular Respiration and Fermentation, 9.2 The Process of Cellular Respiration", "tokens": 17000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "ok now the calvin cycle, thats the one i always blank on. what goes in and what comes out",
+      "assistant": "In: CO2, plus ATP and NADPH from the light reactions; out: G3P for building glucose, with ADP and NADP+ sent back to the thylakoids, and 6 turns (6 CO2, 18 ATP, 12 NADPH) make one glucose. Your notes boil it down to 'fix, reduce, regenerate': RuBisCO fixes CO2 onto RuBP, ATP and NADPH reduce it to G3P, and the rest regenerates RuBP.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d11-r05-c1", "kind": "file", "text": "notes/bio/ch8_photosynthesis.md - class notes: overall equation, chloroplast structure, light-dependent reactions, Calvin cycle, comparison diagram", "tokens": 1150, "theme": "A", "gold": "needed"},
+        {"id": "d11-r05-c2", "kind": "web_page", "text": "khanacademy.org/science/biology/photosynthesis-in-plants/the-calvin-cycle-reactions - 'The Calvin cycle' (article)", "tokens": 4300, "theme": "A", "gold": "useful"},
+        {"id": "d11-r05-c3", "kind": "web_search", "text": "search 'calvin cycle inputs and outputs': Biology LibreTexts 'The Calvin Cycle'; Britannica 'Calvin cycle'; YouTube 'Photosynthesis: Calvin Cycle Made Easy'", "tokens": 650, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "wait why NADPH?? i thought NADH was respiration's thing. are they the same",
+      "assistant": "They're different carriers with the same job of moving electrons: photosynthesis uses NADPH, made at the end of the light reactions, to supply electrons for building sugar, while respiration uses NADH and FADH2 to carry electrons from glucose to the electron transport chain. Your ch 8 notes have the shortcut 'P is for Photosynthesis'.",
+      "candidates": [
+        {"id": "d11-r06-c1", "kind": "file", "text": "notes/bio/ch8_photosynthesis.md - class notes: overall equation, chloroplast structure, light-dependent reactions, Calvin cycle, comparison diagram", "tokens": 1150, "theme": "A", "gold": "needed"},
+        {"id": "d11-r06-c2", "kind": "memory", "text": "earlier chat: light reactions in thylakoid membranes, Calvin cycle in stroma; glycolysis in cytoplasm, Krebs in matrix, ETC on inner membrane", "tokens": 130, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "ok quiz me. like 5 questions the way the review sheet asks them",
+      "assistant": "Five in the review sheet's short-answer style: name (1) where in the chloroplast the Calvin cycle occurs, (2) the final electron acceptor in the electron transport chain, (3) the net ATP from glycolysis, (4) the two light-reaction products that power the Calvin cycle, and (5) why fermentation makes so little ATP. I put #2 in because your Quiz 9.1 corrections show you missed it.",
+      "candidates": [
+        {"id": "d11-r07-c1", "kind": "file", "text": "notes/bio/unit4_review_sheet.pdf - Mr. Alvarez, Unit 4 Review: Cellular Energy, 24 questions with teacher notes on expected answers", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d11-r07-c2", "kind": "file", "text": "notes/bio/quiz_9-1_corrections.md - Quiz 9.1 corrections: missed final electron acceptor, mixed up matrix and cristae", "tokens": 380, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "1 stroma 2 oxygen 3 two 4 ATP and NADPH 5 bc theres no krebs or ETC? how'd i do",
+      "assistant": "5/5. For #5, add the reason: without oxygen as the final electron acceptor the ETC stops, so only glycolysis's 2 ATP get made, and fermentation just recycles NAD+ so glycolysis can keep running.",
+      "candidates": []
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "my of mice and men essay is due wednesday and all i have is an intro. the prompt is english/omam_essay_prompt.pdf, can you look at what its actually asking",
+      "assistant": "Ms. Okafor's prompt asks you to argue how Steinbeck uses loneliness to develop a larger idea in the novel, with at least three embedded quotations from at least two characters. It's 800-1000 words in MLA format, and the thesis has to claim why Steinbeck does it, not just show that characters are lonely.",
+      "candidates": [
+        {"id": "d11-r09-c1", "kind": "file", "text": "english/omam_essay_prompt.pdf - English 10 (Ms. Okafor), Literary Analysis Essay: Of Mice and Men, prompt and requirements", "tokens": 850, "theme": "B", "gold": "needed"},
+        {"id": "d11-r09-c2", "kind": "file", "text": "english/omam_draft_v1.docx - essay draft: title, intro paragraph, rough outline", "tokens": 600, "theme": "B", "gold": "useful"},
+        {"id": "d11-r09-c3", "kind": "file", "text": "notes/bio/unit4_review_sheet.pdf - Mr. Alvarez, Unit 4 Review: Cellular Energy, 24 questions with teacher notes on expected answers", "tokens": 2400, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "what thesis could i do thats not just 'everyone in the book is lonely'",
+      "assistant": "Your intro already points at Crooks, so build on that: argue that Steinbeck presents loneliness as something the ranch system creates, shutting people out for race (Crooks), age (Candy), and gender (Curley's wife), which is why George and Lennie's friendship can't survive there.",
+      "candidates": [
+        {"id": "d11-r10-c1", "kind": "file", "text": "english/omam_draft_v1.docx - essay draft: title, intro paragraph, rough outline", "tokens": 600, "theme": "B", "gold": "needed"},
+        {"id": "d11-r10-c2", "kind": "web_page", "text": "litcharts.com/lit/of-mice-and-men/themes/loneliness-and-companionship - 'Loneliness and Companionship Theme Analysis'", "tokens": 3900, "theme": "B", "gold": "useful"},
+        {"id": "d11-r10-c3", "kind": "memory", "text": "earlier chat: Calvin cycle 'fix, reduce, regenerate'; practice quiz 5/5; fermentation only recycles NAD+", "tokens": 140, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "ok i like that a lot. what quotes would work for the crooks part",
+      "assistant": "Your quote tracker has two strong Chapter 4 lines: 'A guy needs somebody - to be near him' (p. 72) and his complaint that he can't play cards in the bunkhouse 'because I'm black' (p. 68). Together they show his isolation is imposed by the others, which fits your claim that the system creates loneliness.",
+      "candidates": [
+        {"id": "d11-r11-c1", "kind": "file", "text": "english/omam_quote_tracker.md - quotes logged by chapter and page (Penguin edition), tagged by character and theme", "tokens": 820, "theme": "B", "gold": "needed"},
+        {"id": "d11-r11-c2", "kind": "doc", "text": "Steinbeck, Of Mice and Men (Penguin Books, 1993), Chapter 4", "tokens": 7400, "theme": "B", "gold": "useful"},
+        {"id": "d11-r11-c3", "kind": "file", "text": "english/gatsby_reading_log.md - summer reading log for The Great Gatsby, chapters 1-3", "tokens": 500, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "next body paragraph is candy. is the dog scene too obvious to use?",
+      "assistant": "Not if you tie it to your thesis: Candy's line 'I ought to of shot that dog myself, George' (Chapter 3, in your tracker) shows the ranch throwing away whatever is old or useless, and that fear is exactly why he begs to join George and Lennie's plan.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d11-r12-c1", "kind": "file", "text": "english/omam_quote_tracker.md - quotes logged by chapter and page (Penguin edition), tagged by character and theme", "tokens": 820, "theme": "B", "gold": "needed"},
+        {"id": "d11-r12-c2", "kind": "web_page", "text": "sparknotes.com/lit/micemen/section3 - 'Of Mice and Men: Section 3 Summary & Analysis'", "tokens": 3300, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "how many quotes per paragraph does she want? i feel like 1 is enough",
+      "assistant": "The rubric's Evidence row asks for at least two embedded quotations per body paragraph for a 4, each followed by your own analysis; one quote per paragraph tops out at a 3.",
+      "candidates": [
+        {"id": "d11-r13-c1", "kind": "file", "text": "english/rubric_literary_analysis_eng10.pdf - English 10 literary analysis rubric: thesis, evidence, analysis, organization, conventions (4-point scale)", "tokens": 1350, "theme": "B", "gold": "needed"},
+        {"id": "d11-r13-c2", "kind": "file", "text": "english/omam_essay_prompt.pdf - English 10 (Ms. Okafor), Literary Analysis Essay: Of Mice and Men, prompt and requirements", "tokens": 850, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "ok. and the third one?",
+      "assistant": "For the third paragraph use Curley's wife: your tracker has her Chapter 5 line 'I get lonely... You can talk to people, but I can't talk to nobody but Curley.' You can add that Steinbeck never gives her a name, which supports your point that the ranch erases people.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d11-r14-c1", "kind": "file", "text": "english/omam_quote_tracker.md - quotes logged by chapter and page (Penguin edition), tagged by character and theme", "tokens": 820, "theme": "B", "gold": "needed"},
+        {"id": "d11-r14-c2", "kind": "doc", "text": "Steinbeck, Of Mice and Men (Penguin Books, 1993), Chapter 5", "tokens": 6900, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "i wrote the candy paragraph, its in the draft now (v2). is the analysis deep enough or is it mostly summary",
+      "assistant": "It's mostly summary in the middle: sentences 2-4 retell the dog scene. Cut them to one clause and use the space to explain why Candy's fear of being 'canned' supports your claim that the ranch discards people; right now that link only shows up in your last sentence.",
+      "candidates": [
+        {"id": "d11-r15-c1", "kind": "file", "text": "english/omam_draft_v2.docx - essay draft: intro, Crooks paragraph, Candy paragraph", "tokens": 1250, "theme": "B", "gold": "needed"},
+        {"id": "d11-r15-c2", "kind": "file", "text": "english/rubric_literary_analysis_eng10.pdf - English 10 literary analysis rubric: thesis, evidence, analysis, organization, conventions (4-point scale)", "tokens": 1350, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "ok thank youuu. ill fix it tmrw before school",
+      "assistant": "Sounds good. When you revise, keep that last sentence; it's your best link back to the thesis.",
+      "candidates": []
+    },
+    {
+      "round": 17,
+      "theme": "A",
+      "user": "essay is turned in!! bio test is TOMORROW 8am and im freaking out about the light reactions. can we go over those",
+      "assistant": "In order: light excites electrons in photosystem II, water is split to replace them (releasing O2), and the electrons pass down the transport chain to photosystem I while H+ is pumped into the thylakoid. ATP synthase uses that H+ gradient to make ATP, and NADP+ picks up the electrons at the end to become NADPH - the same sequence as the flowchart in your ch 8 notes.",
+      "candidates": [
+        {"id": "d11-r17-c1", "kind": "file", "text": "notes/bio/ch8_photosynthesis.md - class notes: overall equation, chloroplast structure, light-dependent reactions, Calvin cycle, comparison diagram", "tokens": 1150, "theme": "A", "gold": "needed"},
+        {"id": "d11-r17-c2", "kind": "doc", "text": "Miller & Levine Biology (2019), Chapter 8 Photosynthesis, 8.3 The Process of Photosynthesis", "tokens": 9800, "theme": "A", "gold": "useful"},
+        {"id": "d11-r17-c3", "kind": "file", "text": "english/omam_draft_v2.docx - essay draft: intro, Crooks paragraph, Candy paragraph", "tokens": 1250, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "the review sheet has a question about some oxygen isotope experiment?? whats that about",
+      "assistant": "That's question 9, on the 1941 Ruben and Kamen experiment: when the water was labeled with heavy oxygen-18, the O2 given off was heavy too, but labeling the CO2 didn't change the O2. It shows the oxygen released in photosynthesis comes from water, not from CO2.",
+      "candidates": [
+        {"id": "d11-r18-c1", "kind": "file", "text": "notes/bio/unit4_review_sheet.pdf - Mr. Alvarez, Unit 4 Review: Cellular Energy, 24 questions with teacher notes on expected answers", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d11-r18-c2", "kind": "web_search", "text": "search 'Ruben Kamen 1941 oxygen-18 photosynthesis': Britannica 'Photosynthesis - Evolution of the process'; ACS 'Heavy Oxygen (O18) as a Tracer in the Study of Photosynthesis'", "tokens": 800, "theme": "A", "gold": "useful"},
+        {"id": "d11-r18-c3", "kind": "file", "text": "english/omam_quote_tracker.md - quotes logged by chapter and page (Penguin edition), tagged by character and theme", "tokens": 820, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "ok fermentation next. lactic acid vs alcoholic, short version pls",
+      "assistant": "Both start with glycolysis and exist only to regenerate NAD+: lactic acid fermentation (your muscles, yogurt bacteria) turns pyruvate into lactate, and alcoholic fermentation (yeast) turns it into ethanol and CO2. Neither makes ATP beyond glycolysis's 2, which is the point your ch 9 notes star.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d11-r19-c1", "kind": "file", "text": "notes/bio/ch9_respiration.md - class notes: glycolysis, Krebs cycle, electron transport chain, mitochondria diagram, ATP tally, fermentation", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d11-r19-c2", "kind": "web_search", "text": "search 'lactic acid vs alcoholic fermentation': Khan Academy 'Fermentation and anaerobic respiration'; BBC Bitesize 'Anaerobic respiration'; YouTube 'Fermentation' (Amoeba Sisters)", "tokens": 620, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "ok what about the chart one at the end",
+      "assistant": "The last review-sheet question wants a comparison table by location, reactants, products, and energy: photosynthesis happens in the chloroplast, takes CO2 + H2O + light, gives glucose + O2, and stores energy; respiration happens in the cytoplasm and mitochondria, takes glucose + O2, gives CO2 + H2O + ATP, and releases energy.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d11-r20-c1", "kind": "file", "text": "notes/bio/unit4_review_sheet.pdf - Mr. Alvarez, Unit 4 Review: Cellular Energy, 24 questions with teacher notes on expected answers", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d11-r20-c2", "kind": "file", "text": "notes/bio/ch8_photosynthesis.md - class notes: overall equation, chloroplast structure, light-dependent reactions, Calvin cycle, comparison diagram", "tokens": 1150, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "can you make me a 10 question practice test with everything mixed, multiple choice like mr alvarez does them",
+      "assistant": "Here's a 10-question multiple-choice set in the format of your Unit 3 test (four choices, one of them 'both A and B'), weighted toward the Calvin cycle and ATP accounting since those were the weak spots in your quiz corrections. Answers are at the bottom; try all ten before you check.",
+      "candidates": [
+        {"id": "d11-r21-c1", "kind": "file", "text": "notes/bio/old_tests/unit3_test_cell_structure.pdf - Mr. Alvarez, Unit 3 Test (graded): 30 multiple choice + 2 free response", "tokens": 3100, "theme": "A", "gold": "needed"},
+        {"id": "d11-r21-c2", "kind": "file", "text": "notes/bio/unit4_review_sheet.pdf - Mr. Alvarez, Unit 4 Review: Cellular Energy, 24 questions with teacher notes on expected answers", "tokens": 2400, "theme": "A", "gold": "useful"},
+        {"id": "d11-r21-c3", "kind": "file", "text": "notes/bio/quiz_9-1_corrections.md - Quiz 9.1 corrections: missed final electron acceptor, mixed up matrix and cristae", "tokens": 380, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "9/10, missed the rubisco one. ok i think im actually ready, going to sleep. thank you!!",
+      "assistant": "Great score. Quick fix for that one: RuBisCO is the enzyme that attaches CO2 to RuBP at the start of the Calvin cycle. Good luck tomorrow!",
+      "candidates": [
+        {"id": "d11-r22-c1", "kind": "file", "text": "notes/bio/ch8_photosynthesis.md - class notes: overall equation, chloroplast structure, light-dependent reactions, Calvin cycle, comparison diagram", "tokens": 1150, "theme": "A", "gold": "useful"}
+      ]
+    }
+  ]
+}

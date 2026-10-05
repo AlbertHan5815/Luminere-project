@@ -1,0 +1,235 @@
+{
+  "id": "d13",
+  "category": "studying",
+  "title": "Spanish oral exam prep on the subjunctive and travel vocab, then a French Revolution essay (no Wikipedia)",
+  "setting": "A university sophomore preps for Thursday's SPAN 2010 oral exam (a travel role-play that must use the present subjunctive) with an AI tutor that can open her course notes, vocab lists, readings, and drafts and search the web. Partway through she moves on to her HIST 1120 essay on the causes of the French Revolution and tells the tutor not to use Wikipedia.",
+  "themes": {
+    "A": "SPAN 2010 oral exam prep: present subjunctive (WEIRDO triggers, irregular forms) and Leccion 5 travel vocabulary for a role-play",
+    "B": "HIST 1120 essay: was the French Revolution caused more by the fiscal crisis or by Enlightenment ideas?"
+  },
+  "shifts": [
+    {"round": 11, "from": "A", "to": "B", "type": "implicit"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "hola! my spanish oral exam is thursday, its a travel role play and we have to use the subjunctive at least 3 times. can you check what the rubric actually wants",
+      "assistant": "The rubric gives 30% to 'Estructuras' and wants at least three correct present subjunctive uses from different trigger categories (for example a wish, an emotion, and a doubt), plus 25% for vocabulary from Leccion 5, 'Las vacaciones', in either the airport or the hotel scenario.",
+      "candidates": [
+        {"id": "d13-r01-c1", "kind": "file", "text": "spanish/span2010_examen_oral2_rubrica.pdf - Examen oral 2 rubric: role-play scenarios, Estructuras 30%, Vocabulario 25%, Fluidez, Pronunciacion", "tokens": 1200, "theme": "A", "gold": "needed"},
+        {"id": "d13-r01-c2", "kind": "file", "text": "spanish/span2010_syllabus_fall2026.pdf - SPAN 2010 syllabus: calendar, oral exam dates, grading breakdown", "tokens": 1700, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "ok remind me when you even use subjunctive, i keep forgetting the rules",
+      "assistant": "Your notes use WEIRDO: Wishes, Emotions, Impersonal expressions, Recommendations, Doubt/denial, and Ojala. When the main clause expresses one of those and the subject changes after 'que', the second verb goes in the subjunctive: 'Espero que tengas un buen viaje.'",
+      "candidates": [
+        {"id": "d13-r02-c1", "kind": "file", "text": "spanish/notes/subjuntivo_WEIRDO.md - class notes: WEIRDO trigger categories with example sentences, creer vs no creer, dudar", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d13-r02-c2", "kind": "doc", "text": "Vistas (6th ed.), Leccion 12: 12.3 The present subjunctive, 12.4 Subjunctive with verbs of will and influence", "tokens": 11000, "theme": "A", "gold": "useful"},
+        {"id": "d13-r02-c3", "kind": "web_page", "text": "spanishdict.com/guide/spanish-subjunctive-mood - 'Spanish Subjunctive Mood' (SpanishDict grammar guide)", "tokens": 4800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "how do i form it for irregulars like ir and ser",
+      "assistant": "The six irregulars are the DISHES verbs: dar (de), ir (vaya), saber (sepa), haber (haya), estar (este), and ser (sea), where de and este need written accents on the exam. Everything else comes from the yo form: tengo -> tenga, hago -> haga.",
+      "candidates": [
+        {"id": "d13-r03-c1", "kind": "doc", "text": "Vistas (6th ed.), Leccion 12: 12.3 The present subjunctive, 12.4 Subjunctive with verbs of will and influence", "tokens": 11000, "theme": "A", "gold": "useful"},
+        {"id": "d13-r03-c2", "kind": "web_search", "text": "search 'irregular present subjunctive ir ser': StudySpanish.com 'Subjunctive: Irregular Verbs'; Lingolia 'Presente de subjuntivo'; SpanishDict 'DISHES verbs'", "tokens": 600, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "ok now vocab. what travel words do i definitely need for the airport scene",
+      "assistant": "From your Leccion 5 list, the airport core is el aeropuerto, el pasaje (de ida y vuelta), el pasaporte, la aduana, el equipaje, la llegada, la salida, hacer cola, and hacer las maletas. The rubric counts list words, so lean on those rather than extras like 'facturar'.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d13-r04-c1", "kind": "file", "text": "spanish/vocab/leccion5_las_vacaciones.md - Leccion 5 vocab list: el aeropuerto, el pasaje, la aduana, el equipaje, el hotel, la habitacion doble, etc.", "tokens": 600, "theme": "A", "gold": "needed"},
+        {"id": "d13-r04-c2", "kind": "web_page", "text": "aena.es/es/adolfo-suarez-madrid-barajas - Aeropuerto Adolfo Suarez Madrid-Barajas: llegadas y salidas", "tokens": 2400, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "can u write a sample hotel check in convo with 3 subjunctives so i can see how it flows",
+      "assistant": "Here's a short check-in using your Leccion 5 hotel words (la recepcion, la habitacion doble, el ascensor, la llave) with three different triggers: 'Espero que disfrute su estadia' (wish), 'Ojala que la habitacion tenga vista al mar' (ojala), and 'Dudo que el ascensor funcione hoy' (doubt). Practice it out loud once in each role.",
+      "candidates": [
+        {"id": "d13-r05-c1", "kind": "file", "text": "spanish/vocab/leccion5_las_vacaciones.md - Leccion 5 vocab list: el aeropuerto, el pasaje, la aduana, el equipaje, el hotel, la habitacion doble, etc.", "tokens": 600, "theme": "A", "gold": "needed"},
+        {"id": "d13-r05-c2", "kind": "file", "text": "spanish/span2010_examen_oral2_rubrica.pdf - Examen oral 2 rubric: role-play scenarios, Estructuras 30%, Vocabulario 25%, Fluidez, Pronunciacion", "tokens": 1200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "is 'creo que sea' right? my partner keeps saying it in practice",
+      "assistant": "No - affirmative 'creo que' states a belief, not a doubt, so it takes the indicative: 'Creo que es.' Your notes flag the flip, since 'No creo que sea' takes the subjunctive as denial, and Prof. Ruiz marked the same mistake on your Quiz 13A.",
+      "candidates": [
+        {"id": "d13-r06-c1", "kind": "file", "text": "spanish/notes/subjuntivo_WEIRDO.md - class notes: WEIRDO trigger categories with example sentences, creer vs no creer, dudar", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d13-r06-c2", "kind": "file", "text": "spanish/quizzes/quiz13A_feedback.md - Prof. Ruiz comments on Quiz 13A: creer que + indicative, ojala que + subjunctive", "tokens": 300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "what about the other ones like that",
+      "assistant": "Same pattern in your notes: pensar, estar seguro/a de, es cierto, and es verdad take the indicative when affirmative and the subjunctive when negated ('No pienso que vaya'). Dudar works the other way round: 'Dudo que venga' but 'No dudo que viene'.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d13-r07-c1", "kind": "file", "text": "spanish/notes/subjuntivo_WEIRDO.md - class notes: WEIRDO trigger categories with example sentences, creer vs no creer, dudar", "tokens": 700, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "practice time. id say 'espero que el vuelo no llega tarde' and 'es importante que traes tu pasaporte'. right?",
+      "assistant": "Close, but both triggers need the subjunctive: 'Espero que el vuelo no llegue tarde' (llegar -> llegue, with the g -> gu spelling change) and 'Es importante que traigas tu pasaporte' (from traigo).",
+      "candidates": []
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "ugh ok. can you give me 8 more like that with mixed triggers and the airport words",
+      "assistant": "Here are 8 fill-in-the-blank sentences, each with a different trigger and a word from your Leccion 5 list (la aduana, el equipaje, la salida, and so on), with the answers at the bottom. Say each one out loud, since the exam is oral.",
+      "candidates": [
+        {"id": "d13-r09-c1", "kind": "file", "text": "spanish/vocab/leccion5_las_vacaciones.md - Leccion 5 vocab list: el aeropuerto, el pasaje, la aduana, el equipaje, el hotel, la habitacion doble, etc.", "tokens": 600, "theme": "A", "gold": "needed"},
+        {"id": "d13-r09-c2", "kind": "file", "text": "spanish/notes/subjuntivo_WEIRDO.md - class notes: WEIRDO trigger categories with example sentences, creer vs no creer, dudar", "tokens": 700, "theme": "A", "gold": "useful"},
+        {"id": "d13-r09-c3", "kind": "web_search", "text": "search 'present subjunctive practice travel spanish': Conjuguemos 'Present Subjunctive Practice'; ProfeDeELE 'El presente de subjuntivo: ejercicios'; Lingolia 'Subjuntivo - ejercicios'", "tokens": 650, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "7/8!! messed up the salir one. ok i feel better about thursday",
+      "assistant": "Nice! Salir is irregular in the yo form (salgo), so the subjunctive is salga: 'Es mejor que salgamos temprano para el aeropuerto.'",
+      "candidates": []
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "my french rev essay is due the 16th and i have no thesis yet. prompt is in history/hist1120_essay2_prompt.pdf",
+      "assistant": "Prof. Danforth's prompt asks whether the French Revolution was caused more by the fiscal crisis or by Enlightenment ideas, so you have to weigh the two rather than list both. It's 1500 words with Chicago footnotes, and you need at least two primary sources and two secondary readings from the course.",
+      "candidates": [
+        {"id": "d13-r11-c1", "kind": "file", "text": "history/hist1120_essay2_prompt.pdf - HIST 1120 Essay 2 (Prof. Danforth): causes of the French Revolution, 1500 words, Chicago footnotes, source requirements", "tokens": 800, "theme": "B", "gold": "needed"},
+        {"id": "d13-r11-c2", "kind": "file", "text": "spanish/span2010_examen_oral2_rubrica.pdf - Examen oral 2 rubric: role-play scenarios, Estructuras 30%, Vocabulario 25%, Fluidez, Pronunciacion", "tokens": 1200, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "what did we cover in lecture about the money side",
+      "assistant": "Your lecture 7 notes trace it step by step: debt from the American war, Necker's rosy Compte rendu of 1781, Calonne's land-tax plan rejected by the Assembly of Notables in 1787, and the near-bankruptcy that forced Louis XVI to call the Estates-General for May 1789.",
+      "candidates": [
+        {"id": "d13-r12-c1", "kind": "file", "text": "history/notes/lec07_fiscal_crisis.md - lecture notes: war debt, Necker's Compte rendu (1781), Calonne, Assembly of Notables (1787), 1788 harvest", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d13-r12-c2", "kind": "doc", "text": "history/readings/doyle_oxford_history_ch2-3.pdf - Doyle, The Oxford History of the French Revolution (2nd ed.), chapters 2-3, assigned reading", "tokens": 22000, "theme": "B", "gold": "useful"},
+        {"id": "d13-r12-c3", "kind": "memory", "text": "earlier chat: subjunctive practice 7/8; salir -> salga; hotel check-in sample with three triggers", "tokens": 110, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "also my prof said no wikipedia, not even for background, so dont pull from it. what primary sources do we have for the ideas side",
+      "assistant": "Your readings folder has two that fit the ideas side: Sieyes's 'What Is the Third Estate?' (January 1789) and the Declaration of the Rights of Man and of the Citizen (August 1789). The syllabus also lists the Rousseau Social Contract excerpts from week 5 if you want a pre-1789 source.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["wikipedia"]},
+      "candidates": [
+        {"id": "d13-r13-c1", "kind": "doc", "text": "history/readings/sieyes_what_is_the_third_estate_1789.pdf - Sieyes, 'What Is the Third Estate?' (January 1789), translated excerpt", "tokens": 6800, "theme": "B", "gold": "needed"},
+        {"id": "d13-r13-c2", "kind": "file", "text": "history/readings/declaration_rights_of_man_1789.pdf - Declaration of the Rights of Man and of the Citizen (26 August 1789), full text", "tokens": 2200, "theme": "B", "gold": "needed"},
+        {"id": "d13-r13-c3", "kind": "file", "text": "history/hist1120_syllabus_fall2026.pdf - HIST 1120 syllabus: weekly readings, primary source list, essay deadlines", "tokens": 1800, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "is sieyes really enlightenment ideas tho or is it more about the estates thing",
+      "assistant": "Both, which is what makes it useful: Sieyes's claim that the Third Estate is 'everything' attacks the estates system, but he grounds it in popular sovereignty and the nation as the source of legitimacy, which your lecture 8 notes tie to Rousseau. It works as a bridge source if you argue the crisis opened the door and ideas shaped what came through.",
+      "candidates": [
+        {"id": "d13-r14-c1", "kind": "doc", "text": "history/readings/sieyes_what_is_the_third_estate_1789.pdf - Sieyes, 'What Is the Third Estate?' (January 1789), translated excerpt", "tokens": 6800, "theme": "B", "gold": "needed"},
+        {"id": "d13-r14-c2", "kind": "file", "text": "history/notes/lec08_enlightenment_public_opinion.md - lecture notes: salons, Rousseau's general will, censorship, pamphlet explosion of 1788-89", "tokens": 850, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "ok i like that framing. next i need two secondary sources that argue different sides",
+      "assistant": "Your assigned readings already cover both: Doyle (chapters 2-3) puts the fiscal and political collapse first, while Chartier's The Cultural Origins of the French Revolution argues that the monarchy had lost its authority in people's minds before 1789. Pairing them gives you a clean historiography paragraph.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d13-r15-c1", "kind": "doc", "text": "history/readings/doyle_oxford_history_ch2-3.pdf - Doyle, The Oxford History of the French Revolution (2nd ed.), chapters 2-3, assigned reading", "tokens": 22000, "theme": "B", "gold": "needed"},
+        {"id": "d13-r15-c2", "kind": "doc", "text": "history/readings/chartier_cultural_origins_ch1-2.pdf - Chartier, The Cultural Origins of the French Revolution (1991), chapters 1-2", "tokens": 18000, "theme": "B", "gold": "needed"},
+        {"id": "d13-r15-c3", "kind": "web_search", "text": "search 'historiography causes French Revolution fiscal vs ideas': Wikipedia 'Causes of the French Revolution'; JSTOR Daily 'Rethinking the French Revolution'; Oxford Bibliographies 'Origins'", "tokens": 800, "theme": "B", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "how do i footnote doyle in chicago, its one chapter from his book",
+      "assistant": "Cite the book with the page, using the details from the PDF's title page: William Doyle, The Oxford History of the French Revolution, 2nd ed. (Oxford: Oxford University Press, 2002), 87. After the first note, shorten it to Doyle, Oxford History, 92.",
+      "candidates": [
+        {"id": "d13-r16-c1", "kind": "doc", "text": "history/readings/doyle_oxford_history_ch2-3.pdf - Doyle, The Oxford History of the French Revolution (2nd ed.), chapters 2-3, assigned reading", "tokens": 22000, "theme": "B", "gold": "needed"},
+        {"id": "d13-r16-c2", "kind": "web_page", "text": "chicagomanualofstyle.org/tools_citationguide/citation-guide-1.html - 'Notes and Bibliography: Sample Citations'", "tokens": 2600, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "ok heres my thesis: 'the french revolution was caused by money problems and enlightenment ideas.' good??",
+      "assistant": "Not yet - the rubric's top band needs a thesis that takes a position on relative weight, and this one just names both causes. Try: 'The fiscal crisis made a political showdown unavoidable by 1788, but Enlightenment ideas, spread through pamphlets like Sieyes's, turned that showdown into a revolution rather than a reform.'",
+      "candidates": [
+        {"id": "d13-r17-c1", "kind": "file", "text": "history/hist1120_essay_rubric.pdf - HIST 1120 essay rubric: thesis, use of evidence, historiography, organization, citations", "tokens": 1300, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "omg yes. can you outline the body paragraphs from that",
+      "assistant": "Four body paragraphs: (1) the fiscal crisis from lecture 7 - war debt, Calonne, the Notables; (2) why fiscal reform failed politically, with the parlements' resistance; (3) the pamphlet explosion and Sieyes from lecture 8; (4) Doyle's counterargument that ideas alone toppled nothing, answered with Chartier.",
+      "candidates": [
+        {"id": "d13-r18-c1", "kind": "file", "text": "history/notes/lec07_fiscal_crisis.md - lecture notes: war debt, Necker's Compte rendu (1781), Calonne, Assembly of Notables (1787), 1788 harvest", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d13-r18-c2", "kind": "file", "text": "history/notes/lec08_enlightenment_public_opinion.md - lecture notes: salons, Rousseau's general will, censorship, pamphlet explosion of 1788-89", "tokens": 850, "theme": "B", "gold": "needed"},
+        {"id": "d13-r18-c3", "kind": "file", "text": "history/essay2_draft.docx - draft: working title and half an intro paragraph", "tokens": 250, "theme": "B", "gold": "useful"},
+        {"id": "d13-r18-c4", "kind": "file", "text": "history/notes/lec03_reformation.md - lecture notes: Luther, Calvin, the Peace of Augsburg (1555)", "tokens": 800, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "hmm what about the bread thing",
+      "assistant": "Your lecture 7 notes have the 1788 harvest failure after the July hailstorm, which drove bread prices to their peak in July 1789. Put it in paragraph 1 as the social side of the economic crisis, since it explains why ordinary Parisians were already angry before the politics broke down.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d13-r19-c1", "kind": "file", "text": "history/notes/lec07_fiscal_crisis.md - lecture notes: war debt, Necker's Compte rendu (1781), Calonne, Assembly of Notables (1787), 1788 harvest", "tokens": 900, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "should i bring up the american revolution or is that off topic",
+      "assistant": "Bring it up, but inside the money argument: your lecture notes put France's spending on the American war at about 1.3 billion livres, and it gave officers like Lafayette a working model of a revolution. One or two sentences in paragraph 1 is enough.",
+      "candidates": [
+        {"id": "d13-r20-c1", "kind": "file", "text": "history/notes/lec07_fiscal_crisis.md - lecture notes: war debt, Necker's Compte rendu (1781), Calonne, Assembly of Notables (1787), 1788 harvest", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d13-r20-c2", "kind": "web_search", "text": "search 'American Revolution influence on French Revolution': Wikipedia 'Influence of the American Revolution'; Mount Vernon 'Marquis de Lafayette'; Britannica 'French Revolution: Causes'", "tokens": 700, "theme": "B", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "do i need a bibliography too or are footnotes enough",
+      "assistant": "You need both: the prompt asks for footnotes plus a separate bibliography page in Chicago format, and the bibliography doesn't count toward the 1500 words.",
+      "candidates": [
+        {"id": "d13-r21-c1", "kind": "file", "text": "history/hist1120_essay2_prompt.pdf - HIST 1120 Essay 2 (Prof. Danforth): causes of the French Revolution, 1500 words, Chicago footnotes, source requirements", "tokens": 800, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "B",
+      "user": "ok thank you so much, ill send you the draft this weekend",
+      "assistant": "Sounds good. Send it once you have the intro and the first two body paragraphs, and we'll check the footnotes then.",
+      "candidates": []
+    }
+  ]
+}

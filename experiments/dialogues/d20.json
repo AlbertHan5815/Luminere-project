@@ -1,0 +1,242 @@
+{
+  "id": "d20",
+  "category": "quick_ask",
+  "title": "Dripping Moen faucet, a cat's hairballs, a call across Chicago, London and Bangalore, a book pick, then back to the cat",
+  "setting": "A Chicago renter asks a phone assistant quick questions over a Saturday in mid-October. The assistant can search the web, open pages, read the user's files (calendar, pet records, lease, appliance manuals, a Goodreads export) and recall earlier chats.",
+  "themes": {
+    "A": "Kitchen faucet dripping from the spout: identifying the Moen cartridge, replacing it, and the landlord question",
+    "B": "A long-haired cat with frequent hairballs: remedies, when to see a vet, and booking a visit",
+    "C": "Scheduling a video call with colleagues in London and Bangalore around the autumn clock changes",
+    "D": "Choosing the next book after Project Hail Mary and checking library availability"
+  },
+  "shifts": [
+    {"round": 6, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 10, "from": "B", "to": "C", "type": "explicit"},
+    {"round": 15, "from": "C", "to": "D", "type": "implicit"},
+    {"round": 18, "from": "D", "to": "B", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "kitchen faucet keeps dripping from the spout even when its off. single handle moen with the pull down sprayer",
+      "assistant": "On a single-handle Moen, a steady drip from the spout almost always means a worn cartridge. Moen pull-down faucets use a few different cartridges, so let's pin down your model before you buy one.",
+      "candidates": [
+        {"id": "d20-r01-c1", "kind": "web_page", "text": "moen.com - Faucet dripping? Troubleshooting single-handle kitchen faucets", "tokens": 2100, "theme": "A", "gold": "needed"},
+        {"id": "d20-r01-c2", "kind": "web_page", "text": "moen.com - Replacement cartridge identification guide: 1200, 1222, 1225, 1255", "tokens": 2600, "theme": "A", "gold": "useful"},
+        {"id": "d20-r01-c3", "kind": "web_search", "text": "search 'moen' - Moen (surname) - Wikipedia; Moen family genealogy records (Ancestry)", "tokens": 400, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "how do i find the model number, theres no sticker anywhere",
+      "assistant": "No need to hunt under the sink: your documents folder has the installation guide that came with the apartment, for the Moen Arbor pull-down, model 7594. Its parts diagram lists the 1255 Duralast cartridge.",
+      "candidates": [
+        {"id": "d20-r02-c1", "kind": "doc", "text": "Documents/apartment/Moen-7594-Arbor-installation-guide.pdf - installation guide and replacement parts diagram", "tokens": 9800, "theme": "A", "gold": "needed"},
+        {"id": "d20-r02-c2", "kind": "web_page", "text": "moen.com - How to find your faucet's model number", "tokens": 1300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "ok cool. what do i need to swap it myself",
+      "assistant": "You'll need a 1255 cartridge (around $30), a 3/32-inch hex key for the handle screw, a Phillips screwdriver, needle-nose pliers for the retaining clip and a little silicone grease. Shut off both valves under the sink and plug the drain first so no small parts disappear.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d20-r03-c1", "kind": "doc", "text": "Documents/apartment/Moen-7594-Arbor-installation-guide.pdf - installation guide and replacement parts diagram", "tokens": 9800, "theme": "A", "gold": "needed"},
+        {"id": "d20-r03-c2", "kind": "web_page", "text": "moen.com - How to replace a 1255 cartridge: steps and video", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d20-r03-c3", "kind": "web_page", "text": "homedepot.com - Moen 1255 Duralast replacement cartridge: price and store availability", "tokens": 1800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "is it in stock at the home depot on north ave",
+      "assistant": "The North Avenue Home Depot shows 6 in stock in aisle 34 at $31.47, and you can reserve one for pickup in about two hours.",
+      "candidates": [
+        {"id": "d20-r04-c1", "kind": "web_page", "text": "homedepot.com - Moen 1255 Duralast replacement cartridge: price and store availability", "tokens": 1800, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "wait do i have to tell my landlord before i do this",
+      "assistant": "Your lease's repairs section asks you to report plumbing problems in writing, and under Chicago's RLTO keeping plumbing working is the landlord's job. Send a quick email first; they may just fix it, and you're covered if you do it yourself with their OK.",
+      "candidates": [
+        {"id": "d20-r05-c1", "kind": "file", "text": "Documents/apartment/lease-2025-2026.pdf - residential lease: maintenance, repairs and alterations sections", "tokens": 5200, "theme": "A", "gold": "needed"},
+        {"id": "d20-r05-c2", "kind": "web_page", "text": "chicago.gov - Residential Landlord and Tenant Ordinance (RLTO) summary", "tokens": 4800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "B",
+      "user": "miso threw up a hairball again, thats the 3rd one this week",
+      "assistant": "Three in a week is more than normal - an occasional hairball is fine, but weekly or more is worth raising with a vet. As a long-haired Maine Coon she's prone to them, so daily brushing will help a lot.",
+      "candidates": [
+        {"id": "d20-r06-c1", "kind": "web_page", "text": "vet.cornell.edu - Feline Health Center: hairballs, when they are normal and when to worry", "tokens": 2900, "theme": "B", "gold": "needed"},
+        {"id": "d20-r06-c2", "kind": "file", "text": "pets/miso-records.pdf - Miso, Maine Coon, 6 yrs: vaccinations, weights and visit notes (Lincoln Park Animal Hospital)", "tokens": 1100, "theme": "B", "gold": "needed"},
+        {"id": "d20-r06-c3", "kind": "web_search", "text": "search 'miso' - Easy miso soup recipe (Just One Cookbook); What is miso paste? (Bon Appetit)", "tokens": 420, "theme": "none", "gold": "irrelevant"},
+        {"id": "d20-r06-c4", "kind": "web_page", "text": "homedepot.com - Moen 1255 Duralast replacement cartridge: price and store availability", "tokens": 1800, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "B",
+      "user": "shes eating normally and acting fine otherwise. anything i can give her",
+      "assistant": "A hairball gel like Laxatone 2 to 3 times a week or a hairball-control food helps hair pass through, along with daily brushing using a deshedding comb. If she retches without producing anything or stops eating, call the vet right away.",
+      "candidates": [
+        {"id": "d20-r07-c1", "kind": "web_page", "text": "vcahospitals.com - Hairballs in cats: treatment and prevention", "tokens": 2600, "theme": "B", "gold": "needed"},
+        {"id": "d20-r07-c2", "kind": "web_search", "text": "search 'cat hairball remedy over the counter' - Best hairball remedies for cats (The Spruce Pets); Laxatone hairball gel (Chewy)", "tokens": 650, "theme": "B", "gold": "useful"},
+        {"id": "d20-r07-c3", "kind": "doc", "text": "Documents/apartment/Moen-7594-Arbor-installation-guide.pdf - installation guide and replacement parts diagram", "tokens": 9800, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "when was her last vet visit? cant remember",
+      "assistant": "Her records show a checkup on March 14, 2026, at Lincoln Park Animal Hospital with Dr. Alvarez, and her rabies booster is due next March.",
+      "candidates": [
+        {"id": "d20-r08-c1", "kind": "file", "text": "pets/miso-records.pdf - Miso, Maine Coon, 6 yrs: vaccinations, weights and visit notes (Lincoln Park Animal Hospital)", "tokens": 1100, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "ok i want to get her seen anyway. what days am i free next week",
+      "assistant": "Your calendar is open Tuesday after 3pm and Thursday morning before 11; Monday and Wednesday are full of work calls. The clinic takes appointment requests online for both of those windows.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d20-r09-c1", "kind": "file", "text": "calendar.ics - calendar export (work and personal), October-November 2026", "tokens": 4200, "theme": "B", "gold": "needed"},
+        {"id": "d20-r09-c2", "kind": "web_page", "text": "lincolnparkanimalhospital.com - Hours and appointment requests", "tokens": 900, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "C",
+      "user": "switching topics - i need to set up a call with priya in london and arjun in bangalore sometime the week of oct 26",
+      "assistant": "Careful with that week: the UK falls back on October 25 but Chicago doesn't until November 1, so London is only 5 hours ahead of you and Bangalore 10.5 hours ahead. 8:30am in Chicago would be 1:30pm for Priya and 7pm for Arjun.",
+      "candidates": [
+        {"id": "d20-r10-c1", "kind": "web_page", "text": "timeanddate.com/worldclock/meetingtime - Meeting planner: Chicago, London and Bangalore", "tokens": 2400, "theme": "C", "gold": "needed"},
+        {"id": "d20-r10-c2", "kind": "web_page", "text": "timeanddate.com/time/dst/2026 - Daylight saving time changes in 2026", "tokens": 3000, "theme": "C", "gold": "needed"},
+        {"id": "d20-r10-c3", "kind": "file", "text": "pets/miso-records.pdf - Miso, Maine Coon, 6 yrs: vaccinations, weights and visit notes (Lincoln Park Animal Hospital)", "tokens": 1100, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "C",
+      "user": "which mornings that week am i actually free at 8:30",
+      "assistant": "Your calendar is clear at 8:30 on Tuesday the 27th and Thursday the 29th; Wednesday has your 8am standup running until 9, and Monday starts with a vendor call.",
+      "candidates": [
+        {"id": "d20-r11-c1", "kind": "file", "text": "calendar.ics - calendar export (work and personal), October-November 2026", "tokens": 4200, "theme": "C", "gold": "needed"},
+        {"id": "d20-r11-c2", "kind": "web_page", "text": "vcahospitals.com - Hairballs in cats: treatment and prevention", "tokens": 2600, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "C",
+      "user": "arjun just said nothing after 7pm his time. does tuesday still work",
+      "assistant": "It does, barely: 8:30am Chicago is exactly 7pm in Bangalore. Your calendar is also free at 8:00 that Tuesday, which would make it 6:30pm for Arjun and 1pm for Priya - a safer choice.",
+      "candidates": [
+        {"id": "d20-r12-c1", "kind": "web_page", "text": "timeanddate.com/worldclock/meetingtime - Meeting planner: Chicago, London and Bangalore", "tokens": 2400, "theme": "C", "gold": "needed"},
+        {"id": "d20-r12-c2", "kind": "file", "text": "calendar.ics - calendar export (work and personal), October-November 2026", "tokens": 4200, "theme": "C", "gold": "needed"},
+        {"id": "d20-r12-c3", "kind": "memory", "text": "earlier chat today: week of Oct 26 - London 5 h ahead of Chicago, Bangalore 10.5 h ahead", "tokens": 90, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "C",
+      "user": "ok tuesday 8am. can you write the invite text with everyone's times",
+      "assistant": "Here's a draft: 'Q4 roadmap sync - Tuesday, Oct 27: 8:00am Chicago (CDT) / 1:00pm London (GMT) / 6:30pm Bangalore (IST), 45 min on Teams. Heads up: UK clocks went back on Oct 25, so this is an hour earlier than usual for London.'",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d20-r13-c1", "kind": "memory", "text": "earlier chat today: call with Priya (London) and Arjun (Bangalore), Tue Oct 27, 8:00am CDT, Arjun's cutoff 7pm IST", "tokens": 110, "theme": "C", "gold": "needed"},
+        {"id": "d20-r13-c2", "kind": "file", "text": "Documents/work/q4-roadmap-notes.docx - agenda draft for the Q4 roadmap sync with the London and Bangalore teams", "tokens": 900, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "C",
+      "user": "wait and the week after?",
+      "assistant": "From November 2 the US is back on standard time, so London goes back to 6 hours ahead of Chicago and Bangalore to 11.5. The same 8:00am slot would be 2pm for Priya and 7:30pm for Arjun, past his cutoff.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d20-r14-c1", "kind": "web_page", "text": "timeanddate.com/time/dst/2026 - Daylight saving time changes in 2026", "tokens": 3000, "theme": "C", "gold": "needed"},
+        {"id": "d20-r14-c2", "kind": "web_page", "text": "timeanddate.com/worldclock/meetingtime - Meeting planner: Chicago, London and Bangalore", "tokens": 2400, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "D",
+      "user": "just finished project hail mary and loved it. what should i read next",
+      "assistant": "If you liked the science puzzles and the friendship, 'Children of Time' by Adrian Tchaikovsky is the usual next pick. Your Goodreads export shows you already gave 'The Martian' 5 stars, so I left that one off.",
+      "candidates": [
+        {"id": "d20-r15-c1", "kind": "file", "text": "Documents/goodreads_library_export.csv - 214 books: title, author, my rating, shelves, date read", "tokens": 4600, "theme": "D", "gold": "needed"},
+        {"id": "d20-r15-c2", "kind": "web_page", "text": "goodreads.com - Readers who enjoyed Project Hail Mary also enjoyed", "tokens": 3200, "theme": "D", "gold": "needed"},
+        {"id": "d20-r15-c3", "kind": "web_search", "text": "search 'hail mary' - Hail Mary prayer: full text; The Hail Mary pass: the NFL's most famous plays", "tokens": 420, "theme": "none", "gold": "irrelevant"},
+        {"id": "d20-r15-c4", "kind": "memory", "text": "earlier chat today: call with Priya (London) and Arjun (Bangalore), Tue Oct 27, 8:00am CDT, Arjun's cutoff 7pm IST", "tokens": 110, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "D",
+      "user": "is children of time long? and does the library have it",
+      "assistant": "It's about 600 pages, or roughly 16 hours on audio. Chicago Public Library shows print copies available at the Lincoln Park branch, and the ebook on Libby has about a 3-week wait.",
+      "candidates": [
+        {"id": "d20-r16-c1", "kind": "web_page", "text": "chipublib.bibliocommons.com - Children of Time by Adrian Tchaikovsky: availability", "tokens": 1500, "theme": "D", "gold": "needed"},
+        {"id": "d20-r16-c2", "kind": "web_page", "text": "libbyapp.com - Children of Time (ebook and audiobook): holds and wait times", "tokens": 900, "theme": "D", "gold": "useful"},
+        {"id": "d20-r16-c3", "kind": "web_page", "text": "timeanddate.com/time/dst/2026 - Daylight saving time changes in 2026", "tokens": 3000, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "D",
+      "user": "anything shorter in case i bounce off it",
+      "assistant": "'All Systems Red', the first Murderbot Diaries book by Martha Wells, is about 150 pages and very funny, and Blake Crouch's 'Recursion' is a fast standalone. Neither is on your read shelf yet.",
+      "candidates": [
+        {"id": "d20-r17-c1", "kind": "file", "text": "Documents/goodreads_library_export.csv - 214 books: title, author, my rating, shelves, date read", "tokens": 4600, "theme": "D", "gold": "needed"},
+        {"id": "d20-r17-c2", "kind": "web_search", "text": "search 'short science fiction novels like project hail mary' - Short sci-fi books under 300 pages (Book Riot); Murderbot Diaries reading order (Tor.com)", "tokens": 700, "theme": "D", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "ugh miso just threw up again, just foam this time no hair. should i take her in today",
+      "assistant": "One bout of foamy vomit in a cat that's eating and acting normally can usually wait for a regular appointment, but go today if it happens again, she won't eat, seems lethargic or keeps retching. Lincoln Park Animal Hospital is open until 5 today, and MedVet Chicago is open 24/7.",
+      "candidates": [
+        {"id": "d20-r18-c1", "kind": "web_page", "text": "vet.cornell.edu - Feline Health Center: vomiting in cats, when it is an emergency", "tokens": 3100, "theme": "B", "gold": "needed"},
+        {"id": "d20-r18-c2", "kind": "web_page", "text": "lincolnparkanimalhospital.com - Hours and appointment requests", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d20-r18-c3", "kind": "web_page", "text": "medvet.com - MedVet Chicago: 24/7 emergency and specialty care", "tokens": 1200, "theme": "B", "gold": "useful"},
+        {"id": "d20-r18-c4", "kind": "file", "text": "Documents/goodreads_library_export.csv - 214 books: title, author, my rating, shelves, date read", "tokens": 4600, "theme": "D", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "is it bad shes been chewing the grass on the balcony",
+      "assistant": "Nibbling grass is common and often what triggers the vomiting, but make sure nothing out there is toxic - lilies in particular are deadly to cats. A pot of cat grass indoors is a safer outlet.",
+      "candidates": [
+        {"id": "d20-r19-c1", "kind": "web_page", "text": "aspca.org - Toxic and non-toxic plants: cats", "tokens": 8200, "theme": "B", "gold": "needed"},
+        {"id": "d20-r19-c2", "kind": "memory", "text": "earlier chat today: Children of Time - print copy at Lincoln Park branch, Libby wait about 3 weeks", "tokens": 100, "theme": "D", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "ok booked tuesday 3:30 with dr alvarez. what should i bring or write down",
+      "assistant": "Write down the dates of each episode (three hairballs this week, foamy vomit today), what and how much she eats, and the balcony grass. A photo of a hairball helps too; her records are already on file at the clinic.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d20-r20-c1", "kind": "memory", "text": "earlier chat today: Miso - 3 hairballs this week, eating normally, foamy vomit Saturday, chews balcony grass", "tokens": 120, "theme": "B", "gold": "needed"},
+        {"id": "d20-r20-c2", "kind": "web_page", "text": "vcahospitals.com - Preparing for your cat's veterinary visit", "tokens": 1800, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "thanks, that helps a lot",
+      "assistant": "Glad to help - hope Miso feels better soon, and good luck with the cartridge swap.",
+      "candidates": []
+    }
+  ]
+}

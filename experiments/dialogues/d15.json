@@ -1,0 +1,228 @@
+{
+  "id": "d15",
+  "category": "studying",
+  "title": "Chem unit test on stoichiometry and redox, a detour into SAT reading, then back to chem (no Quizlet)",
+  "setting": "A high-school junior in Honors Chemistry studies for Friday's Unit 5 test (stoichiometry, limiting reagent, redox balancing) with an AI tutor that can open her class folders and practice materials and search the web. She tells the tutor not to use Quizlet, switches to Digital SAT Reading and Writing practice for a while, then comes back to chemistry.",
+  "themes": {
+    "A": "Honors Chemistry Unit 5 test: stoichiometry, limiting reagent and percent yield, balancing redox equations",
+    "B": "Digital SAT Reading and Writing practice for the Nov 7 test: words in context, command of evidence, pacing"
+  },
+  "shifts": [
+    {"round": 9, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 16, "from": "B", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "chem test friday on stoich, limiting reagent and redox. can you look at the review packet and tell me what to focus on",
+      "assistant": "Ms. Patel's packet has three parts: mole-ratio conversions (#1-6), limiting reagent and percent yield (#7-12), and balancing redox in acidic and basic solution (#13-18). Her cover note says redox is the biggest section of the test, so it deserves the most time.",
+      "candidates": [
+        {"id": "d15-r01-c1", "kind": "file", "text": "chem/unit5/unit5_review_packet.pdf - Ms. Patel, Unit 5 Review: 18 problems (mole ratios, limiting reagent, percent yield, redox half-reactions)", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d15-r01-c2", "kind": "doc", "text": "Zumdahl, Chemistry (10th ed.), Chapter 3 Stoichiometry", "tokens": 38000, "theme": "A", "gold": "useful"},
+        {"id": "d15-r01-c3", "kind": "file", "text": "apush/unit3_review_guide.pdf - APUSH Unit 3 review guide: 1754-1800, key terms and essay prompts", "tokens": 1400, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "ok start with #7, i never know which one is limiting",
+      "assistant": "#7 gives 25.0 g of N2 and 5.00 g of H2 making NH3: convert both to moles (0.892 mol N2, 2.48 mol H2), then divide each by its coefficient in N2 + 3H2 -> 2NH3. H2 gives the smaller number (0.827 vs 0.892), so H2 is the limiting reagent even though you have more moles of it.",
+      "candidates": [
+        {"id": "d15-r02-c1", "kind": "file", "text": "chem/unit5/unit5_review_packet.pdf - Ms. Patel, Unit 5 Review: 18 problems (mole ratios, limiting reagent, percent yield, redox half-reactions)", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d15-r02-c2", "kind": "file", "text": "chem/notes/limiting_reagent.md - class notes: 'divide moles by coefficient' method, reaction table, worked example", "tokens": 650, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "so how much NH3 do you get",
+      "assistant": "Work from the limiting reagent: 2.48 mol H2 x (2 mol NH3 / 3 mol H2) = 1.65 mol NH3, and 1.65 mol x 17.03 g/mol = 28.2 g NH3.",
+      "candidates": []
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "#9 asks for percent yield, is it just actual over theoretical",
+      "assistant": "Yes, and #9 builds on #7: it says the actual yield was 21.4 g, so 21.4 g / 28.2 g x 100 = 75.9%. The packet asks for three significant figures, so write 75.9%.",
+      "candidates": [
+        {"id": "d15-r04-c1", "kind": "file", "text": "chem/unit5/unit5_review_packet.pdf - Ms. Patel, Unit 5 Review: 18 problems (mole ratios, limiting reagent, percent yield, redox half-reactions)", "tokens": 2600, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "ok redox now, i hate these. also pls dont use quizlet, ms patel said half the quizlet sets for this unit have wrong answers",
+      "assistant": "Your notes lay out the half-reaction method: split into oxidation and reduction, balance everything except O and H, then O with H2O, H with H+, and charge with electrons, multiply so the electrons match, and add. In basic solution there's one extra step at the end: add OH- to both sides to cancel the H+.",
+      "tags": ["subtask", "ban"],
+      "keyword_edits": {"block": ["quizlet"]},
+      "candidates": [
+        {"id": "d15-r05-c1", "kind": "file", "text": "chem/notes/redox_half_reactions.md - class notes: OIL RIG, oxidation number rules, half-reaction method (acidic), extra OH- step for basic", "tokens": 900, "theme": "A", "gold": "needed"},
+        {"id": "d15-r05-c2", "kind": "doc", "text": "Zumdahl, Chemistry (10th ed.), Chapter 18 Electrochemistry, 18.1 Balancing Oxidation-Reduction Equations", "tokens": 9000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "can you do #14 with me step by step",
+      "assistant": "#14 is permanganate oxidizing iron(II) in acid. The reduction half is MnO4- + 8H+ + 5e- -> Mn2+ + 4H2O and the oxidation half is Fe2+ -> Fe3+ + e-, so multiply the iron half by 5 and add: MnO4- + 5Fe2+ + 8H+ -> Mn2+ + 5Fe3+ + 4H2O.",
+      "candidates": [
+        {"id": "d15-r06-c1", "kind": "file", "text": "chem/unit5/unit5_review_packet.pdf - Ms. Patel, Unit 5 Review: 18 problems (mole ratios, limiting reagent, percent yield, redox half-reactions)", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d15-r06-c2", "kind": "web_search", "text": "search 'balance MnO4- Fe2+ acidic solution': Chemistry LibreTexts 'Balancing Redox Reactions'; Chemguide 'Writing ionic equations for redox reactions'; 'Redox: MnO4- and Fe2+ Flashcards | Quizlet'", "tokens": 680, "theme": "A", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "how do i check if its actually balanced",
+      "assistant": "Check atoms and charge: both sides have 1 Mn, 5 Fe, 4 O, and 8 H, and the total charge is (-1) + 5(+2) + 8(+1) = +17 on the left and (+2) + 5(+3) = +17 on the right.",
+      "candidates": [
+        {"id": "d15-r07-c1", "kind": "file", "text": "chem/notes/redox_half_reactions.md - class notes: OIL RIG, oxidation number rules, half-reaction method (acidic), extra OH- step for basic", "tokens": 900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "ok #17 is in basic solution, thats where i always mess up",
+      "assistant": "Balance #17 as if it were acidic first: Cr(OH)3 and ClO3- give 2Cr(OH)3 + ClO3- -> 2CrO4^2- + Cl- + 4H+ + H2O. Then add 4 OH- to both sides, combine 4H+ + 4OH- into 4H2O, and you get 2Cr(OH)3 + ClO3- + 4OH- -> 2CrO4^2- + Cl- + 5H2O.",
+      "candidates": [
+        {"id": "d15-r08-c1", "kind": "file", "text": "chem/unit5/unit5_review_packet.pdf - Ms. Patel, Unit 5 Review: 18 problems (mole ratios, limiting reagent, percent yield, redox half-reactions)", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d15-r08-c2", "kind": "web_page", "text": "chem.libretexts.org/.../Redox_Chemistry/Balancing_Redox_Reactions - 'Balancing Redox Reactions' (Chemistry LibreTexts), section on basic solutions", "tokens": 5200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "ok enough chem for today, switching to SAT stuff. test is nov 7 and my reading and writing score is stuck around 580. i did bluebook practice test 4 yesterday",
+      "assistant": "Your Practice Test 4 report shows most Reading and Writing misses in two domains: Craft and Structure (7 wrong, mostly words in context) and Information and Ideas (5 wrong, mostly command of evidence), while Standard English Conventions is already strong. Those two domains are where your points are.",
+      "candidates": [
+        {"id": "d15-r09-c1", "kind": "file", "text": "sat/bluebook_pt4_score_report.pdf - Practice Test 4 score report: RW 580, Math 690, results by domain and question", "tokens": 1800, "theme": "B", "gold": "needed"},
+        {"id": "d15-r09-c2", "kind": "file", "text": "sat/rw_mistake_log.md - log of missed RW questions: test, module, question type, chosen vs correct answer, why", "tokens": 700, "theme": "B", "gold": "useful"},
+        {"id": "d15-r09-c3", "kind": "file", "text": "chem/unit5/unit5_review_packet.pdf - Ms. Patel, Unit 5 Review: 18 problems (mole ratios, limiting reagent, percent yield, redox half-reactions)", "tokens": 2600, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "words in context is the worst. i know the words but still pick wrong",
+      "assistant": "Your mistake log shows the pattern: in 5 of your 7 misses you picked the most common meaning of the word instead of the meaning the sentence supports. The fix is to predict your own word from the passage before you look at the choices, then pick the closest match.",
+      "candidates": [
+        {"id": "d15-r10-c1", "kind": "file", "text": "sat/rw_mistake_log.md - log of missed RW questions: test, module, question type, chosen vs correct answer, why", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d15-r10-c2", "kind": "doc", "text": "The Official Digital SAT Study Guide (College Board), Craft and Structure: Words in Context", "tokens": 15000, "theme": "B", "gold": "useful"},
+        {"id": "d15-r10-c3", "kind": "file", "text": "chem/notes/redox_half_reactions.md - class notes: OIL RIG, oxidation number rules, half-reaction method (acidic), extra OH- step for basic", "tokens": 900, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "ok give me some practice ones",
+      "assistant": "Here are three in the digital SAT format: a short passage, one blank, four choices. For each one, cover the choices, predict a word from the clues in the text, then match it; answers once you've tried all three.",
+      "candidates": [
+        {"id": "d15-r11-c1", "kind": "web_page", "text": "khanacademy.org/test-prep/digital-sat - 'Words in context' (Official Digital SAT Prep, Foundations)", "tokens": 3800, "theme": "B", "gold": "useful"},
+        {"id": "d15-r11-c2", "kind": "web_search", "text": "search 'digital SAT words in context practice': College Board 'SAT Suite Question Bank'; 'SAT Words in Context Flashcards | Quizlet'; PrepScholar 'SAT Words in Context Strategies'", "tokens": 650, "theme": "B", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "1 C, 2 A, 3 D?",
+      "assistant": "1 and 3 are right. For 2, 'qualified' in that passage means 'limited' (the critic's praise came with reservations), so the answer is B, not A ('certified').",
+      "candidates": []
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "ok next command of evidence, the ones with graphs",
+      "assistant": "For quantitative command of evidence, read the claim in the text first and only then the graph, and pick the choice that matches both the claim and the exact data. Your log shows both of your misses on these were choices that described the graph accurately but didn't support the claim.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d15-r13-c1", "kind": "file", "text": "sat/rw_mistake_log.md - log of missed RW questions: test, module, question type, chosen vs correct answer, why", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d15-r13-c2", "kind": "doc", "text": "The Official Digital SAT Study Guide (College Board), Information and Ideas: Command of Evidence (Quantitative)", "tokens": 14000, "theme": "B", "gold": "useful"},
+        {"id": "d15-r13-c3", "kind": "web_page", "text": "law.cornell.edu/rules/fre - 'Federal Rules of Evidence' (Legal Information Institute)", "tokens": 6500, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "wait how do i tell if its supporting vs just true",
+      "assistant": "Ask whether the choice would make the writer's specific claim more convincing. A choice can be accurate about the graph and still say nothing about the claim, and that 'true but irrelevant' option is the most common trap on these.",
+      "candidates": []
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "hm ok. and the timing thing?",
+      "assistant": "Your log says you guessed on the last 4 questions of Module 2, so pace for about 70 seconds per question: each module is 27 questions in 32 minutes. If you can't predict a word-in-context answer in about 20 seconds, flag it and come back.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d15-r15-c1", "kind": "file", "text": "sat/rw_mistake_log.md - log of missed RW questions: test, module, question type, chosen vs correct answer, why", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d15-r15-c2", "kind": "web_page", "text": "satsuite.collegeboard.org/digital/whats-on-the-test/structure - 'Digital SAT Test Structure'", "tokens": 2100, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "A",
+      "user": "ok back to chem real quick, i just realized #18 looks like a problem from last years test. can you check the old test",
+      "assistant": "Yes - last year's test #6 is permanganate with oxalic acid, and packet #18 is permanganate with oxalate ion; both transfer 10 electrons. For #18 that gives 2MnO4- + 5C2O4^2- + 16H+ -> 2Mn2+ + 10CO2 + 8H2O.",
+      "candidates": [
+        {"id": "d15-r16-c1", "kind": "file", "text": "chem/unit5/unit5_test_2025_released.pdf - last year's Unit 5 test, released by Ms. Patel for practice, 25 questions", "tokens": 3400, "theme": "A", "gold": "needed"},
+        {"id": "d15-r16-c2", "kind": "file", "text": "chem/unit5/unit5_review_packet.pdf - Ms. Patel, Unit 5 Review: 18 problems (mole ratios, limiting reagent, percent yield, redox half-reactions)", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d15-r16-c3", "kind": "file", "text": "sat/rw_mistake_log.md - log of missed RW questions: test, module, question type, chosen vs correct answer, why", "tokens": 700, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "A",
+      "user": "what else from last years test will probably show up",
+      "assistant": "Last year's test had two limiting-reagent problems with percent yield (like your #7 and #9), one long mole-ratio chain, and two redox balancing questions, one of them in basic solution. So the basic-solution steps from #17 are worth one more practice round.",
+      "candidates": [
+        {"id": "d15-r17-c1", "kind": "file", "text": "chem/unit5/unit5_test_2025_released.pdf - last year's Unit 5 test, released by Ms. Patel for practice, 25 questions", "tokens": 3400, "theme": "A", "gold": "needed"},
+        {"id": "d15-r17-c2", "kind": "file", "text": "sat/bluebook_pt4_score_report.pdf - Practice Test 4 score report: RW 580, Math 690, results by domain and question", "tokens": 1800, "theme": "B", "gold": "stale"},
+        {"id": "d15-r17-c3", "kind": "web_search", "text": "search 'honors chemistry unit 5 test stoichiometry redox': 'Chem Unit 5 Test: Stoichiometry Flashcards | Quizlet'; Khan Academy 'Stoichiometry'; ChemTeam 'Limiting Reagent Problems'", "tokens": 600, "theme": "A", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "ok give me one more basic solution one",
+      "assistant": "Try this: MnO4- + I- -> MnO2 + I2 in basic solution. Balance it as if it were acidic, then add OH- to both sides, and tell me what you get.",
+      "candidates": [
+        {"id": "d15-r18-c1", "kind": "file", "text": "chem/notes/redox_half_reactions.md - class notes: OIL RIG, oxidation number rules, half-reaction method (acidic), extra OH- step for basic", "tokens": 900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "i got 2MnO4- + 6I- + 4H2O -> 2MnO2 + 3I2 + 8OH-",
+      "assistant": "That's exactly right: 2 Mn, 6 I, 12 O, and 8 H on each side, and the charge is -8 on both sides.",
+      "candidates": []
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "last thing, sig figs. ms patel takes points off for those, what are her rules",
+      "assistant": "Her syllabus takes off 1 point per test answer with the wrong number of sig figs. Your sig fig notes give the rules: multiply and divide to the fewest sig figs, add and subtract to the fewest decimal places, and treat coefficients and mole ratios as exact.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d15-r20-c1", "kind": "file", "text": "chem/honors_chem_syllabus_2026.pdf - Honors Chemistry syllabus (Ms. Patel): grading, test policies, sig fig deductions", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d15-r20-c2", "kind": "file", "text": "chem/notes/sig_figs.md - class notes: counting sig figs, rules for multiply/divide and add/subtract, exact numbers", "tokens": 450, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "so for #7 is it 28.2 g or should i write 28.16",
+      "assistant": "28.2 g: the packet gives 25.0 g and 5.00 g, both three sig figs, and the 2:3 mole ratio is exact, so the answer gets three sig figs.",
+      "candidates": [
+        {"id": "d15-r21-c1", "kind": "file", "text": "chem/unit5/unit5_review_packet.pdf - Ms. Patel, Unit 5 Review: 18 problems (mole ratios, limiting reagent, percent yield, redox half-reactions)", "tokens": 2600, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "ok i think im ready. thank youuu",
+      "assistant": "You've got this. Sleep well before Friday, and good luck!",
+      "candidates": []
+    }
+  ]
+}

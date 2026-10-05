@@ -1,0 +1,247 @@
+{
+  "id": "d17",
+  "category": "quick_ask",
+  "title": "Kyoto weekend logistics, a college laptop for a nephew, jet-lag sleep, then a rainy Sunday in Kyoto",
+  "setting": "A tourist from Chicago, staying in Tokyo on a two-week Japan trip, messages a phone assistant while planning a Friday-to-Sunday side trip to Kyoto. The assistant can search the web, open pages, read the user's downloaded booking confirmations and notes, and recall earlier chats.",
+  "themes": {
+    "A": "Friday-to-Sunday side trip to Kyoto: train tickets versus the JR Pass, temple hours, getting around, the ryokan, and a rainy-day Sunday plan",
+    "B": "Choosing between a MacBook Air and a Dell XPS 13 for a nephew starting mechanical engineering at Purdue",
+    "C": "Jet lag: waking at 3am, melatonin with alcohol, and whether melatonin can be bought in Japan"
+  },
+  "shifts": [
+    {"round": 7, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 12, "from": "B", "to": "C", "type": "explicit"},
+    {"round": 16, "from": "C", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "doing kyoto fri to sun from tokyo, then back to tokyo, flying home tuesday. is the jr pass worth it for that",
+      "assistant": "Probably not: the 7-day JR Pass is 50,000 yen, while a Tokyo-Kyoto round trip on the Nozomi is about 28,000 yen with reserved seats. Unless you're adding other long trips, regular Shinkansen tickets are cheaper.",
+      "candidates": [
+        {"id": "d17-r01-c1", "kind": "web_page", "text": "japanrailpass.net/en - Japan Rail Pass: pass types and prices (7, 14 and 21 days)", "tokens": 1900, "theme": "A", "gold": "needed"},
+        {"id": "d17-r01-c2", "kind": "web_page", "text": "world.jorudan.co.jp - Tokyo to Kyoto: Nozomi fares, reserved seats and travel time", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d17-r01-c3", "kind": "file", "text": "notes/wifi-passwords.txt - home router and guest network passwords", "tokens": 160, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "ok regular tickets then. we want kiyomizu and kinkakuji on saturday, what time do they open",
+      "assistant": "Kiyomizu-dera opens at 6:00 and Kinkaku-ji at 9:00, and both close around 17:00 to 18:00. Do Kiyomizu first thing before the tour groups arrive, then cross town to Kinkaku-ji late morning.",
+      "candidates": [
+        {"id": "d17-r02-c1", "kind": "web_page", "text": "kiyomizudera.or.jp/en - Visitor information: opening hours and admission", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d17-r02-c2", "kind": "web_page", "text": "shokoku-ji.jp/en/kinkakuji - Kinkaku-ji (Rokuon-ji): hours and admission fee", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d17-r02-c3", "kind": "web_page", "text": "japan-guide.com - Higashiyama district walking guide", "tokens": 5200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "how do we get between the two? is there a bus day pass",
+      "assistant": "The bus-only day pass was discontinued in 2023, but the subway and bus one-day pass is 1,100 yen. Google Maps shows about 50 minutes by bus with one change, or a 25-minute taxi for roughly 3,500 yen.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d17-r03-c1", "kind": "web_page", "text": "city.kyoto.lg.jp/kotsu - Kyoto City Bus and Subway: one-day passes and fares", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d17-r03-c2", "kind": "web_page", "text": "google.com/maps - Directions: Kiyomizu-dera to Kinkaku-ji (transit and taxi)", "tokens": 900, "theme": "A", "gold": "needed"},
+        {"id": "d17-r03-c3", "kind": "doc", "text": "Kyoto City Bus route map, English edition (PDF)", "tokens": 14000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "someone told me fushimi inari is best at night, is that safe",
+      "assistant": "Yes - it's open 24 hours, free, and generally very safe after dark, just much quieter. The upper trail is dimly lit, so bring a phone light; JR Inari Station is 5 minutes from Kyoto Station.",
+      "candidates": [
+        {"id": "d17-r04-c1", "kind": "web_page", "text": "inari.jp/en - Fushimi Inari Taisha: access and visiting information", "tokens": 1200, "theme": "A", "gold": "needed"},
+        {"id": "d17-r04-c2", "kind": "web_search", "text": "search 'fushimi inari after dark' - Fushimi Inari at night: what to expect (japan-guide.com); Visiting Inari in the evening (Tripadvisor forum)", "tokens": 640, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "we booked a ryokan for fri and sat night. what time is check in and is dinner at a set time",
+      "assistant": "Your Booking.com confirmation for Gion Hatanaka shows check-in from 15:00 with dinner and breakfast included. The ryokan's guest page says kaiseki dinner is served at 18:00 or 19:30, and you choose the slot when you check in.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d17-r05-c1", "kind": "file", "text": "Downloads/booking-confirmation-4471902.pdf - Booking.com confirmation: Gion Hatanaka, 2 nights, 2 adults, dinner and breakfast", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d17-r05-c2", "kind": "web_page", "text": "kyoto-hatanaka.com/en - Gion Hatanaka: guest information, check-in and meals", "tokens": 2400, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "our train gets in around 11 friday, can we drop bags there before checkin",
+      "assistant": "Yes - the ryokan's FAQ says the front desk holds luggage before check-in and after check-out, so you can drop bags around noon and head straight out.",
+      "candidates": [
+        {"id": "d17-r06-c1", "kind": "web_page", "text": "kyoto-hatanaka.com/en/faq - Gion Hatanaka: frequently asked questions", "tokens": 1500, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "B",
+      "user": "my sister keeps asking me, macbook air or dell xps 13 for my nephew? he starts mechanical engineering at purdue next fall",
+      "assistant": "I'd go with the XPS 13: Purdue Engineering's computer recommendations call for Windows because SolidWorks and other required CAD tools don't run natively on macOS.",
+      "candidates": [
+        {"id": "d17-r07-c1", "kind": "web_page", "text": "engineering.purdue.edu/ECN - Computer recommendations for incoming engineering students", "tokens": 2600, "theme": "B", "gold": "needed"},
+        {"id": "d17-r07-c2", "kind": "web_search", "text": "search 'macbook air vs dell xps 13 2026' - MacBook Air vs XPS 13: which should you buy (The Verge); Dell XPS 13 review (RTINGS)", "tokens": 780, "theme": "B", "gold": "useful"},
+        {"id": "d17-r07-c3", "kind": "file", "text": "Downloads/booking-confirmation-4471902.pdf - Booking.com confirmation: Gion Hatanaka, 2 nights, 2 adults, dinner and breakfast", "tokens": 1100, "theme": "A", "gold": "stale"},
+        {"id": "d17-r07-c4", "kind": "web_search", "text": "search 'purdue' - Purdue Boilermakers football 2026 schedule; Purdue Global online degree programs", "tokens": 450, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "the snapdragon xps is like 300 cheaper, is that fine for him",
+      "assistant": "I'd skip it: SolidWorks doesn't support Windows on ARM, so the Snapdragon model could leave him unable to run required coursework software. Get the Intel Core Ultra version, ideally with 32 GB of RAM.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d17-r08-c1", "kind": "web_page", "text": "solidworks.com - SOLIDWORKS system requirements: operating systems, processors and graphics", "tokens": 3400, "theme": "B", "gold": "needed"},
+        {"id": "d17-r08-c2", "kind": "web_search", "text": "search 'solidworks windows on arm snapdragon x' - Is SOLIDWORKS supported on ARM processors? (Dassault Systemes KB); CAD on Snapdragon laptops: what works (Tom's Hardware)", "tokens": 690, "theme": "B", "gold": "useful"},
+        {"id": "d17-r08-c3", "kind": "web_page", "text": "inari.jp/en - Fushimi Inari Taisha: access and visiting information", "tokens": 1200, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "how much is the intel one with 32gb",
+      "assistant": "Dell currently lists the XPS 13 with a Core Ultra 7, 32 GB of memory and a 512 GB SSD at $1,499; going to a 1 TB SSD adds $100.",
+      "candidates": [
+        {"id": "d17-r09-c1", "kind": "web_page", "text": "dell.com/en-us/shop - XPS 13 laptop: configurations and pricing", "tokens": 3900, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "does dell do student discounts",
+      "assistant": "Yes - Dell's student page gives verified students an extra discount at checkout, so it's worth waiting until he has his Purdue email to verify.",
+      "candidates": [
+        {"id": "d17-r10-c1", "kind": "web_page", "text": "dell.com/en-us/lp/student-discounts - Dell student and education offers: how to verify", "tokens": 1400, "theme": "B", "gold": "needed"},
+        {"id": "d17-r10-c2", "kind": "memory", "text": "earlier chat today: XPS 13 with Core Ultra 7, 32 GB, 512 GB SSD - $1,499", "tokens": 90, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "and the apple one?",
+      "assistant": "A comparable MacBook Air 13 with 24 GB and 512 GB is $1,399, or $1,299 with education pricing. It's cheaper, but the CAD problem still rules it out for his degree.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d17-r11-c1", "kind": "web_page", "text": "apple.com/us-edu/shop/buy-mac/macbook-air - Buy MacBook Air with education pricing", "tokens": 2900, "theme": "B", "gold": "needed"},
+        {"id": "d17-r11-c2", "kind": "memory", "text": "earlier chat today: Purdue Engineering recommends Windows laptops because of CAD software", "tokens": 80, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "C",
+      "user": "totally unrelated but i keep waking up at 3am since we landed. tips?",
+      "assistant": "Get outside in bright morning light soon after you wake, keep naps under 20 minutes and caffeine before noon. The CDC also suggests 0.5 to 5 mg of melatonin at local bedtime for a few nights while you adjust.",
+      "candidates": [
+        {"id": "d17-r12-c1", "kind": "web_page", "text": "wwwnc.cdc.gov/travel/yellowbook - Jet lag disorder: prevention and treatment", "tokens": 4800, "theme": "C", "gold": "needed"},
+        {"id": "d17-r12-c2", "kind": "web_page", "text": "sleepfoundation.org - Jet lag: symptoms, causes and how to recover", "tokens": 3600, "theme": "C", "gold": "useful"},
+        {"id": "d17-r12-c3", "kind": "web_page", "text": "dell.com/en-us/shop - XPS 13 laptop: configurations and pricing", "tokens": 3900, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "C",
+      "user": "i packed melatonin. is it ok with a glass of wine at dinner",
+      "assistant": "Better not to combine them: alcohol adds to the drowsiness and fragments sleep in the second half of the night, which is exactly your problem. If you do have wine, keep it early in the evening and take the melatonin about 30 minutes before bed.",
+      "candidates": [
+        {"id": "d17-r13-c1", "kind": "web_page", "text": "mayoclinic.org - Melatonin: side effects, interactions and dosing", "tokens": 3100, "theme": "C", "gold": "needed"},
+        {"id": "d17-r13-c2", "kind": "web_page", "text": "apple.com/us-edu/shop/buy-mac/macbook-air - Buy MacBook Air with education pricing", "tokens": 2900, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "C",
+      "user": "if i run out can i just buy more at a drugstore here",
+      "assistant": "No - melatonin isn't sold over the counter in Japan, so drugstores like Matsumoto Kiyoshi won't carry it. Ration what you brought or ask a clinic about alternatives.",
+      "candidates": [
+        {"id": "d17-r14-c1", "kind": "web_search", "text": "search 'melatonin japan pharmacy legal' - Can you buy melatonin in Japan? (Japan Today); Bringing supplements into Japan (Japan Customs)", "tokens": 620, "theme": "C", "gold": "needed"},
+        {"id": "d17-r14-c2", "kind": "web_page", "text": "mhlw.go.jp/english - Bringing medicines into Japan for personal use", "tokens": 2200, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "C",
+      "user": "ugh ok. ill try the morning walk thing tomorrow",
+      "assistant": "Good call - 20 to 30 minutes outside before 10am is one of the strongest signals for resetting your body clock.",
+      "candidates": []
+    },
+    {
+      "round": 16,
+      "theme": "A",
+      "user": "forecast says rain all day sunday in kyoto. what can we do indoors there",
+      "assistant": "Sunday shows an 80 percent chance of rain most of the day. Good indoor picks: the Kyoto Railway Museum, Nishiki Market (it's covered), the Kyoto National Museum, and a tea ceremony in Higashiyama.",
+      "candidates": [
+        {"id": "d17-r16-c1", "kind": "web_page", "text": "tenki.jp - Kyoto city 10-day weather forecast", "tokens": 2100, "theme": "A", "gold": "needed"},
+        {"id": "d17-r16-c2", "kind": "web_page", "text": "japan-guide.com - Kyoto on a rainy day: indoor sights and covered streets", "tokens": 4100, "theme": "A", "gold": "needed"},
+        {"id": "d17-r16-c3", "kind": "web_page", "text": "sleepfoundation.org - Jet lag: symptoms, causes and how to recover", "tokens": 3600, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "A",
+      "user": "railway museum sounds fun. open sundays? how much",
+      "assistant": "Yes - it's open 10:00 to 17:00 and closed on Wednesdays, so Sunday is fine. Adult admission is 1,500 yen, and it's about a 20-minute walk from Kyoto Station.",
+      "candidates": [
+        {"id": "d17-r17-c1", "kind": "web_page", "text": "kyotorailwaymuseum.jp/en - Opening hours, admission and closed days", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d17-r17-c2", "kind": "memory", "text": "earlier chat today: waking at 3am - morning light, short naps, melatonin 30 min before bed", "tokens": 100, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "can we do nishiki market for lunch and the museum after",
+      "assistant": "That works: most Nishiki stalls open around 10:00 and many close by 17:00, so eat there around 11:30, then take a 15-minute taxi to the Railway Museum for the afternoon.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d17-r18-c1", "kind": "web_page", "text": "kyoto-nishiki.or.jp - Nishiki Market: shop directory and opening hours", "tokens": 2000, "theme": "A", "gold": "needed"},
+        {"id": "d17-r18-c2", "kind": "web_page", "text": "google.com/maps - Directions: Nishiki Market to Kyoto Railway Museum", "tokens": 850, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "is a tea ceremony worth it or a tourist trap? and skip tripadvisor, half those reviews are fake",
+      "assistant": "The small English-language ceremonies in Higashiyama, like Camellia, are tourist-oriented but well run: about 45 minutes and roughly 4,000 yen per person. Book ahead, since weekend slots fill up.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["tripadvisor"]},
+      "candidates": [
+        {"id": "d17-r19-c1", "kind": "web_page", "text": "tea-kyoto.com - Camellia tea ceremony: sessions, prices and booking", "tokens": 1700, "theme": "A", "gold": "needed"},
+        {"id": "d17-r19-c2", "kind": "web_page", "text": "tripadvisor.com - Camellia Tea Ceremony, Kyoto: traveler reviews", "tokens": 4500, "theme": "A", "gold": "banned"},
+        {"id": "d17-r19-c3", "kind": "web_page", "text": "japan-guide.com - Tea ceremony in Kyoto: what to expect", "tokens": 2300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "ok so whats left to sort out",
+      "assistant": "Two things: buy your Friday Shinkansen tickets and book the tea ceremony. The temples, Fushimi Inari at night, the ryokan and Sunday's rainy-day plan are all set.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d17-r20-c1", "kind": "memory", "text": "earlier chat today: Kyoto plan - regular Nozomi tickets, Sat Kiyomizu 6:00 then Kinkaku-ji, Inari at night, Gion Hatanaka, Sun Nishiki and Railway Museum", "tokens": 240, "theme": "A", "gold": "needed"},
+        {"id": "d17-r20-c2", "kind": "web_search", "text": "search 'kyoto tea ceremony english booking' - Top tea ceremonies in Kyoto (Tripadvisor); Kyoto tea ceremony experiences (Klook)", "tokens": 600, "theme": "A", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "can i just show up for the 8am nozomi friday or should i reserve",
+      "assistant": "Reserve: Friday morning Nozomis often sell out of reserved seats, and the unreserved cars can mean standing. You can book on SmartEX now and collect the tickets at a station machine with your card.",
+      "candidates": [
+        {"id": "d17-r21-c1", "kind": "web_page", "text": "smart-ex.jp/en - SmartEX: book Tokaido Shinkansen seats online", "tokens": 2200, "theme": "A", "gold": "needed"},
+        {"id": "d17-r21-c2", "kind": "memory", "text": "earlier chat today: Nozomi Tokyo-Kyoto about 14,000 yen each way with a reserved seat", "tokens": 90, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "booked! thanks so much",
+      "assistant": "Enjoy Kyoto - and the Railway Museum's short steam train ride is worth the extra few hundred yen.",
+      "candidates": []
+    }
+  ]
+}

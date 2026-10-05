@@ -1,0 +1,239 @@
+{
+  "id": "d19",
+  "category": "quick_ask",
+  "title": "Couch to 5K shin pain, a Mint replacement without NerdWallet, sheet-pan gnocchi, Indonesian phrases for Bali, then back to running",
+  "setting": "A 38-year-old in Denver who just started running asks a phone assistant quick questions over a weekday evening. The assistant can search the web, open pages, read the user's files (a running log, an old Mint export) and recall earlier chats.",
+  "themes": {
+    "A": "Couch to 5K as a beginner: week 2 shin pain, stress-fracture warning signs, new running shoes, and when to start week 3",
+    "B": "Replacing Mint with a budgeting app: YNAB vs Monarch Money vs Copilot, and importing the old Mint CSV",
+    "C": "A 20-minute weeknight dinner from what is in the fridge: sheet-pan gnocchi, a vegan swap, and leftovers",
+    "D": "Basic Indonesian phrases and etiquette for a November trip to Bali"
+  },
+  "shifts": [
+    {"round": 5, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 10, "from": "B", "to": "C", "type": "implicit"},
+    {"round": 14, "from": "C", "to": "D", "type": "explicit"},
+    {"round": 19, "from": "D", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "started couch to 5k last week, on week 2 now and my shins hurt on the inside along the bone. is that normal",
+      "assistant": "That sounds like shin splints (medial tibial stress syndrome), which is very common when new runners ramp up. Ice for 15 minutes after runs, stick to softer surfaces, and repeat week 2 rather than moving on while it hurts.",
+      "candidates": [
+        {"id": "d19-r01-c1", "kind": "web_page", "text": "mayoclinic.org - Shin splints: symptoms and causes", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d19-r01-c2", "kind": "file", "text": "notes/running-log.txt - C25K log: date of each run, workout (W1D1 to W2D2), how my legs felt", "tokens": 350, "theme": "A", "gold": "useful"},
+        {"id": "d19-r01-c3", "kind": "web_search", "text": "search 'shin' - Shin Ramyun noodle soup (Nongshim USA); Shin Megami Tensei V review (IGN)", "tokens": 400, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "when should i actually worry it's a stress fracture",
+      "assistant": "Red flags are pain in one spot you can press with a fingertip, pain that continues at rest or at night, and pain that gets worse during a run instead of easing. Any of those means stop running and see a doctor for imaging.",
+      "candidates": [
+        {"id": "d19-r02-c1", "kind": "web_page", "text": "orthoinfo.aaos.org - Shin splints: diagnosis, treatment and when to suspect a stress fracture", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d19-r02-c2", "kind": "web_search", "text": "search 'shin splints vs tibial stress fracture signs' - Shin splints or stress fracture? (Cleveland Clinic); How to tell the difference (Runner's World)", "tokens": 610, "theme": "A", "gold": "useful"},
+        {"id": "d19-r02-c3", "kind": "doc", "text": "Medial tibial stress syndrome in runners: clinical review (British Journal of Sports Medicine, PDF)", "tokens": 16000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "my shoes are old nikes from like 2019. do i need real running shoes",
+      "assistant": "Yes - shoes that old have lost much of their cushioning, which can feed shin pain; most last 300 to 500 miles. Neutral cushioned trainers like the Brooks Ghost or ASICS Novablast are good beginner picks, ideally after a gait check.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d19-r03-c1", "kind": "web_page", "text": "runnersworld.com - Best running shoes for beginners, tested", "tokens": 5400, "theme": "A", "gold": "needed"},
+        {"id": "d19-r03-c2", "kind": "web_page", "text": "runrepeat.com - How often should you replace running shoes?", "tokens": 2300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "is there a store near wash park that does the gait thing",
+      "assistant": "Runners Roost has a Denver store about 10 minutes from Wash Park with free gait analysis on a treadmill, and their site says walk-ins are fine on weekdays until 7pm.",
+      "candidates": [
+        {"id": "d19-r04-c1", "kind": "web_page", "text": "runnersroost.com/locations - Runners Roost Denver stores: hours and free gait analysis", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d19-r04-c2", "kind": "web_search", "text": "search 'running store gait analysis denver' - Running shoe stores near Washington Park (Google Maps); Best running stores in Denver (5280 Magazine)", "tokens": 580, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "B",
+      "user": "ok totally separate thing. mint shut down and i never replaced it. ynab or monarch?",
+      "assistant": "YNAB ($109 a year) suits hands-on, give-every-dollar-a-job budgeting; Monarch ($99.99 a year) is closer to Mint, with automatic categories, net worth and investment tracking. Both have free trials, so start with Monarch if you liked Mint's style.",
+      "candidates": [
+        {"id": "d19-r05-c1", "kind": "web_page", "text": "ynab.com/pricing - YNAB pricing: monthly and annual plans, free trial", "tokens": 1200, "theme": "B", "gold": "needed"},
+        {"id": "d19-r05-c2", "kind": "web_page", "text": "monarchmoney.com/pricing - Monarch Money plans and pricing", "tokens": 1300, "theme": "B", "gold": "needed"},
+        {"id": "d19-r05-c3", "kind": "web_page", "text": "nerdwallet.com - Best budget apps for 2026: YNAB, Monarch, Copilot and more", "tokens": 6800, "theme": "B", "gold": "useful"},
+        {"id": "d19-r05-c4", "kind": "file", "text": "notes/running-log.txt - C25K log: date of each run, workout (W1D1 to W2D2), how my legs felt", "tokens": 350, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "B",
+      "user": "can you stop pulling nerdwallet? its all affiliate links. what about copilot",
+      "assistant": "Copilot Money (about $95 a year) is polished, but it's built for iPhone, iPad and Mac plus a web app, with no Android version. With your Pixel phone, Monarch is the better fit.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["nerdwallet"]},
+      "candidates": [
+        {"id": "d19-r06-c1", "kind": "web_page", "text": "copilot.money - Copilot Money: features, pricing and supported devices", "tokens": 1600, "theme": "B", "gold": "needed"},
+        {"id": "d19-r06-c2", "kind": "memory", "text": "earlier chat (Jun 12): user has a Pixel 8 phone and a Windows 11 laptop", "tokens": 80, "theme": "B", "gold": "needed"},
+        {"id": "d19-r06-c3", "kind": "web_search", "text": "search 'copilot money review' - Copilot Money review 2026 (NerdWallet); Copilot vs Monarch for former Mint users (The Verge)", "tokens": 700, "theme": "B", "gold": "banned"},
+        {"id": "d19-r06-c4", "kind": "web_page", "text": "mayoclinic.org - Shin splints: symptoms and causes", "tokens": 2400, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "B",
+      "user": "ok monarch it is. can it import my old mint export? i still have the csv",
+      "assistant": "Yes - Monarch has a Mint importer that reads the transactions CSV directly. Your budget.csv covers January 2021 to December 2023 with Mint's standard columns, so it should map cleanly.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d19-r07-c1", "kind": "file", "text": "finance/budget.csv - transactions exported from Mint, Jan 2021 - Dec 2023 (Date, Description, Amount, Category, Account)", "tokens": 5600, "theme": "B", "gold": "needed"},
+        {"id": "d19-r07-c2", "kind": "web_page", "text": "help.monarchmoney.com - Importing transaction history from Mint (CSV)", "tokens": 1800, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "will the categories get messed up? mint had weird ones like 'Mobile Phone'",
+      "assistant": "Monarch maps Mint's categories to its own during import and shows you the matches to review. Anything without a match, like 'Mobile Phone', goes into a review step where you can map it to 'Phone' once for every row.",
+      "candidates": [
+        {"id": "d19-r08-c1", "kind": "web_page", "text": "help.monarchmoney.com - Importing transaction history from Mint (CSV)", "tokens": 1800, "theme": "B", "gold": "needed"},
+        {"id": "d19-r08-c2", "kind": "web_search", "text": "search 'monarch mint import category mapping' - Map categories during a Mint import (Monarch help); Best budget apps after Mint (NerdWallet)", "tokens": 650, "theme": "B", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "and the trial thing?",
+      "assistant": "Monarch's free trial is 7 days with every feature unlocked. You can cancel under Settings > Billing before it converts to the $99.99 annual plan.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d19-r09-c1", "kind": "web_page", "text": "monarchmoney.com/pricing - Monarch Money plans and pricing", "tokens": 1300, "theme": "B", "gold": "needed"},
+        {"id": "d19-r09-c2", "kind": "memory", "text": "earlier chat today: YNAB $109/yr, Monarch $99.99/yr, both with free trials", "tokens": 90, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "C",
+      "user": "what can i make for dinner in 20 min? have gnocchi, cherry tomatoes, spinach and feta",
+      "assistant": "Sheet-pan gnocchi: toss the gnocchi and cherry tomatoes with olive oil, garlic and salt, roast at 425F for about 20 minutes, then stir in the spinach until it wilts and crumble the feta over the top.",
+      "candidates": [
+        {"id": "d19-r10-c1", "kind": "web_page", "text": "budgetbytes.com - Sheet pan gnocchi with cherry tomatoes and spinach", "tokens": 2300, "theme": "C", "gold": "needed"},
+        {"id": "d19-r10-c2", "kind": "web_page", "text": "cooking.nytimes.com - Sheet-pan gnocchi with crispy feta and tomatoes", "tokens": 1900, "theme": "C", "gold": "useful"},
+        {"id": "d19-r10-c3", "kind": "web_page", "text": "help.monarchmoney.com - Importing transaction history from Mint (CSV)", "tokens": 1800, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "C",
+      "user": "do i boil the gnocchi first",
+      "assistant": "No - shelf-stable or refrigerated gnocchi go onto the pan straight from the package and get crisp edges in the oven. If yours are frozen, roast them from frozen and add about 5 minutes.",
+      "candidates": [
+        {"id": "d19-r11-c1", "kind": "web_page", "text": "budgetbytes.com - Sheet pan gnocchi with cherry tomatoes and spinach", "tokens": 2300, "theme": "C", "gold": "needed"},
+        {"id": "d19-r11-c2", "kind": "file", "text": "finance/budget.csv - transactions exported from Mint, Jan 2021 - Dec 2023 (Date, Description, Amount, Category, Account)", "tokens": 5600, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "C",
+      "user": "oh wait my girlfriend is vegan, what do i use instead of the feta",
+      "assistant": "Use a vegan feta like Violife, or skip it and finish with lemon zest, toasted pine nuts and a spoon of nutritional yeast for the salty tang. Check the gnocchi package too - most shelf-stable ones are egg-free, but some brands add egg.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d19-r12-c1", "kind": "web_search", "text": "search 'vegan feta substitute roasted vegetables' - Best vegan feta brands, tasted (Serious Eats); Easy tofu feta (Minimalist Baker)", "tokens": 680, "theme": "C", "gold": "needed"},
+        {"id": "d19-r12-c2", "kind": "web_page", "text": "violifefoods.com - Violife Just Like Feta: ingredients and where to buy", "tokens": 900, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "C",
+      "user": "made it, she loved it lol. how long do the leftovers keep",
+      "assistant": "3 to 4 days in an airtight container in the fridge. Reheat in a hot skillet or the oven rather than the microwave, which turns gnocchi gummy.",
+      "candidates": [
+        {"id": "d19-r13-c1", "kind": "web_page", "text": "foodsafety.gov - Cold food storage chart: leftovers and cooked dishes", "tokens": 2200, "theme": "C", "gold": "needed"},
+        {"id": "d19-r13-c2", "kind": "web_search", "text": "search 'leftovers' - The Leftovers (HBO) episode guide; The Leftovers season 3 ending explained (Vulture)", "tokens": 450, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "D",
+      "user": "different question - going to bali in november. what are the basic phrases i should know in indonesian",
+      "assistant": "Start with terima kasih (thank you), permisi (excuse me), tolong (please, when asking for help), berapa harganya? (how much is it?) and tidak, terima kasih (no, thank you). Selamat pagi means good morning.",
+      "candidates": [
+        {"id": "d19-r14-c1", "kind": "web_page", "text": "lonelyplanet.com - Indonesian language basics: essential phrases for travelers", "tokens": 3300, "theme": "D", "gold": "needed"},
+        {"id": "d19-r14-c2", "kind": "memory", "text": "earlier chat (Aug 30): Bali trip Nov 12-20, staying in Ubud then Canggu", "tokens": 120, "theme": "D", "gold": "useful"},
+        {"id": "d19-r14-c3", "kind": "web_page", "text": "foodsafety.gov - Cold food storage chart: leftovers and cooked dishes", "tokens": 2200, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "D",
+      "user": "how do i tell a waiter my gf is vegan, no meat fish eggs or milk",
+      "assistant": "Try 'Dia vegan - tidak pakai daging, ikan, telur atau susu' (she's vegan: no meat, fish, egg or milk). It's also worth asking 'pakai terasi?', since shrimp paste turns up in a lot of sambal.",
+      "candidates": [
+        {"id": "d19-r15-c1", "kind": "web_search", "text": "search 'vegan in indonesian phrases bali warung' - Eating vegan in Bali: phrases that help (HappyCow); Indonesian food words every vegetarian should know", "tokens": 660, "theme": "D", "gold": "needed"},
+        {"id": "d19-r15-c2", "kind": "web_page", "text": "budgetbytes.com - Sheet pan gnocchi with cherry tomatoes and spinach", "tokens": 2300, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "D",
+      "user": "and for haggling at markets? heard you're supposed to",
+      "assistant": "At places like Ubud Art Market, counter at about half the first price and expect to settle around 60 to 70 percent. Handy phrases: 'bisa kurang?' (can you go lower?) and 'mahal sekali' (very expensive), said with a smile.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d19-r16-c1", "kind": "web_page", "text": "lonelyplanet.com - Indonesian language basics: essential phrases for travelers", "tokens": 3300, "theme": "D", "gold": "needed"},
+        {"id": "d19-r16-c2", "kind": "web_page", "text": "thebalibible.com - How to bargain at Bali markets without being rude", "tokens": 2100, "theme": "D", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "D",
+      "user": "how do i ask where the bathroom is",
+      "assistant": "'Permisi, toiletnya di mana?' (excuse me, where's the toilet?) works anywhere. On signs you'll often see WC or kamar kecil.",
+      "candidates": []
+    },
+    {
+      "round": 18,
+      "theme": "D",
+      "user": "is it rude to use my left hand for stuff there",
+      "assistant": "Yes, the left hand is considered unclean in Bali, so pass money, food and gifts with your right hand. Also avoid pointing with your index finger - gesture with your right thumb instead.",
+      "candidates": [
+        {"id": "d19-r18-c1", "kind": "web_page", "text": "indonesia.travel - Bali etiquette: dos and don'ts for visitors", "tokens": 2600, "theme": "D", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "back to running - shins feel fine after 4 days off. can i start week 3?",
+      "assistant": "If they're pain-free walking and on stairs, repeat one week 2 run first, and if that feels fine the next day, move on to week 3. Your log shows you never did the third week 2 session, so that doubles as your test run.",
+      "candidates": [
+        {"id": "d19-r19-c1", "kind": "file", "text": "notes/running-log.txt - C25K log: date of each run, workout (W1D1 to W2D2), how my legs felt", "tokens": 350, "theme": "A", "gold": "needed"},
+        {"id": "d19-r19-c2", "kind": "web_page", "text": "nhs.uk - Couch to 5K: week by week plan", "tokens": 3100, "theme": "A", "gold": "needed"},
+        {"id": "d19-r19-c3", "kind": "web_page", "text": "indonesia.travel - Bali etiquette: dos and don'ts for visitors", "tokens": 2600, "theme": "D", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "what does week 3 actually look like",
+      "assistant": "Each of the three week 3 runs is a 5-minute brisk walk, then two rounds of: jog 90 seconds, walk 90 seconds, jog 3 minutes, walk 3 minutes.",
+      "candidates": [
+        {"id": "d19-r20-c1", "kind": "web_page", "text": "nhs.uk - Couch to 5K: week by week plan", "tokens": 3100, "theme": "A", "gold": "needed"},
+        {"id": "d19-r20-c2", "kind": "memory", "text": "earlier chat today: Bali phrases - terima kasih, berapa harganya, bisa kurang", "tokens": 90, "theme": "D", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "got it. ill hit the shoe store saturday",
+      "assistant": "Sounds like a plan - bring the old Nikes so they can look at the wear pattern on the soles.",
+      "candidates": []
+    }
+  ]
+}

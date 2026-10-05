@@ -1,0 +1,261 @@
+{
+  "id": "d03",
+  "category": "coding",
+  "title": "gRPC deadline errors, a slimmer inventory image, then an on-call runbook",
+  "setting": "A backend engineer works in a Go 1.23 monorepo with two gRPC services, orders and inventory, running on Kubernetes 1.29 with Postgres 15, and uses an AI coding agent in the repository.",
+  "themes": {
+    "A": "Intermittent 'context deadline exceeded' errors on orders -> inventory ReserveStock gRPC calls",
+    "B": "Shrink the inventory service Docker image with a multi-stage build",
+    "C": "Write an on-call runbook entry for the InventoryReserveStockDeadline alert"
+  },
+  "shifts": [
+    {"round": 11, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 17, "from": "B", "to": "C", "type": "implicit"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "orders keeps logging `rpc error: code = DeadlineExceeded desc = context deadline exceeded` on ReserveStock. about 0.4% of calls, way worse right at the top of the hour. inventory p50 is like 8ms so idk what's going on",
+      "assistant": "The orders client wraps ReserveStock in context.WithTimeout(context.Background(), 250*time.Millisecond), so any call slower than 250 ms fails, and the inventory handler runs a SELECT FOR UPDATE on the stock rows inside a transaction. An 8 ms median says little about the tail; the hourly pattern points at something else holding those row locks.",
+      "candidates": [
+        {"id": "d03-r01-c1", "kind": "file", "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d03-r01-c2", "kind": "file", "text": "services/inventory/internal/server/reserve.go - ReserveStock handler: begin tx, SELECT ... FOR UPDATE on stock rows, insert reservation", "tokens": 1500, "theme": "A", "gold": "needed"},
+        {"id": "d03-r01-c3", "kind": "file", "text": "proto/inventory/v1/inventory.proto - InventoryService: ReserveStock, ReleaseStock, GetStock and their messages", "tokens": 800, "theme": "A", "gold": "useful"},
+        {"id": "d03-r01-c4", "kind": "web_search", "text": "grpc go context deadline exceeded intermittent - results: gRPC Docs - Deadlines; grpc-go issue #1229 Intermittent DeadlineExceeded; Stack Overflow - gRPC Go deadline exceeded randomly", "tokens": 900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "grafana: inventory ReserveStock p99 jumps to ~1.8s for about 2 minutes at :00 every hour, the rest of the hour it's under 40ms",
+      "assistant": "That matches the stock-sync CronJob in deploy/k8s/inventory, scheduled '0 * * * *', whose syncAll() updates every row in the stock table inside one transaction and holds those row locks for the whole run. ReserveStock's row lock queues behind it, so calls blow through the 250 ms deadline until the sync commits.",
+      "candidates": [
+        {"id": "d03-r02-c1", "kind": "file", "text": "deploy/k8s/inventory/cronjob-stock-sync.yaml - CronJob stock-sync, schedule '0 * * * *', runs the inventory-sync binary", "tokens": 400, "theme": "A", "gold": "needed"},
+        {"id": "d03-r02-c2", "kind": "file", "text": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "tokens": 1700, "theme": "A", "gold": "needed"},
+        {"id": "d03-r02-c3", "kind": "web_page", "text": "postgresql.org/docs/15/explicit-locking.html - 13.3. Explicit Locking: Row-Level Locks", "tokens": 7600, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "that lines up. fwiw we don't run Istio or any mesh here, so skip anything about sidecar timeouts or retries",
+      "assistant": "Noted, I'll stick to the Go client, the inventory service and Postgres. For the sync, the usual fix is to commit in batches of a few hundred SKUs so no single transaction holds locks for more than a few milliseconds.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["Istio"]},
+      "candidates": [
+        {"id": "d03-r03-c1", "kind": "web_page", "text": "istio.io/latest/docs/tasks/traffic-management/request-timeouts/ - Istio / Request Timeouts", "tokens": 2300, "theme": "A", "gold": "banned"},
+        {"id": "d03-r03-c2", "kind": "file", "text": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "tokens": 1700, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "ok do the batching. 500 per tx?",
+      "assistant": "syncAll() now walks SKUs in primary-key order and commits every 500 rows, so each transaction holds its locks for roughly 5-10 ms instead of about two minutes. I also set lock_timeout = '100ms' inside ReserveStock's transaction, so a blocked reservation returns codes.Aborted quickly instead of silently running into the client's deadline.",
+      "candidates": [
+        {"id": "d03-r04-c1", "kind": "file", "text": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "tokens": 1700, "theme": "A", "gold": "needed"},
+        {"id": "d03-r04-c2", "kind": "file", "text": "services/inventory/internal/server/reserve.go - ReserveStock handler: begin tx, SELECT ... FOR UPDATE on stock rows, insert reservation", "tokens": 1500, "theme": "A", "gold": "needed"},
+        {"id": "d03-r04-c3", "kind": "web_page", "text": "pkg.go.dev/github.com/jackc/pgx/v5 - pgx v5: Tx, Batch, CopyFrom, pgconn errors", "tokens": 6800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "now the client side. you said context.Background() earlier, that seems wrong too",
+      "assistant": "It is: ReserveStock is called from the CreateOrder handler but derives its context from context.Background(), so the caller's deadline and cancellation are dropped. I changed it to context.WithTimeout(ctx, 400*time.Millisecond) on the incoming ctx and added one retry with jitter for Aborted and Unavailable through the gRPC service config.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d03-r05-c1", "kind": "file", "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d03-r05-c2", "kind": "file", "text": "services/orders/internal/server/create_order.go - CreateOrder handler: validate cart, ReserveStock per line, write order", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d03-r05-c3", "kind": "web_page", "text": "github.com/grpc/grpc-go/blob/master/examples/features/retry/README.md - Retry: enabling retries via service config", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d03-r05-c4", "kind": "web_page", "text": "grpc.io/docs/guides/retry/ - Retry | gRPC", "tokens": 3900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "deployed both. top-of-hour spikes are gone, but there's still a small burst of DeadlineExceeded every time inventory pods roll",
+      "assistant": "inventory's main.go calls grpcServer.Stop() on SIGTERM, which drops in-flight RPCs immediately, and the Deployment has no preStop hook, so pods keep getting new calls while they shut down. I switched to GracefulStop() with a 20 s fallback timer and added a 5 s preStop sleep with terminationGracePeriodSeconds: 30.",
+      "candidates": [
+        {"id": "d03-r06-c1", "kind": "file", "text": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, signal handling", "tokens": 1200, "theme": "A", "gold": "needed"},
+        {"id": "d03-r06-c2", "kind": "file", "text": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, exec grpc_health_probe probes, resources", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d03-r06-c3", "kind": "web_page", "text": "istio.io/latest/docs/ops/common-problems/network-issues/ - Istio / Traffic Management Problems", "tokens": 4100, "theme": "A", "gold": "banned"},
+        {"id": "d03-r06-c4", "kind": "web_page", "text": "kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/ - Container Lifecycle Hooks", "tokens": 2900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "also, is orders even spreading load across the 3 inventory pods? I remember something about grpc and k8s services",
+      "assistant": "It isn't: the client dials inventory:9090, a ClusterIP Service, so gRPC opens one long-lived HTTP/2 connection and every call lands on whichever pod that connection reached. Dialing a headless Service through the dns:/// resolver with the round_robin policy would spread calls across all pods.",
+      "candidates": [
+        {"id": "d03-r07-c1", "kind": "file", "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "tokens": 1150, "theme": "A", "gold": "needed"},
+        {"id": "d03-r07-c2", "kind": "file", "text": "deploy/k8s/inventory/service.yaml - Service inventory (ClusterIP), port 9090 named grpc", "tokens": 200, "theme": "A", "gold": "needed"},
+        {"id": "d03-r07-c3", "kind": "web_page", "text": "kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/ - gRPC Load Balancing on Kubernetes without Tears", "tokens": 3500, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "do it. headless service plus round robin",
+      "assistant": "Added deploy/k8s/inventory/service-headless.yaml (clusterIP: None, same selector and port), and the client now dials dns:///inventory-headless.inventory.svc.cluster.local:9090 with a default service config that sets round_robin alongside the retry policy. I also set client keepalive (Time 30 s, Timeout 10 s) so connections to removed pods are noticed quickly.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d03-r08-c1", "kind": "file", "text": "deploy/k8s/inventory/service.yaml - Service inventory (ClusterIP), port 9090 named grpc", "tokens": 200, "theme": "A", "gold": "needed"},
+        {"id": "d03-r08-c2", "kind": "file", "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "tokens": 1150, "theme": "A", "gold": "needed"},
+        {"id": "d03-r08-c3", "kind": "web_page", "text": "pkg.go.dev/google.golang.org/grpc/keepalive - package keepalive: ClientParameters, ServerParameters", "tokens": 1500, "theme": "A", "gold": "useful"},
+        {"id": "d03-r08-c4", "kind": "web_page", "text": "github.com/grpc/grpc/blob/master/doc/service_config.md - Service Config in gRPC", "tokens": 3800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "and the other side?",
+      "assistant": "If you mean the inventory server: with clients now holding connections to every pod, I'd set MaxConnectionAge to 5 minutes in keepalive.ServerParameters so connections rebalance after scale-ups, plus an EnforcementPolicy with MinTime 20 s so the new client pings aren't rejected as abusive. Both go into grpc.NewServer() in main.go.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d03-r09-c1", "kind": "file", "text": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, GracefulStop on SIGTERM", "tokens": 1250, "theme": "A", "gold": "needed"},
+        {"id": "d03-r09-c2", "kind": "web_page", "text": "pkg.go.dev/google.golang.org/grpc/keepalive - package keepalive: ClientParameters, ServerParameters, EnforcementPolicy", "tokens": 1500, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "shipped. deadline errors went from 0.4% to 0.01% over the last day. thanks!",
+      "assistant": "Nice result. The remaining 0.01% are probably genuinely slow queries, and the per-method latency histogram will show whether they cluster anywhere.",
+      "candidates": []
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "ok, parking the grpc stuff. different task: the inventory image is 1.1GB and new nodes take forever to pull it. can we slim it down?",
+      "assistant": "The Dockerfile builds and runs in the same golang:1.23 stage, so the image carries the whole Go toolchain, the module cache and the source tree. A multi-stage build that compiles in golang:1.23-bookworm and copies only the binary into a distroless runtime image should bring it down to tens of megabytes.",
+      "candidates": [
+        {"id": "d03-r11-c1", "kind": "file", "text": "services/inventory/Dockerfile - FROM golang:1.23, COPY . ., go build, CMD ./inventory", "tokens": 250, "theme": "B", "gold": "needed"},
+        {"id": "d03-r11-c2", "kind": "web_page", "text": "docs.docker.com/build/building/multi-stage/ - Multi-stage builds", "tokens": 2700, "theme": "B", "gold": "useful"},
+        {"id": "d03-r11-c3", "kind": "file", "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "tokens": 1150, "theme": "A", "gold": "stale"},
+        {"id": "d03-r11-c4", "kind": "web_page", "text": "grpc.io/docs/guides/retry/ - Retry | gRPC", "tokens": 3900, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "ok do the multi-stage. distroless static?",
+      "assistant": "Static only works without cgo, and go.mod pulls in confluent-kafka-go v2.5.0, which wraps librdkafka through cgo. So the runtime stage should be gcr.io/distroless/base-debian12:nonroot, which ships glibc, with the build stage keeping CGO_ENABLED=1.",
+      "candidates": [
+        {"id": "d03-r12-c1", "kind": "file", "text": "services/inventory/go.mod - module inventory: grpc v1.67.1, pgx/v5 v5.7.1, confluent-kafka-go/v2 v2.5.0, otel v1.30.0", "tokens": 600, "theme": "B", "gold": "needed"},
+        {"id": "d03-r12-c2", "kind": "web_page", "text": "github.com/GoogleContainerTools/distroless - Distroless container images: static, base, cc variants", "tokens": 3300, "theme": "B", "gold": "needed"},
+        {"id": "d03-r12-c3", "kind": "web_page", "text": "github.com/confluentinc/confluent-kafka-go - confluent-kafka-go: bundled librdkafka, static builds with -tags musl", "tokens": 4500, "theme": "B", "gold": "useful"},
+        {"id": "d03-r12-c4", "kind": "file", "text": "deploy/k8s/inventory/service-headless.yaml - headless Service inventory-headless, clusterIP None, port 9090", "tokens": 200, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "fine, base it is. write it",
+      "assistant": "The new Dockerfile builds in golang:1.23-bookworm with go build -trimpath -ldflags='-s -w' -o /out/inventory ./cmd/inventory, then copies only /out/inventory into gcr.io/distroless/base-debian12:nonroot and runs it as USER nonroot. I also added a .dockerignore for .git, bin/, testdata/ and *.md, since the build context was 240 MB.",
+      "candidates": [
+        {"id": "d03-r13-c1", "kind": "file", "text": "services/inventory/Dockerfile - FROM golang:1.23, COPY . ., go build, CMD ./inventory", "tokens": 250, "theme": "B", "gold": "needed"},
+        {"id": "d03-r13-c2", "kind": "web_page", "text": "docs.docker.com/build/concepts/context/ - Build context: .dockerignore files", "tokens": 2400, "theme": "B", "gold": "useful"},
+        {"id": "d03-r13-c3", "kind": "web_page", "text": "go.dev/doc/go1.23 - Go 1.23 Release Notes", "tokens": 7200, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "now make the build faster too, CI rebuilds everything from scratch, takes 4 minutes",
+      "assistant": "I split the build stage so go.mod and go.sum are copied and go mod download runs before the source tree, and both RUN steps use --mount=type=cache for /go/pkg/mod and /root/.cache/go-build. In CI, the docker/build-push-action step now sets cache-from and cache-to with type=gha so those layers survive between runs.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d03-r14-c1", "kind": "web_page", "text": "docs.docker.com/build/cache/optimize/ - Optimize cache usage in builds: cache mounts", "tokens": 3100, "theme": "B", "gold": "needed"},
+        {"id": "d03-r14-c2", "kind": "file", "text": ".github/workflows/inventory-image.yml - build and push the inventory image with docker/build-push-action@v6", "tokens": 600, "theme": "B", "gold": "needed"},
+        {"id": "d03-r14-c3", "kind": "web_page", "text": "docs.docker.com/build/cache/backends/gha/ - GitHub Actions cache backend", "tokens": 1900, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "probes are going to break, deployment.yaml execs /bin/grpc_health_probe and distroless has no shell",
+      "assistant": "Exec probes don't need a shell, but the grpc_health_probe binary isn't in the new image either. Kubernetes 1.29 supports native gRPC probes, so I replaced both exec probes with grpc: {port: 9090} against the health service that main.go already registers, and dropped the binary.",
+      "candidates": [
+        {"id": "d03-r15-c1", "kind": "file", "text": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, exec grpc_health_probe probes, preStop sleep 5", "tokens": 750, "theme": "B", "gold": "needed"},
+        {"id": "d03-r15-c2", "kind": "web_page", "text": "kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/ - Configure Liveness, Readiness and Startup Probes", "tokens": 7400, "theme": "B", "gold": "needed"},
+        {"id": "d03-r15-c3", "kind": "file", "text": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, GracefulStop on SIGTERM", "tokens": 1250, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "built and deployed to staging: 47MB, down from 1.1GB, and the CI build is 1m20s with a warm cache",
+      "assistant": "That's roughly a 23x reduction. Most of what's left is glibc and librdkafka, so the static image would only become an option if inventory moved to a pure-Go Kafka client.",
+      "candidates": []
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "on-call keeps pinging me about InventoryReserveStockDeadline alerts and asking what to do. can you write a runbook entry for it in docs/runbooks/",
+      "assistant": "Per deploy/prometheus/rules/inventory.rules.yaml, the alert fires when more than 1% of ReserveStock calls end in DeadlineExceeded over 5 minutes. I'll follow docs/runbooks/TEMPLATE.md (Summary, Impact, Diagnosis, Mitigation, Escalation) and base the diagnosis on the three causes we found: stock-sync lock contention, pod rollouts and connection imbalance.",
+      "candidates": [
+        {"id": "d03-r17-c1", "kind": "file", "text": "docs/runbooks/TEMPLATE.md - runbook template: Summary, Impact, Diagnosis, Mitigation, Escalation, References", "tokens": 300, "theme": "C", "gold": "needed"},
+        {"id": "d03-r17-c2", "kind": "file", "text": "deploy/prometheus/rules/inventory.rules.yaml - alert rules: InventoryReserveStockDeadline, InventoryPodRestarts, InventoryDBPoolSaturated", "tokens": 650, "theme": "C", "gold": "needed"},
+        {"id": "d03-r17-c3", "kind": "memory", "text": "earlier chat: ReserveStock deadline causes - stock-sync single transaction at :00, Stop() instead of GracefulStop(), ClusterIP connection pinning", "tokens": 140, "theme": "C", "gold": "needed"},
+        {"id": "d03-r17-c4", "kind": "file", "text": "services/inventory/Dockerfile - multi-stage: golang:1.23-bookworm build, distroless/base-debian12:nonroot runtime", "tokens": 350, "theme": "B", "gold": "stale"},
+        {"id": "d03-r17-c5", "kind": "web_page", "text": "github.com/GoogleContainerTools/distroless - Distroless container images: static, base, cc variants", "tokens": 3300, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "use the same layout as orders-high-error-rate.md, on-call likes that one",
+      "assistant": "orders-high-error-rate.md puts a 'First 5 minutes' checklist before Diagnosis and links Grafana panels directly, so I mirrored that: first check whether the spike is at :00, during a rollout, or concentrated on one pod. The links point at the ReserveStock latency and Postgres lock-wait panels on the inventory dashboard.",
+      "candidates": [
+        {"id": "d03-r18-c1", "kind": "file", "text": "docs/runbooks/orders-high-error-rate.md - runbook for OrdersHighErrorRate: First 5 minutes checklist, Grafana links, escalation", "tokens": 1100, "theme": "C", "gold": "needed"},
+        {"id": "d03-r18-c2", "kind": "file", "text": "deploy/grafana/dashboards/inventory.json - panels: ReserveStock latency p50/p99, pg lock waits, pod restarts, Kafka lag", "tokens": 5200, "theme": "C", "gold": "needed"},
+        {"id": "d03-r18-c3", "kind": "file", "text": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, native gRPC probes, preStop sleep 5", "tokens": 750, "theme": "B", "gold": "stale"},
+        {"id": "d03-r18-c4", "kind": "file", "text": "docs/runbooks/payments-webhook-backlog.md - runbook for PaymentsWebhookBacklog: queue depth, replay script", "tokens": 900, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "add the actual commands on-call should run to check lock waits and who's blocking, nobody remembers the pg_stat stuff at 3am",
+      "assistant": "The Diagnosis section now has a kubectl exec into inventory-db-0 running psql with a pg_stat_activity query that uses pg_blocking_pids(pid) to list blocked and blocking sessions, plus kubectl get cronjob,jobs -n inventory to spot a running stock-sync. It also says to cancel a stuck sync with pg_cancel_backend(pid) only if it has held locks for more than 2 minutes.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d03-r19-c1", "kind": "web_page", "text": "postgresql.org/docs/15/functions-info.html - 9.26. System Information Functions and Operators: pg_blocking_pids", "tokens": 6200, "theme": "C", "gold": "needed"},
+        {"id": "d03-r19-c2", "kind": "file", "text": "deploy/k8s/inventory/postgres-statefulset.yaml - StatefulSet inventory-db, postgres:15.8, PVC 50Gi", "tokens": 500, "theme": "C", "gold": "needed"},
+        {"id": "d03-r19-c3", "kind": "web_page", "text": "postgresql.org/docs/15/monitoring-stats.html - 28.2. The Cumulative Statistics System: pg_stat_activity", "tokens": 8800, "theme": "C", "gold": "useful"},
+        {"id": "d03-r19-c4", "kind": "web_search", "text": "grpc deadline exceeded kubernetes runbook - results: Istio Docs - Understanding gRPC timeouts; Google SRE Workbook - Alerting on SLOs; Medium - Debugging gRPC deadlines in Kubernetes", "tokens": 800, "theme": "C", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "C",
+      "user": "hmm, escalation?",
+      "assistant": "Per docs/oncall/escalation-policy.md, inventory pages go to the inventory-oncall PagerDuty schedule first and to the platform team after 30 minutes. I added that, plus a line to bring in the DBA rotation if blocking sessions don't clear after the sync is cancelled.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d03-r20-c1", "kind": "file", "text": "docs/oncall/escalation-policy.md - PagerDuty escalation tiers, team schedules, DBA rotation contact", "tokens": 800, "theme": "C", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "C",
+      "user": "can you link the runbook from the alert itself so it shows up in the page",
+      "assistant": "The InventoryReserveStockDeadline rule now has annotations.runbook_url pointing at docs/runbooks/inventory-reservestock-deadline.md on main, and the Alertmanager PagerDuty template already renders runbook_url as a link. promtool check rules passes on the updated file.",
+      "candidates": [
+        {"id": "d03-r21-c1", "kind": "file", "text": "deploy/prometheus/rules/inventory.rules.yaml - alert rules: InventoryReserveStockDeadline, InventoryPodRestarts, InventoryDBPoolSaturated", "tokens": 650, "theme": "C", "gold": "needed"},
+        {"id": "d03-r21-c2", "kind": "file", "text": "deploy/alertmanager/templates/pagerduty.tmpl - PagerDuty notification template: summary, details, runbook_url link", "tokens": 400, "theme": "C", "gold": "needed"},
+        {"id": "d03-r21-c3", "kind": "web_page", "text": "prometheus.io/docs/prometheus/latest/configuration/alerting_rules/ - Alerting rules: annotations and templating", "tokens": 2600, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "C",
+      "user": "great, merged. thanks",
+      "assistant": "Glad to help. It's worth having the next on-call walk through the runbook once while it's fresh, so gaps show up before a real page.",
+      "candidates": []
+    }
+  ]
+}

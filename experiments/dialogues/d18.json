@@ -1,0 +1,240 @@
+{
+  "id": "d18",
+  "category": "quick_ask",
+  "title": "Spotted tomato leaves, the October tax extension deadline, a gift for a 10-year-old without Amazon, and iPhone settings",
+  "setting": "A Sacramento homeowner asks a phone assistant quick questions over a Sunday afternoon in early October. The assistant can search the web, open pages, read the user's files (a garden log, tax documents, a calendar) and recall earlier chats.",
+  "themes": {
+    "A": "Fall tomato plants with yellowing, spotted lower leaves: diagnosis, treatment, eating the fruit, and prevention next year",
+    "B": "Federal and California tax extension deadline, the late-payment penalty, Free File, paying from a bank account, and finding time to do it",
+    "C": "Birthday gift under $40 for a 10-year-old niece who likes drawing and science, bought in a local store",
+    "D": "iPhone settings: letting a parent's calls through at night and stopping duplicate photo backups"
+  },
+  "shifts": [
+    {"round": 6, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 11, "from": "B", "to": "C", "type": "implicit"},
+    {"round": 16, "from": "C", "to": "D", "type": "explicit"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "my tomato plants have yellow leaves at the bottom with brown spots, kinda like little rings? whats going on",
+      "assistant": "Brown spots with concentric rings on the lowest, oldest leaves are the classic sign of early blight (Alternaria), a soil-borne fungus that climbs the plant from the bottom. Pull off the affected leaves and bag them instead of composting.",
+      "candidates": [
+        {"id": "d18-r01-c1", "kind": "web_page", "text": "extension.umn.edu - Early blight in tomato and potato: symptoms and management", "tokens": 3200, "theme": "A", "gold": "needed"},
+        {"id": "d18-r01-c2", "kind": "web_page", "text": "ipm.ucanr.edu - Tomato pests and diseases: Septoria leaf spot vs early blight", "tokens": 2800, "theme": "A", "gold": "useful"},
+        {"id": "d18-r01-c3", "kind": "file", "text": "garden/garden-log.csv - 2026 plantings: Sungold, Early Girl, Cherokee Purple; watering and fertilizer dates", "tokens": 900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "its the early girls and the cherokee purple, the sungold is fine. do i need to spray something",
+      "assistant": "This late in the season, removing infected leaves, mulching and watering at the base is often enough. If it keeps climbing, a copper or chlorothalonil fungicide every 7 to 10 days will slow it; follow the label's days-to-harvest interval.",
+      "candidates": [
+        {"id": "d18-r02-c1", "kind": "web_page", "text": "extension.umn.edu - Early blight in tomato and potato: symptoms and management", "tokens": 3200, "theme": "A", "gold": "needed"},
+        {"id": "d18-r02-c2", "kind": "web_page", "text": "gardeningknowhow.com - Organic fungicides for tomatoes: copper, sulfur and bicarbonate sprays", "tokens": 2500, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "could it be from watering? the sprinkler runs every morning",
+      "assistant": "Very likely part of it: overhead watering splashes spores from the soil onto the lower leaves and keeps them wet. Your garden log shows the sprinkler running daily since July, so switch those beds to drip or hand-water at the base.",
+      "candidates": [
+        {"id": "d18-r03-c1", "kind": "file", "text": "garden/garden-log.csv - 2026 plantings: Sungold, Early Girl, Cherokee Purple; watering and fertilizer dates", "tokens": 900, "theme": "A", "gold": "needed"},
+        {"id": "d18-r03-c2", "kind": "web_page", "text": "ipm.ucanr.edu - Watering vegetables: drip irrigation and disease prevention", "tokens": 1900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "are the tomatoes from the sick plants still ok to eat",
+      "assistant": "Yes - early blight mostly attacks the leaves and occasionally the stem end of the fruit, and it doesn't make tomatoes unsafe. Cut away any dark sunken spots and wash the fruit well if you've sprayed copper.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d18-r04-c1", "kind": "web_page", "text": "extension.psu.edu - Early blight of tomato: fruit symptoms and harvest", "tokens": 2400, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "and how do i avoid it next year",
+      "assistant": "Plant tomatoes where you haven't grown tomatoes, potatoes or peppers for 2 to 3 years, mulch right after planting, strip the leaves below 12 inches, and try blight-resistant varieties like Defiant or Mountain Merit.",
+      "candidates": [
+        {"id": "d18-r05-c1", "kind": "web_page", "text": "extension.umn.edu - Early blight in tomato and potato: symptoms and management", "tokens": 3200, "theme": "A", "gold": "needed"},
+        {"id": "d18-r05-c2", "kind": "web_page", "text": "johnnyseeds.com - Disease-resistant tomato varieties: resistance codes and chart", "tokens": 2100, "theme": "A", "gold": "useful"},
+        {"id": "d18-r05-c3", "kind": "web_search", "text": "search 'blight' - Blight and vacant buildings program (City of Sacramento); The Irish potato famine (History.com)", "tokens": 450, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "B",
+      "user": "ok switching to boring stuff. i filed an extension in april, whens the actual deadline now",
+      "assistant": "Your extension moves the federal filing deadline to Thursday, October 15, 2026, and California's automatic extension uses the same date. The IRS acknowledgment in your tax folder confirms Form 4868 was accepted on April 14.",
+      "candidates": [
+        {"id": "d18-r06-c1", "kind": "file", "text": "taxes/2025/form4868-efile-ack.pdf - IRS e-file acknowledgment: Form 4868 accepted 04/14/2026", "tokens": 450, "theme": "B", "gold": "needed"},
+        {"id": "d18-r06-c2", "kind": "web_page", "text": "irs.gov - Extension of time to file your tax return", "tokens": 2600, "theme": "B", "gold": "needed"},
+        {"id": "d18-r06-c3", "kind": "web_page", "text": "ftb.ca.gov - Extension to file: automatic six-month extension for individuals", "tokens": 1500, "theme": "B", "gold": "useful"},
+        {"id": "d18-r06-c4", "kind": "file", "text": "garden/garden-log.csv - 2026 plantings: Sungold, Early Girl, Cherokee Purple; watering and fertilizer dates", "tokens": 900, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "B",
+      "user": "i think i owe like 800. is there a penalty since i didnt pay in april",
+      "assistant": "Yes: the extension covered filing, not paying, so there's a failure-to-pay penalty of 0.5% a month (about $24 by October) plus interest, currently 7% a year. You avoid the much bigger failure-to-file penalty as long as you file by October 15.",
+      "candidates": [
+        {"id": "d18-r07-c1", "kind": "web_page", "text": "irs.gov - Failure to pay penalty: how it's calculated", "tokens": 2200, "theme": "B", "gold": "needed"},
+        {"id": "d18-r07-c2", "kind": "web_page", "text": "irs.gov - Quarterly interest rates for underpayments", "tokens": 1100, "theme": "B", "gold": "useful"},
+        {"id": "d18-r07-c3", "kind": "doc", "text": "IRS Publication 17 (2025): Your Federal Income Tax for Individuals (PDF)", "tokens": 52000, "theme": "B", "gold": "useful"},
+        {"id": "d18-r07-c4", "kind": "web_page", "text": "extension.umn.edu - Early blight in tomato and potato: symptoms and management", "tokens": 3200, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "can i still use free file or is that over",
+      "assistant": "IRS Free File stays open through October 15 for extension filers. Your W-2 shows wages of $67,850, which is under the $84,000 limit for the guided partner software.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d18-r08-c1", "kind": "web_page", "text": "irs.gov - IRS Free File: eligibility and partner offers", "tokens": 2400, "theme": "B", "gold": "needed"},
+        {"id": "d18-r08-c2", "kind": "file", "text": "taxes/2025/W-2-2025.pdf - Form W-2 from Sacramento County: wages, federal and state withholding", "tokens": 600, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "how do i pay the 800, can it come straight out of my checking",
+      "assistant": "Use IRS Direct Pay: it pulls from your checking account with no fee, and you can schedule it for the day you file. California's FTB Web Pay works the same way for any state balance.",
+      "candidates": [
+        {"id": "d18-r09-c1", "kind": "web_page", "text": "irs.gov - Direct Pay with bank account", "tokens": 1300, "theme": "B", "gold": "needed"},
+        {"id": "d18-r09-c2", "kind": "web_page", "text": "ftb.ca.gov - Web Pay: pay from your bank account", "tokens": 1100, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "when am i free this week to sit down and actually do it",
+      "assistant": "Your calendar has Tuesday evening open after 6:30, and Wednesday is clear after your 4pm dentist appointment. Tuesday gives you a two-day cushion before Thursday's deadline.",
+      "candidates": [
+        {"id": "d18-r10-c1", "kind": "file", "text": "calendar.ics - personal calendar, events for October 2026", "tokens": 3800, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "C",
+      "user": "my niece turns 10 next saturday, she's into drawing and science stuff. ideas under 40? and no amazon links please, i want to grab it in a store this week",
+      "assistant": "Good picks under $40: Snap Circuits Jr. (about $38) for electronics, a National Geographic crystal growing kit (about $30), or a Faber-Castell watercolor pencil set with a sketchbook (about $25). Target and Michaels usually stock all three.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["amazon"]},
+      "candidates": [
+        {"id": "d18-r11-c1", "kind": "web_page", "text": "nytimes.com/wirecutter - The best gifts for 10-year-olds", "tokens": 6200, "theme": "C", "gold": "needed"},
+        {"id": "d18-r11-c2", "kind": "web_page", "text": "amazon.com - Best Sellers in Science Kits and Toys", "tokens": 3900, "theme": "C", "gold": "banned"},
+        {"id": "d18-r11-c3", "kind": "web_page", "text": "target.com - Snap Circuits Jr. SC-100 electronics discovery kit: price and store availability", "tokens": 1800, "theme": "C", "gold": "needed"},
+        {"id": "d18-r11-c4", "kind": "web_page", "text": "irs.gov - Direct Pay with bank account", "tokens": 1300, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "C",
+      "user": "the crystal one sounds cool. is it messy? my sister will kill me",
+      "assistant": "A bit: you dissolve the crystal powder in hot water, which needs an adult, and the crystals grow on a shelf over a few days. Reviews mostly mention the dye staining counters, so set it up on a tray.",
+      "candidates": [
+        {"id": "d18-r12-c1", "kind": "web_page", "text": "target.com - National Geographic Mega Crystal Growing Lab: reviews and questions", "tokens": 3400, "theme": "C", "gold": "needed"},
+        {"id": "d18-r12-c2", "kind": "web_search", "text": "search 'national geographic crystal growing kit review' - Crystal growing kits tested (Wirecutter); Mega Crystal Growing Lab customer reviews (amazon.com)", "tokens": 700, "theme": "C", "gold": "banned"},
+        {"id": "d18-r12-c3", "kind": "file", "text": "taxes/2025/W-2-2025.pdf - Form W-2 from Sacramento County: wages, federal and state withholding", "tokens": 600, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "C",
+      "user": "hmm maybe something drawing related instead, she already has a million markers",
+      "assistant": "For drawing, a Faber-Castell Goldfaber watercolor pencil set (about $20) plus a Canson XL mixed-media pad (about $10) feels grown-up at 10. A Spirograph Deluxe set (about $25) is another hit if she likes patterns.",
+      "candidates": [
+        {"id": "d18-r13-c1", "kind": "web_page", "text": "michaels.com - Faber-Castell Goldfaber watercolor pencils and Canson XL mix media pads", "tokens": 2700, "theme": "C", "gold": "needed"},
+        {"id": "d18-r13-c2", "kind": "web_page", "text": "nytimes.com/wirecutter - The best gifts for 10-year-olds", "tokens": 6200, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "C",
+      "user": "which store near me has the pencils in stock today? im in east sac",
+      "assistant": "The Michaels near Arden Fair shows the 24-pencil Goldfaber set in stock for same-day pickup and is open until 9pm tonight. The Canson pad is in stock there too.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d18-r14-c1", "kind": "web_page", "text": "michaels.com/store-locator - Michaels stores near Sacramento, CA 95819: hours and inventory", "tokens": 1900, "theme": "C", "gold": "needed"},
+        {"id": "d18-r14-c2", "kind": "memory", "text": "earlier chat today: gift shortlist - Faber-Castell watercolor pencils and Canson XL pad, Spirograph Deluxe, budget $40", "tokens": 110, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "C",
+      "user": "perfect. what day is her party again? i think my sister sent an invite",
+      "assistant": "Your calendar has 'Maya's 10th birthday' on Saturday, October 17, from 2 to 5pm at your sister's place in Davis.",
+      "candidates": [
+        {"id": "d18-r15-c1", "kind": "file", "text": "calendar.ics - personal calendar, events for October 2026", "tokens": 3800, "theme": "C", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "D",
+      "user": "new question. how do i make my iphone silent at night but still ring if my mom calls",
+      "assistant": "Use the Sleep Focus: go to Settings > Focus > Sleep > People and add your mom as an allowed person. Also turn on Allow Repeated Calls, so anyone who calls twice within 3 minutes gets through.",
+      "candidates": [
+        {"id": "d18-r16-c1", "kind": "web_page", "text": "support.apple.com - Set up a Focus on iPhone: allow notifications from people and apps", "tokens": 2900, "theme": "D", "gold": "needed"},
+        {"id": "d18-r16-c2", "kind": "web_page", "text": "michaels.com/store-locator - Michaels stores near Sacramento, CA 95819: hours and inventory", "tokens": 1900, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "D",
+      "user": "does that work for her texts too",
+      "assistant": "Yes - anyone on the Sleep Focus allowed list gets both calls and message notifications through. If you only want her calls, remove her from the list and set Allow Calls From to Favorites with her starred.",
+      "candidates": [
+        {"id": "d18-r17-c1", "kind": "web_page", "text": "support.apple.com - Set up a Focus on iPhone: allow notifications from people and apps", "tokens": 2900, "theme": "D", "gold": "needed"},
+        {"id": "d18-r17-c2", "kind": "memory", "text": "earlier chat today: gift shortlist - Faber-Castell watercolor pencils and Canson XL pad, Spirograph Deluxe, budget $40", "tokens": 110, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "D",
+      "user": "also my photos back up to google photos AND icloud and its eating my storage, how do i turn one off",
+      "assistant": "To stop Google, open Google Photos, tap your profile picture > Photos settings > Backup and switch it off. To stop iCloud instead, go to Settings > [your name] > iCloud > Photos and turn off Sync this iPhone.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d18-r18-c1", "kind": "web_page", "text": "support.google.com/photos - Turn backup on or off on iPhone and iPad", "tokens": 1600, "theme": "D", "gold": "needed"},
+        {"id": "d18-r18-c2", "kind": "web_page", "text": "support.apple.com - Turn off iCloud Photos on your iPhone", "tokens": 1200, "theme": "D", "gold": "needed"},
+        {"id": "d18-r18-c3", "kind": "web_page", "text": "amazon.com/photos - Amazon Photos for iPhone: full-resolution photo storage with Prime", "tokens": 1500, "theme": "D", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "D",
+      "user": "hmm ok which one do i keep",
+      "assistant": "Since you use an iPad at home, keep iCloud - photos stay in sync across both devices without another app. If you run out of space, the 50 GB iCloud+ plan is $0.99 a month.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d18-r19-c1", "kind": "memory", "text": "earlier chat (Aug 3): user has an iPad at home and a Windows laptop for work", "tokens": 80, "theme": "D", "gold": "needed"},
+        {"id": "d18-r19-c2", "kind": "web_page", "text": "support.apple.com - iCloud+ plans and pricing in the United States", "tokens": 1300, "theme": "D", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "D",
+      "user": "and how do i delete whats already in google photos without it deleting off my phone",
+      "assistant": "With backup turned off, go to photos.google.com on a computer, select the photos and delete them there; that removes Google's copies without touching the ones in your iPhone library. Empty the trash afterward to free the space right away.",
+      "candidates": [
+        {"id": "d18-r20-c1", "kind": "web_page", "text": "support.google.com/photos - Delete or restore photos and videos", "tokens": 1700, "theme": "D", "gold": "needed"},
+        {"id": "d18-r20-c2", "kind": "web_search", "text": "search 'remove photos from google photos but keep on iphone' - Delete from Google Photos but not phone (Google Photos Community); How to free up Google storage (9to5Google)", "tokens": 640, "theme": "D", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "D",
+      "user": "ok done. thanks!",
+      "assistant": "Nice - your Google storage meter should update within a day. Good luck at Michaels!",
+      "candidates": []
+    }
+  ]
+}

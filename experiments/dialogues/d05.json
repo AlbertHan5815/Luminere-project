@@ -1,0 +1,260 @@
+{
+  "id": "d05",
+  "category": "coding",
+  "title": "Rotation crash on Edit Habit, Spanish and German strings, then the crash again on tablets",
+  "setting": "An Android developer works on Streakly, a habit-tracking app (Kotlin 2.0, Fragments with ViewBinding, Navigation component, Hilt, minSdk 26, targetSdk 34), with an AI coding agent in Android Studio.",
+  "themes": {
+    "A": "App crashes on screen rotation in the Edit Habit screen (lost dialog callback, draft state kept in the fragment, tablet layout variant)",
+    "B": "Add Spanish and German localization to the app"
+  },
+  "shifts": [
+    {"round": 10, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 18, "from": "B", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "QA ticket STRK-412: app crashes if you rotate while the reminder time picker is open on Edit Habit and then pick a time. kotlin.UninitializedPropertyAccessException: lateinit property onTimePicked has not been initialized at com.streakly.app.edit.ReminderTimePickerDialog.onTimeSet(ReminderTimePickerDialog.kt:31)",
+      "assistant": "EditHabitFragment creates ReminderTimePickerDialog and assigns its onTimePicked lambda before show(), but after rotation the FragmentManager recreates the dialog through its no-arg constructor, so that lateinit callback is never set. Any callback handed to a DialogFragment by reference is lost on recreation; the Fragment Result API is the standard fix.",
+      "candidates": [
+        {"id": "d05-r01-c1", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/ReminderTimePickerDialog.kt - DialogFragment wrapping TimePickerDialog, lateinit var onTimePicked", "tokens": 400, "theme": "A", "gold": "needed"},
+        {"id": "d05-r01-c2", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d05-r01-c3", "kind": "web_search", "text": "DialogFragment callback lost after rotation lateinit - results: Android Developers - Communicate with fragments; Stack Overflow - DialogFragment listener null after orientation change", "tokens": 750, "theme": "A", "gold": "useful"},
+        {"id": "d05-r01-c4", "kind": "file", "text": "app/src/main/java/com/streakly/app/stats/StatsFragment.kt - weekly streak charts with MPAndroidChart", "tokens": 1800, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "ok switch it to fragment results",
+      "assistant": "ReminderTimePickerDialog no longer has a callback field; onTimeSet calls setFragmentResult(REQUEST_KEY, bundleOf(HOUR to h, MINUTE to m)), and EditHabitFragment registers childFragmentManager.setFragmentResultListener in onCreate, which runs again on every recreation. The keys live in the dialog's companion object so both sides share them.",
+      "candidates": [
+        {"id": "d05-r02-c1", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/ReminderTimePickerDialog.kt - DialogFragment wrapping TimePickerDialog, lateinit var onTimePicked", "tokens": 400, "theme": "A", "gold": "needed"},
+        {"id": "d05-r02-c2", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d05-r02-c3", "kind": "web_page", "text": "developer.android.com/guide/fragments/communicate - Communicate with fragments: Fragment Result API", "tokens": 4300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "no crash now, but after rotating, the habit name I typed and the color I picked are gone",
+      "assistant": "EditHabitFragment keeps the draft in plain fields (draftName, selectedColor, reminderTime) that die with the fragment instance on rotation, while EditHabitViewModel only holds the saved habit. The draft belongs in the ViewModel, backed by SavedStateHandle so it also survives process death.",
+      "candidates": [
+        {"id": "d05-r03-c1", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d05-r03-c2", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: loads habit by id, save(), delete()", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d05-r03-c3", "kind": "web_page", "text": "developer.android.com/topic/libraries/architecture/viewmodel/viewmodel-savedstate - Saved State module for ViewModel", "tokens": 3700, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "do that, move the draft into the viewmodel",
+      "assistant": "EditHabitViewModel now exposes draftName, selectedColor and reminderTime as StateFlows from savedStateHandle.getStateFlow(), with setters the fragment calls from its text watcher and pickers. The fragment collects them in repeatOnLifecycle(STARTED) and only writes to the EditText when the value differs, so the cursor doesn't jump.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d05-r04-c1", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: loads habit by id, save(), delete()", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d05-r04-c2", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d05-r04-c3", "kind": "web_page", "text": "developer.android.com/reference/androidx/lifecycle/SavedStateHandle - SavedStateHandle: getStateFlow, get, set", "tokens": 2800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "habitId comes from the nav args, is that already in the handle?",
+      "assistant": "Yes, Navigation copies destination arguments into the ViewModel's SavedStateHandle, and nav_graph.xml declares habitId on editHabit as a long with default -1 for new habits. So the ViewModel can read it from the handle directly instead of having the fragment pass it in.",
+      "candidates": [
+        {"id": "d05-r05-c1", "kind": "file", "text": "app/src/main/res/navigation/nav_graph.xml - destinations: habitList, editHabit (arg habitId: long, default -1), stats, settings", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d05-r05-c2", "kind": "web_page", "text": "developer.android.com/guide/navigation/use-graph/pass-data - Pass data between destinations: Safe Args, SavedStateHandle", "tokens": 3900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "now a test that actually rotates so this doesn't regress",
+      "assistant": "Added EditHabitRotationTest in app/src/androidTest using the existing launchFragmentInHiltContainer helper: it types a name, picks a color, calls recreate() on the scenario and asserts both are still shown, and a second test recreates with the time picker open and then confirms a time. Both pass on the Pixel 7 API 34 emulator.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d05-r06-c1", "kind": "file", "text": "app/src/androidTest/java/com/streakly/app/HiltExt.kt - launchFragmentInHiltContainer() helper using HiltTestActivity", "tokens": 600, "theme": "A", "gold": "needed"},
+        {"id": "d05-r06-c2", "kind": "file", "text": "app/src/androidTest/java/com/streakly/app/habits/HabitListFragmentTest.kt - Espresso tests for the habit list with HiltAndroidRule", "tokens": 1300, "theme": "A", "gold": "useful"},
+        {"id": "d05-r06-c3", "kind": "web_page", "text": "developer.android.com/guide/fragments/test - Test your fragments: FragmentScenario, recreate()", "tokens": 3600, "theme": "A", "gold": "useful"},
+        {"id": "d05-r06-c4", "kind": "file", "text": "app/build.gradle.kts - android block; dependencies: hilt 2.52, navigation 2.8.1, espresso 3.6.1, fragment-testing 1.8.3", "tokens": 1500, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "test #2 is flaky on CI, fails maybe 1 in 4 with NoMatchingViewException for the OK button",
+      "assistant": "After recreate() the restored dialog is shown in a new window that Espresso may not have picked up yet, so onView(withText('OK')) can run against the activity root and miss it. Matching with inRoot(isDialog()) makes Espresso wait for the dialog root, and android-ci.yml should also disable animations on the emulator, which it currently doesn't.",
+      "candidates": [
+        {"id": "d05-r07-c1", "kind": "file", "text": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "tokens": 900, "theme": "A", "gold": "needed"},
+        {"id": "d05-r07-c2", "kind": "file", "text": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7)", "tokens": 800, "theme": "A", "gold": "needed"},
+        {"id": "d05-r07-c3", "kind": "web_page", "text": "developer.android.com/training/testing/espresso/basics - Espresso basics: onView, inRoot, synchronization", "tokens": 5600, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "passes 20/20 now. ok to close the ticket?",
+      "assistant": "From the code side yes: the crash and the lost draft are both fixed and covered by the rotation tests. I'd still ask QA to re-verify on a physical device before closing, since they reported it on hardware.",
+      "candidates": []
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "ok. write me a short changelog entry for 2.14.0",
+      "assistant": "Added under 2.14.0 (unreleased) in CHANGELOG.md, using the existing Fixed and Changed headings: 'Fixed a crash when rotating the device with the reminder time picker open (STRK-412)' and 'Edit Habit now keeps unsaved changes across rotation'.",
+      "candidates": [
+        {"id": "d05-r09-c1", "kind": "file", "text": "CHANGELOG.md - release notes per version in Keep a Changelog format, latest 2.13.2", "tokens": 1200, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "moving on to the next thing: we need Spanish and German before the November release. strings are all in values/strings.xml, about 240 of them",
+      "assistant": "I'll add values-es/strings.xml and values-de/strings.xml with the same keys, skipping the 11 entries marked translatable='false' (brand names and URL keys). There are also 6 plurals resources, and both languages need at least the one and other quantities, so their structure carries over.",
+      "candidates": [
+        {"id": "d05-r10-c1", "kind": "file", "text": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "tokens": 5400, "theme": "B", "gold": "needed"},
+        {"id": "d05-r10-c2", "kind": "web_page", "text": "developer.android.com/guide/topics/resources/localization - Localize your app", "tokens": 6400, "theme": "B", "gold": "useful"},
+        {"id": "d05-r10-c3", "kind": "file", "text": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "tokens": 900, "theme": "A", "gold": "stale"},
+        {"id": "d05-r10-c4", "kind": "web_page", "text": "developer.android.com/guide/fragments/communicate - Communicate with fragments: Fragment Result API", "tokens": 4300, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "you write the first drafts, Lucia and Jonas will review es and de. informal address (tu / du), it's a casual app",
+      "assistant": "I'll draft both files with informal address, follow the glossary in docs/style/tone-of-voice.md for terms like streak and check-in, and keep every %1$s and %d placeholder with the same index and type. I'll also add a translator comment above strings whose meaning isn't clear from the key, like streak_freeze_used.",
+      "candidates": [
+        {"id": "d05-r11-c1", "kind": "file", "text": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "tokens": 5400, "theme": "B", "gold": "needed"},
+        {"id": "d05-r11-c2", "kind": "file", "text": "docs/style/tone-of-voice.md - Streakly voice: friendly, short sentences, glossary of product terms", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d05-r11-c3", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: draft state via SavedStateHandle, save(), delete()", "tokens": 1200, "theme": "A", "gold": "stale"},
+        {"id": "d05-r11-c4", "kind": "web_page", "text": "docs.flutter.dev/ui/accessibility-and-internationalization/internationalization - Internationalizing Flutter apps", "tokens": 6000, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "German is going to be too long in places. bottom nav and the big buttons on onboarding especially",
+      "assistant": "Bottom navigation labels start truncating beyond about 12 characters at default font scale, so the German drafts use short forms (Gewohnheiten, Statistik, Profil). The onboarding buttons in fragment_onboarding.xml had a fixed 120dp width, so I changed them to wrap_content with maxLines 2 so longer labels wrap instead of clipping.",
+      "candidates": [
+        {"id": "d05-r12-c1", "kind": "file", "text": "app/src/main/res/menu/bottom_nav.xml - bottom navigation items: habits, stats, profile", "tokens": 200, "theme": "B", "gold": "needed"},
+        {"id": "d05-r12-c2", "kind": "file", "text": "app/src/main/res/layout/fragment_onboarding.xml - ViewPager2 onboarding with Next and Get started buttons", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d05-r12-c3", "kind": "web_page", "text": "m3.material.io/components/navigation-bar/guidelines - Navigation bar: Guidelines, label text", "tokens": 4600, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "now let users pick the app language in settings, independent of the phone language",
+      "assistant": "I added res/xml/locales_config.xml with en, es and de and referenced it via android:localeConfig, so Android 13+ also lists the app under per-app languages in system settings, and the new picker in SettingsFragment calls AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)). For Android 12 and lower, an AppLocalesMetadataHolderService entry with autoStoreLocales set to true makes AppCompat persist the choice.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d05-r13-c1", "kind": "web_page", "text": "developer.android.com/guide/topics/resources/app-languages - Per-app language preferences", "tokens": 5800, "theme": "B", "gold": "needed"},
+        {"id": "d05-r13-c2", "kind": "file", "text": "app/src/main/AndroidManifest.xml - application config, MainActivity, ReminderReceiver, permissions", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d05-r13-c3", "kind": "file", "text": "app/src/main/java/com/streakly/app/settings/SettingsFragment.kt - PreferenceFragmentCompat: theme, reminders, export data", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d05-r13-c4", "kind": "file", "text": "app/src/main/res/xml/preferences.xml - preference screen: theme, default reminder time, export", "tokens": 400, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "build fails: AAPT: error: resource string/settings_language_summary (aka com.streakly.app:string/settings_language_summary) not found",
+      "assistant": "I added settings_language_title and settings_language_summary to values-es and values-de but not to the default values/strings.xml, and AAPT requires every referenced resource to exist in the default configuration. Both English strings are in values/strings.xml now and the build passes.",
+      "candidates": [
+        {"id": "d05-r14-c1", "kind": "file", "text": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "tokens": 5400, "theme": "B", "gold": "needed"},
+        {"id": "d05-r14-c2", "kind": "file", "text": "app/src/main/res/values-de/strings.xml - German drafts: 234 strings, 6 plurals", "tokens": 5600, "theme": "B", "gold": "useful"},
+        {"id": "d05-r14-c3", "kind": "web_search", "text": "AAPT resource string not found only in values-de - results: Android Developers - Providing resources: default resources; Stack Overflow - Resource not found when string only in localized folder", "tokens": 700, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "and dates?",
+      "assistant": "Dates on the stats screen come from StatsFormatter.kt, which uses SimpleDateFormat('MMM d', Locale.US), so they'd stay English. I switched it to DateFormat.getBestDateTimePattern(locale, 'MMMd') with the current app locale, which gives day-month order and localized month names in Spanish and German.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d05-r15-c1", "kind": "file", "text": "app/src/main/java/com/streakly/app/stats/StatsFormatter.kt - formatting helpers for streak counts, week ranges and day labels", "tokens": 600, "theme": "B", "gold": "needed"},
+        {"id": "d05-r15-c2", "kind": "web_page", "text": "developer.android.com/reference/android/text/format/DateFormat - DateFormat: getBestDateTimePattern(Locale, String)", "tokens": 3200, "theme": "B", "gold": "useful"},
+        {"id": "d05-r15-c3", "kind": "file", "text": "app/src/main/java/com/streakly/app/stats/StatsFragment.kt - weekly streak charts with MPAndroidChart", "tokens": 1800, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "lint shows 9 MissingTranslation warnings for es",
+      "assistant": "Those are strings added after I drafted values-es: six widget_* strings that came in with the home-screen widget merge, plus three settings strings. I added Spanish drafts for all nine, and lint now reports no MissingTranslation for either locale.",
+      "candidates": [
+        {"id": "d05-r16-c1", "kind": "file", "text": "app/build/reports/lint-results-debug.html - Android Lint report: 9 MissingTranslation (es), 2 UnusedResources", "tokens": 3400, "theme": "B", "gold": "needed"},
+        {"id": "d05-r16-c2", "kind": "file", "text": "app/src/main/res/values-es/strings.xml - Spanish drafts: 236 strings, 6 plurals", "tokens": 5500, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "Jonas says some German strings sound robotic, he'll fix them himself. can you list the ones with placeholders so he checks those first",
+      "assistant": "There are 38 German strings with placeholders; I wrote them to docs/l10n/de-review.md as a table of key, English source, German draft and placeholders. The 6 plurals and the strings that combine two placeholders are at the top.",
+      "candidates": [
+        {"id": "d05-r17-c1", "kind": "file", "text": "app/src/main/res/values-de/strings.xml - German drafts: 245 strings, 6 plurals", "tokens": 5600, "theme": "B", "gold": "needed"},
+        {"id": "d05-r17-c2", "kind": "code_search", "text": "%1$s|%d in app/src/main/res/values-de/strings.xml - 38 hits: streak_days, reminder_at_time, weekly_summary, habit_completed_count, ...", "tokens": 900, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "QA reopened STRK-412. crash on rotation again, only on the Pixel Tablet, portrait to landscape on Edit Habit: java.lang.NullPointerException at com.streakly.app.edit.EditHabitFragment.bindReminder(EditHabitFragment.kt:142)",
+      "assistant": "Line 142 is binding.reminderChip!!.setOnClickListener, and reminderChip is nullable in the generated binding because res/layout-sw600dp-land/fragment_edit_habit.xml, the two-pane tablet layout, has no view with that id. Rotating a tablet into landscape inflates that variant, so the !! throws.",
+      "candidates": [
+        {"id": "d05-r18-c1", "kind": "file", "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form bound to EditHabitViewModel state, fragment result listener for reminder time", "tokens": 2700, "theme": "A", "gold": "needed"},
+        {"id": "d05-r18-c2", "kind": "file", "text": "app/src/main/res/layout-sw600dp-land/fragment_edit_habit.xml - two-pane tablet layout: form on the left, schedule preview on the right", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d05-r18-c3", "kind": "file", "text": "app/src/main/res/values-de/strings.xml - German drafts: 245 strings, 6 plurals", "tokens": 5600, "theme": "B", "gold": "stale"},
+        {"id": "d05-r18-c4", "kind": "web_search", "text": "viewbinding nullable property view missing in one layout - results: Android Developers - View binding: Differences from findViewById; Stack Overflow - ViewBinding field nullable in landscape layout", "tokens": 700, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "why didn't the rotation tests catch it?",
+      "assistant": "android-ci.yml runs them only on the pixel_7 emulator profile, and a phone never inflates the sw600dp-land variant. Adding a tablet profile to the emulator matrix, or a Robolectric test configured with the sw600dp-land qualifier, would cover it.",
+      "candidates": [
+        {"id": "d05-r19-c1", "kind": "file", "text": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7), animations disabled", "tokens": 800, "theme": "A", "gold": "needed"},
+        {"id": "d05-r19-c2", "kind": "file", "text": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "tokens": 900, "theme": "A", "gold": "needed"},
+        {"id": "d05-r19-c3", "kind": "file", "text": "docs/l10n/de-review.md - German strings with placeholders for review: key, English, German draft", "tokens": 1100, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "fix the layout and get a tablet into CI",
+      "assistant": "I added the reminder chip to the sw600dp-land layout under the schedule section and replaced the !! with a plain call, since the view now exists in every variant and the binding property is non-null again. android-ci.yml now runs the instrumented tests on both pixel_7 and pixel_tablet profiles, and the rotation tests pass on both locally.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d05-r20-c1", "kind": "file", "text": "app/src/main/res/layout-sw600dp-land/fragment_edit_habit.xml - two-pane tablet layout: form on the left, schedule preview on the right", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d05-r20-c2", "kind": "file", "text": "app/src/main/res/layout/fragment_edit_habit.xml - phone layout: name field, color row, schedule chips, reminder chip", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d05-r20-c3", "kind": "file", "text": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7), animations disabled", "tokens": 800, "theme": "A", "gold": "needed"},
+        {"id": "d05-r20-c4", "kind": "web_page", "text": "github.com/ReactiveCircus/android-emulator-runner - android-emulator-runner: inputs api-level, profile, arch; matrix example", "tokens": 3800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "are there other layouts missing views like this? I don't want QA reopening this a third time",
+      "assistant": "I compared view ids across every layout that has a land or sw600dp-land variant: the tablet fragment_habit_list.xml is missing empty_state_button, which HabitListFragment only touches through a safe call, so it can't crash but the button never appears on tablets. Everything else matches.",
+      "candidates": [
+        {"id": "d05-r21-c1", "kind": "code_search", "text": "android:id= in app/src/main/res/layout*/ - 412 hits in 31 files; variants: layout-land (4 files), layout-sw600dp-land (3 files)", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d05-r21-c2", "kind": "file", "text": "app/src/main/res/layout-sw600dp-land/fragment_habit_list.xml - tablet habit list with detail pane", "tokens": 900, "theme": "A", "gold": "needed"},
+        {"id": "d05-r21-c3", "kind": "file", "text": "app/src/main/java/com/streakly/app/habits/HabitListFragment.kt - habit list, empty state, swipe to complete", "tokens": 1700, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "good catch, add it there too and I'll send the build to QA",
+      "assistant": "Added empty_state_button to the tablet list layout with the same click handler, and the tablet run of HabitListFragmentTest passes. The build is good to go to QA.",
+      "candidates": [
+        {"id": "d05-r22-c1", "kind": "file", "text": "app/src/main/res/layout-sw600dp-land/fragment_habit_list.xml - tablet habit list with detail pane", "tokens": 900, "theme": "A", "gold": "needed"},
+        {"id": "d05-r22-c2", "kind": "file", "text": "app/src/main/res/layout/fragment_habit_list.xml - phone habit list: RecyclerView, empty state with button", "tokens": 700, "theme": "A", "gold": "useful"}
+      ]
+    }
+  ]
+}

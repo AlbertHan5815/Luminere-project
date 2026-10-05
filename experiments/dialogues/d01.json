@@ -1,0 +1,261 @@
+{
+  "id": "d01",
+  "category": "coding",
+  "title": "Flaky bookings day-window test, then a CSV export endpoint",
+  "setting": "A backend developer maintains a FastAPI booking service for a small chain of physiotherapy clinics (Python 3.12, SQLAlchemy 2.0, PostgreSQL 16, pytest 8) and works with an AI coding agent inside the repository.",
+  "themes": {
+    "A": "Flaky bookings integration tests caused by timezone-naive datetimes (day window, cancellation refund window)",
+    "B": "Add an admin-only CSV export endpoint for bookings (GET /bookings/export.csv)"
+  },
+  "shifts": [
+    {"round": 10, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 18, "from": "B", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "test_list_bookings_for_day in tests/integration/test_bookings_api.py is flaky on CI, fails maybe 1 run in 6 with `AssertionError: assert 0 == 1` on len(resp.json()). never fails locally. can you take a look",
+      "assistant": "The test books a slot 90 minutes after datetime.utcnow() but then queries GET /bookings?day= with date.today(), and list_bookings_for_day() builds the day window in Europe/Berlin and strips the tzinfo instead of converting it. Runs that start late in the UTC evening push the booking outside that window, which fits CI failing while your daytime local runs pass.",
+      "candidates": [
+        {"id": "d01-r01-c1", "kind": "file", "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d01-r01-c2", "kind": "file", "text": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "tokens": 2900, "theme": "A", "gold": "needed"},
+        {"id": "d01-r01-c3", "kind": "web_page", "text": "github.com/clinicflow/booking-api/actions/runs/11873402215 - CI #1482 failed: test (3.12) - 1 failed, 212 passed in 94.31s", "tokens": 3800, "theme": "A", "gold": "useful"},
+        {"id": "d01-r01-c4", "kind": "file", "text": "tests/unit/test_pricing.py - unit tests for session pricing, package discounts and VAT rounding", "tokens": 900, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "huh, yeah the red runs are the nightly at 23:15 UTC plus a couple of late pushes. how is start_at even stored? I thought everything was UTC",
+      "assistant": "Booking.start_at is mapped_column(DateTime()) without timezone=True, so the column is a plain timestamp and SQLAlchemy hands back naive datetimes. The values are UTC only by convention; nothing in the model or in migration 0007 enforces it.",
+      "candidates": [
+        {"id": "d01-r02-c1", "kind": "file", "text": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d01-r02-c2", "kind": "file", "text": "alembic/versions/0007_create_bookings.py - create bookings table: start_at, end_at, created_at timestamp, status enum", "tokens": 600, "theme": "A", "gold": "needed"},
+        {"id": "d01-r02-c3", "kind": "web_search", "text": "sqlalchemy DateTime timezone=True postgresql naive - results: SQLAlchemy 2.0 Docs - Column and Data Types; Stack Overflow - SQLAlchemy returns naive datetime from timestamp column", "tokens": 700, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "ok so what's the actual fix? and don't just bump the booking to +30min so it stops failing, I want this deterministic",
+      "assistant": "Freeze the clock in the test with time-machine, which is already in requirements-dev.txt, at a fixed instant such as 2026-06-15 10:00 UTC, and make the service convert instead of strip: build the window with ZoneInfo(settings.clinic_tz) and call .astimezone(UTC) before comparing. Longer term, the timestamp columns on bookings should become DateTime(timezone=True).",
+      "candidates": [
+        {"id": "d01-r03-c1", "kind": "file", "text": "requirements-dev.txt - pytest 8.3.3, pytest-asyncio 0.24.0, pytest-repeat 0.9.3, time-machine 2.15.0, factory-boy 3.3.1, httpx 0.27.2", "tokens": 190, "theme": "A", "gold": "needed"},
+        {"id": "d01-r03-c2", "kind": "file", "text": "app/core/config.py - pydantic-settings Settings: database_url, clinic_tz='Europe/Berlin', jwt_secret, export_max_rows", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d01-r03-c3", "kind": "web_page", "text": "time-machine.readthedocs.io/en/latest/usage.html - Usage: travel() as decorator and context manager, tick=False", "tokens": 2600, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "go ahead, patch list_bookings_for_day and the test",
+      "assistant": "Done: list_bookings_for_day() now builds the window in clinic time and converts both ends with .astimezone(UTC).replace(tzinfo=None) to match the naive column, and the test runs under @time_machine.travel(datetime(2026, 6, 15, 10, 0, tzinfo=UTC), tick=False). pytest --count=50 on the module passed all 50 runs.",
+      "candidates": [
+        {"id": "d01-r04-c1", "kind": "file", "text": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "tokens": 2900, "theme": "A", "gold": "needed"},
+        {"id": "d01-r04-c2", "kind": "file", "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d01-r04-c3", "kind": "file", "text": "tests/conftest.py - fixtures: async engine, db_session with rollback, api_client, admin_token, user_token", "tokens": 1300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "nice. now add a regression test that would have caught this, something right at the late-evening UTC edge",
+      "assistant": "Added test_list_bookings_for_day_near_midnight_utc, parametrized over frozen times of 21:59, 22:00 and 23:30 UTC; each case books a slot 90 minutes later and asserts it is listed under the matching Europe/Berlin day. Against the old service code the 22:00 and 23:30 cases fail, so the test pins the bug.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d01-r05-c1", "kind": "file", "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d01-r05-c2", "kind": "code_search", "text": "time_machine.travel in tests/ - 3 hits: tests/unit/test_reminders.py:14, tests/unit/test_reminders.py:41, tests/integration/test_slots_api.py:22", "tokens": 420, "theme": "A", "gold": "useful"},
+        {"id": "d01-r05-c3", "kind": "web_page", "text": "docs.pytest.org/en/stable/how-to/parametrize.html - How to parametrize fixtures and test functions", "tokens": 3400, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "does that hold in winter too? Berlin is +1 then, not +2",
+      "assistant": "It does, because the expected day is computed with ZoneInfo rather than a fixed offset, but I added a second set of cases frozen on 2026-01-15 so both CET and CEST are exercised. All six cases pass.",
+      "candidates": [
+        {"id": "d01-r06-c1", "kind": "file", "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (15 tests)", "tokens": 2500, "theme": "A", "gold": "needed"},
+        {"id": "d01-r06-c2", "kind": "web_page", "text": "docs.python.org/3/library/zoneinfo.html - zoneinfo - IANA time zone support", "tokens": 5200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "while we're here, write the migration to timestamptz too. start_at, end_at, created_at on bookings",
+      "assistant": "Added alembic/versions/0012_bookings_timestamptz.py on top of 0011_add_practitioner_color; it alters the three columns with TYPE timestamptz USING <column> AT TIME ZONE 'UTC', and the model now uses DateTime(timezone=True). The downgrade converts back the same way, so stored instants don't shift.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d01-r07-c1", "kind": "file", "text": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d01-r07-c2", "kind": "file", "text": "alembic/versions/0011_add_practitioner_color.py - current head revision: add practitioners.color column", "tokens": 350, "theme": "A", "gold": "needed"},
+        {"id": "d01-r07-c3", "kind": "web_page", "text": "postgresql.org/docs/16/datatype-datetime.html - 8.5. Date/Time Types", "tokens": 8200, "theme": "A", "gold": "useful"},
+        {"id": "d01-r07-c4", "kind": "web_search", "text": "alembic alter_column timestamptz postgresql_using - results: Alembic Docs - Operation Reference: alter_column; Stack Overflow - Alembic change column type with USING clause", "tokens": 650, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "alembic upgrade head works on my local db. keep the migration out of this PR though, I'll ship it separately next week",
+      "assistant": "Makes sense, I've left 0012 and the model change out of this change set. When it does land, cancel_booking() still compares against datetime.utcnow(), which is naive, so that comparison will need datetime.now(UTC).",
+      "candidates": []
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "write me a PR description for the test fix, we use the template in .github",
+      "assistant": "Here's a draft that follows pull_request_template.md: Summary (day-window bug in list_bookings_for_day plus frozen-time regression tests), Root cause (tzinfo stripped instead of converted, so runs after about 22:00 UTC fell outside the window), Testing (50 repeated runs, CET and CEST cases) and Rollback (plain revert, no schema change).",
+      "candidates": [
+        {"id": "d01-r09-c1", "kind": "file", "text": ".github/pull_request_template.md - PR template: Summary, Root cause, Testing, Rollback, Checklist", "tokens": 220, "theme": "A", "gold": "needed"},
+        {"id": "d01-r09-c2", "kind": "file", "text": "CONTRIBUTING.md - branch naming, conventional commit prefixes, review and merge rules", "tokens": 1400, "theme": "*", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "ok that's up for review. switching to something else: product wants a CSV export of bookings for clinic admins. GET /bookings/export.csv with from/to dates, admins only",
+      "assistant": "I'll add it to app/bookings/router.py next to the list endpoint, guarded by the existing require_role('admin') dependency, and stream rows with StreamingResponse so a long date range never sits in memory. from and to will be date query parameters with a check that from is not after to.",
+      "candidates": [
+        {"id": "d01-r10-c1", "kind": "file", "text": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel endpoints", "tokens": 1900, "theme": "B", "gold": "needed"},
+        {"id": "d01-r10-c2", "kind": "file", "text": "app/auth/dependencies.py - get_current_user, require_role(role) dependency, JWT decoding with python-jose", "tokens": 800, "theme": "B", "gold": "needed"},
+        {"id": "d01-r10-c3", "kind": "file", "text": "alembic/versions/0012_bookings_timestamptz.py - convert bookings start_at, end_at, created_at to timestamptz", "tokens": 420, "theme": "A", "gold": "stale"},
+        {"id": "d01-r10-c4", "kind": "web_page", "text": "time-machine.readthedocs.io/en/latest/usage.html - Usage: travel() as decorator and context manager, tick=False", "tokens": 2600, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "columns: id, clinic, practitioner, patient name, start, end, status. times in clinic local time pls, admins don't think in UTC",
+      "assistant": "I'll write booking_id, clinic, practitioner, patient_name, start_local, end_local and status, converting start_at and end_at with ZoneInfo(settings.clinic_tz) and formatting them as YYYY-MM-DD HH:MM. The names come from relationships, so the query needs joinedload on Booking.clinic, Booking.practitioner and Booking.patient to avoid extra queries per row.",
+      "candidates": [
+        {"id": "d01-r11-c1", "kind": "file", "text": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "tokens": 1150, "theme": "B", "gold": "needed"},
+        {"id": "d01-r11-c2", "kind": "file", "text": "app/bookings/schemas.py - Pydantic v2 models: BookingCreate, BookingOut, BookingStatus enum", "tokens": 950, "theme": "B", "gold": "useful"},
+        {"id": "d01-r11-c3", "kind": "web_page", "text": "github.com/clinicflow/booking-api/actions/runs/11873402215 - CI #1482 failed: test (3.12) - 1 failed, 212 passed in 94.31s", "tokens": 3800, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "how big can this get? the Mitte clinic does ~40k bookings a year",
+      "assistant": "A full year for that clinic is about 40k rows, roughly 4 MB of CSV, so streaming with yield_per(1000) keeps memory flat. I'd still enforce settings.export_max_rows, which is 50000 today, and return 422 when a range would exceed it.",
+      "candidates": [
+        {"id": "d01-r12-c1", "kind": "file", "text": "app/core/config.py - pydantic-settings Settings: database_url, clinic_tz='Europe/Berlin', jwt_secret, export_max_rows=50000", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d01-r12-c2", "kind": "web_page", "text": "docs.sqlalchemy.org/en/20/orm/queryguide/api.html - ORM API Features for Querying: Fetching Large Result Sets with Yield Per", "tokens": 6400, "theme": "B", "gold": "useful"},
+        {"id": "d01-r12-c3", "kind": "web_search", "text": "fastapi StreamingResponse csv large export - results: FastAPI Docs - Custom Response; Stack Overflow - How to return a CSV file from FastAPI; GitHub Discussion #7316", "tokens": 800, "theme": "B", "gold": "useful"},
+        {"id": "d01-r12-c4", "kind": "web_page", "text": "docs.djangoproject.com/en/5.1/howto/outputting-csv/ - How to create CSV output", "tokens": 2300, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "ok write it",
+      "assistant": "Added export_bookings_csv() to app/bookings/router.py: it validates the range, counts matching rows against export_max_rows, then streams select(Booking) with the three joinedloads and yield_per(1000) through csv.writer into a StreamingResponse with media type text/csv and an attachment filename of bookings-<from>-<to>.csv. Row formatting lives in a new app/bookings/export.py so it can be unit tested.",
+      "candidates": [
+        {"id": "d01-r13-c1", "kind": "file", "text": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel endpoints", "tokens": 1900, "theme": "B", "gold": "needed"},
+        {"id": "d01-r13-c2", "kind": "file", "text": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "tokens": 3000, "theme": "B", "gold": "useful"},
+        {"id": "d01-r13-c3", "kind": "web_page", "text": "fastapi.tiangolo.com/advanced/custom-response/ - Custom Response - HTML, Stream, File, others", "tokens": 4200, "theme": "B", "gold": "useful"},
+        {"id": "d01-r13-c4", "kind": "web_page", "text": "docs.python.org/3/library/csv.html - csv - CSV File Reading and Writing", "tokens": 7600, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "now tests. at minimum: non-admin gets 403, too-large range gets 422, and a happy path with 2 bookings",
+      "assistant": "Added tests/integration/test_bookings_export.py with those three cases, using the api_client, admin_token and user_token fixtures plus BookingFactory; the happy path parses the body with csv.DictReader and checks the header and that start_local is in Berlin time. All three pass locally.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d01-r14-c1", "kind": "file", "text": "tests/conftest.py - fixtures: async engine, db_session with rollback, api_client, admin_token, user_token", "tokens": 1300, "theme": "B", "gold": "needed"},
+        {"id": "d01-r14-c2", "kind": "file", "text": "tests/factories.py - factory-boy factories: ClinicFactory, PractitionerFactory, PatientFactory, BookingFactory", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d01-r14-c3", "kind": "file", "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (15 tests)", "tokens": 2500, "theme": "B", "gold": "useful"},
+        {"id": "d01-r14-c4", "kind": "file", "text": "tests/load/locustfile.py - Locust load test for the public booking widget", "tokens": 700, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "admins opened it in Excel and every name with an umlaut comes out garbled",
+      "assistant": "Excel reads a CSV in the system code page unless it starts with a UTF-8 byte order mark, so iter_csv() now emits the BOM before the header row, the same bytes the utf-8-sig codec writes. I added an assertion to the happy-path test that the body starts with it.",
+      "candidates": [
+        {"id": "d01-r15-c1", "kind": "file", "text": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "tokens": 600, "theme": "B", "gold": "needed"},
+        {"id": "d01-r15-c2", "kind": "file", "text": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "tokens": 1100, "theme": "B", "gold": "needed"},
+        {"id": "d01-r15-c3", "kind": "web_search", "text": "excel csv utf-8 umlauts garbled bom - results: Microsoft Support - Opening CSV UTF-8 files correctly in Excel; Stack Overflow - Is it possible to force Excel to recognize UTF-8 CSV files", "tokens": 750, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "and status?",
+      "assistant": "Right now it writes the raw enum values: confirmed, cancelled, no_show and completed. If the admins want readable labels I can map them in format_row(); want that?",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d01-r16-c1", "kind": "file", "text": "app/bookings/schemas.py - Pydantic v2 models: BookingCreate, BookingOut, BookingStatus enum", "tokens": 950, "theme": "B", "gold": "needed"},
+        {"id": "d01-r16-c2", "kind": "file", "text": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "tokens": 620, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "yes labels. and put the cancelled ones at the bottom",
+      "assistant": "format_row() now maps statuses through a STATUS_LABELS dict (Confirmed, Cancelled, No-show, Completed), and the export query orders by Booking.status == 'cancelled' and then Booking.start_at, so cancelled rows come last. The happy-path test now includes a cancelled booking and checks that it is the final row.",
+      "candidates": [
+        {"id": "d01-r17-c1", "kind": "file", "text": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "tokens": 640, "theme": "B", "gold": "needed"},
+        {"id": "d01-r17-c2", "kind": "file", "text": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel, export.csv endpoints", "tokens": 2100, "theme": "B", "gold": "needed"},
+        {"id": "d01-r17-c3", "kind": "file", "text": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "tokens": 1150, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "ugh, nightly is red again. the timestamptz migration went in this morning and now test_cancel_refund_window (slow suite, nightly only) fails with TypeError: can't compare offset-naive and offset-aware datetimes, app/bookings/service.py line 131 in cancel_booking",
+      "assistant": "That's the fallout I mentioned: start_at now comes back timezone-aware, but cancel_booking() computes the refund window against datetime.utcnow(), which is naive. Switching that call to datetime.now(UTC) fixes the comparison.",
+      "candidates": [
+        {"id": "d01-r18-c1", "kind": "file", "text": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "tokens": 3000, "theme": "A", "gold": "needed"},
+        {"id": "d01-r18-c2", "kind": "web_page", "text": "github.com/clinicflow/booking-api/actions/runs/11912588034 - Nightly #219 failed: test-slow (3.12) - 1 failed, 219 passed", "tokens": 4100, "theme": "A", "gold": "useful"},
+        {"id": "d01-r18-c3", "kind": "file", "text": "app/bookings/export.py - CSV export helpers: HEADER, STATUS_LABELS, format_row(), iter_csv()", "tokens": 680, "theme": "B", "gold": "stale"},
+        {"id": "d01-r18-c4", "kind": "memory", "text": "earlier chat: once migration 0012 lands, cancel_booking() still compares against datetime.utcnow() and needs datetime.now(UTC)", "tokens": 120, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "are there more of these lurking? fix all of them, not just this one",
+      "assistant": "A search finds four datetime.utcnow() calls in app/: two in bookings/service.py, one in notifications/reminders.py and one in auth/tokens.py, and all of them now use datetime.now(UTC). I also removed the .replace(tzinfo=None) in list_bookings_for_day since the column is aware now, and the full suite including -m slow passes locally.",
+      "candidates": [
+        {"id": "d01-r19-c1", "kind": "code_search", "text": "utcnow( in app/ - 4 hits: app/bookings/service.py:131, app/bookings/service.py:164, app/notifications/reminders.py:52, app/auth/tokens.py:29", "tokens": 450, "theme": "A", "gold": "needed"},
+        {"id": "d01-r19-c2", "kind": "file", "text": "app/notifications/reminders.py - send_due_reminders(): SMS reminders 24h before start_at via Twilio", "tokens": 1200, "theme": "A", "gold": "needed"},
+        {"id": "d01-r19-c3", "kind": "file", "text": "app/auth/tokens.py - create_access_token(), decode_token(), exp and iat claims", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d01-r19-c4", "kind": "file", "text": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "tokens": 1150, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "can CI catch naive datetimes so we don't do this a third time",
+      "assistant": "Ruff ships the flake8-datetimez rules, so adding 'DTZ' to select under [tool.ruff.lint] in pyproject.toml flags datetime.utcnow() (DTZ003), datetime.now() without a tz argument (DTZ005) and similar calls. The lint job in ci.yml already runs ruff check, so the workflow itself doesn't change.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d01-r20-c1", "kind": "file", "text": "pyproject.toml - [tool.ruff] line-length 100, target py312; [tool.ruff.lint] select E, F, I, B, UP; [tool.pytest.ini_options] markers slow", "tokens": 650, "theme": "A", "gold": "needed"},
+        {"id": "d01-r20-c2", "kind": "web_page", "text": "docs.astral.sh/ruff/rules/#flake8-datetimez-dtz - Rules: flake8-datetimez (DTZ)", "tokens": 2200, "theme": "A", "gold": "needed"},
+        {"id": "d01-r20-c3", "kind": "file", "text": ".github/workflows/ci.yml - jobs: lint (ruff check, ruff format --check), test (postgres:16 service, pytest -m 'not slow')", "tokens": 900, "theme": "A", "gold": "useful"},
+        {"id": "d01-r20-c4", "kind": "doc", "text": "Ruff documentation - Rules reference (all 800+ rules with examples)", "tokens": 46000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "ruff now reports 23 DTZ errors, all under tests/, mostly DTZ001 in test_reminders.py and factories.py",
+      "assistant": "DTZ001 is datetime() called without tzinfo; I added tzinfo=UTC at all 23 call sites instead of ignoring the rule for tests, since naive test datetimes are what hid this bug in the first place. ruff check and the full test suite are both clean now.",
+      "candidates": [
+        {"id": "d01-r21-c1", "kind": "file", "text": "tests/unit/test_reminders.py - reminder scheduling tests using time_machine.travel", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d01-r21-c2", "kind": "file", "text": "tests/factories.py - factory-boy factories: ClinicFactory, PractitionerFactory, PatientFactory, BookingFactory", "tokens": 900, "theme": "A", "gold": "needed"},
+        {"id": "d01-r21-c3", "kind": "web_page", "text": "docs.astral.sh/ruff/rules/call-datetime-without-tzinfo/ - call-datetime-without-tzinfo (DTZ001)", "tokens": 900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "nightly is green. thanks!",
+      "assistant": "Great. Between the DTZ rule and the near-midnight regression tests, this kind of bug should now get caught before it reaches main.",
+      "candidates": []
+    }
+  ]
+}

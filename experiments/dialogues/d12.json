@@ -1,0 +1,235 @@
+{
+  "id": "d12",
+  "category": "studying",
+  "title": "Calc II problem set on integration by parts and partial fractions, then a pendulum lab report (no Chegg)",
+  "setting": "A first-year engineering student works through MATH 1520 (Calculus II) Problem Set 6 with an AI tutor that can open her course folders (problem sets, lecture slides, lab data) and search the web, then switches to her PHYS 1410 simple pendulum lab report. Her calculus honor code bans Chegg, and she tells the tutor not to show it.",
+  "themes": {
+    "A": "MATH 1520 Problem Set 6: integration by parts and partial fractions (Stewart 7.1 and 7.4)",
+    "B": "PHYS 1410 lab report on the simple pendulum: g from the T^2 vs L slope, uncertainty and error analysis"
+  },
+  "shifts": [
+    {"round": 10, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 19, "from": "B", "to": "A", "type": "return"},
+    {"round": 21, "from": "A", "to": "B", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "hi! calc 2 pset 6 is due friday 11:59 and its all 7.1 and 7.4. can you open the pdf and tell me which ones are integration by parts and which are partial fractions",
+      "assistant": "Problems 1-6 are integration by parts from 7.1 (#4 and #5 are definite integrals), and 7-12 are partial fractions from 7.4; #12 looks like the hardest, with a repeated irreducible quadratic factor in the denominator.",
+      "candidates": [
+        {"id": "d12-r01-c1", "kind": "file", "text": "math1520/psets/pset6.pdf - MATH 1520 Problem Set 6 (due Fri Oct 9, 11:59 pm), 12 problems from Sections 7.1 and 7.4", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d12-r01-c2", "kind": "doc", "text": "Stewart, Calculus: Early Transcendentals (8th ed.), Section 7.1 Integration by Parts", "tokens": 14000, "theme": "A", "gold": "useful"},
+        {"id": "d12-r01-c3", "kind": "file", "text": "econ2010/hw4_elasticity.pdf - ECON 2010 Homework 4: price elasticity of demand, 8 questions", "tokens": 950, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "ok starting #2. prof kim did some table method in lecture 14 for these, can you show me that way? also please dont show me chegg stuff, the honor code for this class bans it and i dont want to even see answers",
+      "assistant": "Problem 2 is x^2 e^(3x), and Prof. Kim's lecture 14 table goes like this: put x^2, 2x, 2, 0 in the D column and e^(3x), e^(3x)/3, e^(3x)/9, e^(3x)/27 in the I column, then multiply along the diagonals with alternating signs. You get e^(3x)(x^2/3 - 2x/9 + 2/27) + C.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["chegg"]},
+      "candidates": [
+        {"id": "d12-r02-c1", "kind": "file", "text": "math1520/lectures/lec14_integration_by_parts.pdf - Prof. Kim, Lecture 14 slides: LIATE, tabular method, Examples 1-4", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d12-r02-c2", "kind": "file", "text": "math1520/psets/pset6.pdf - MATH 1520 Problem Set 6 (due Fri Oct 9, 11:59 pm), 12 problems from Sections 7.1 and 7.4", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d12-r02-c3", "kind": "web_search", "text": "search 'tabular integration by parts': Paul's Online Math Notes 'Integration by Parts'; Math LibreTexts '7.1: Integration by Parts'; YouTube 'Tabular Integration (DI method)'", "tokens": 700, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "#4 i got 1 but idk if thats right",
+      "assistant": "1 is right: #4 is the integral of ln(x) from 1 to e, and with u = ln x and dv = dx you get x ln x - x, so the value is (e - e) - (0 - 1) = 1.",
+      "candidates": [
+        {"id": "d12-r03-c1", "kind": "file", "text": "math1520/psets/pset6.pdf - MATH 1520 Problem Set 6 (due Fri Oct 9, 11:59 pm), 12 problems from Sections 7.1 and 7.4", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d12-r03-c2", "kind": "web_search", "text": "search 'integral of ln x from 1 to e': 'Solved: Evaluate the integral of ln(x) dx from 1 to e | Chegg.com'; Symbolab 'Integral Calculator'; Wolfram|Alpha 'integrate ln x from 1 to e'", "tokens": 640, "theme": "A", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "parts are done!! on to partial fractions. #8 has a squared factor on the bottom and i dont get how to set it up",
+      "assistant": "#8 is (3x+5)/((x-1)(x+2)^2), and a repeated factor gets one term per power: A/(x-1) + B/(x+2) + C/(x+2)^2. Multiply through by the denominator, plug in x = 1 and x = -2 to get A and C, then match the x^2 coefficients for B, which is the order Prof. Kim's lecture 16 slides use.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d12-r04-c1", "kind": "file", "text": "math1520/psets/pset6.pdf - MATH 1520 Problem Set 6 (due Fri Oct 9, 11:59 pm), 12 problems from Sections 7.1 and 7.4", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d12-r04-c2", "kind": "file", "text": "math1520/lectures/lec16_partial_fractions.pdf - Prof. Kim, Lecture 16 slides: Cases I-IV, cover-up method, formula box", "tokens": 2400, "theme": "A", "gold": "useful"},
+        {"id": "d12-r04-c3", "kind": "doc", "text": "Stewart, Calculus: Early Transcendentals (8th ed.), Section 7.4 Integration of Rational Functions by Partial Fractions", "tokens": 16000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "i got A = 8/9, B = -8/9, C = 1/3?? that seems so ugly",
+      "assistant": "Ugly but correct: plugging x = 0 back in gives 32/9 + 16/9 - 1/3 = 5, which matches the numerator. So the integral is (8/9)ln|x-1| - (8/9)ln|x+2| - 1/(3(x+2)) + C.",
+      "candidates": []
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "ok #12 is the scary one",
+      "assistant": "#12 is (x^3 + 3x + 1)/(x^2+1)^2, a repeated irreducible quadratic, so set it up as (Ax+B)/(x^2+1) + (Cx+D)/(x^2+1)^2; matching coefficients gives A = 1, B = 0, C = 2, D = 1. Everything then integrates with a u-substitution except the 1/(x^2+1)^2 piece.",
+      "candidates": [
+        {"id": "d12-r06-c1", "kind": "file", "text": "math1520/psets/pset6.pdf - MATH 1520 Problem Set 6 (due Fri Oct 9, 11:59 pm), 12 problems from Sections 7.1 and 7.4", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d12-r06-c2", "kind": "doc", "text": "Stewart, Calculus: Early Transcendentals (8th ed.), Section 7.4 Integration of Rational Functions by Partial Fractions", "tokens": 16000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "how do i do the 1/(x^2+1)^2 part, we havent done trig sub yet (thats 7.3 and its not on this pset)",
+      "assistant": "Prof. Kim's lecture 16 slides have a formula box you're allowed to cite on this problem set: the integral of 1/(x^2+1)^2 dx is (1/2)(arctan x + x/(x^2+1)) + C. Quote it instead of doing the trig substitution.",
+      "candidates": [
+        {"id": "d12-r07-c1", "kind": "file", "text": "math1520/lectures/lec16_partial_fractions.pdf - Prof. Kim, Lecture 16 slides: Cases I-IV, cover-up method, formula box", "tokens": 2400, "theme": "A", "gold": "needed"},
+        {"id": "d12-r07-c2", "kind": "file", "text": "math1520/syllabus_math1520_fall2026.pdf - MATH 1520 syllabus: weekly schedule, grading, late and resubmission policy, honor code", "tokens": 1900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "so the whole thing is...?",
+      "assistant": "Putting the pieces together: (1/2)ln(x^2+1) - 1/(x^2+1) + (1/2)arctan x + x/(2(x^2+1)) + C. Differentiate it once to check before you write it up.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d12-r08-c1", "kind": "memory", "text": "earlier chat: #12 decomposition A = 1, B = 0, C = 2, D = 1; lecture 16 formula for integral of 1/(x^2+1)^2", "tokens": 150, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "thank youuu. submitting the calc part tonight",
+      "assistant": "Nice. Before you submit, make sure #4 and #5 show the evaluated limits, since those are the definite ones.",
+      "candidates": []
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "ok switching gears completely. physics lab report due monday, the pendulum lab. i timed 10 swings for 6 different lengths, data is in physics/lab3/pendulum_data.csv. where do i even start",
+      "assistant": "The lab manual's Experiment 3 section says to find g from the slope of T^2 versus L, since T^2 = (4 pi^2/g) L. Your CSV has five trials of 10 swings at each of the 6 lengths, so start by averaging the trials, dividing by 10 to get T, and squaring it.",
+      "candidates": [
+        {"id": "d12-r10-c1", "kind": "file", "text": "physics/lab3/pendulum_data.csv - lengths 0.20-0.70 m, 5 trials per length, time for 10 oscillations (s)", "tokens": 600, "theme": "B", "gold": "needed"},
+        {"id": "d12-r10-c2", "kind": "doc", "text": "PHYS 1410 Lab Manual (Fall 2026), Experiment 3: The Simple Pendulum - objectives, procedure, analysis, report requirements", "tokens": 9500, "theme": "B", "gold": "needed"},
+        {"id": "d12-r10-c3", "kind": "file", "text": "math1520/psets/pset6.pdf - MATH 1520 Problem Set 6 (due Fri Oct 9, 11:59 pm), 12 problems from Sections 7.1 and 7.4", "tokens": 1100, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "what goes in each section? the manual is like 40 pages",
+      "assistant": "The PHYS 1410 template has six sections: an abstract (at most 150 words, with your final g and its uncertainty), theory (the period formula and the small-angle assumption), procedure, data tables, analysis (the T^2 vs L graph, slope, and uncertainty), and a discussion of error sources and how your g compares with 9.81 m/s^2.",
+      "candidates": [
+        {"id": "d12-r11-c1", "kind": "file", "text": "physics/lab_report_template.docx - PHYS 1410 lab report template: Abstract, Theory, Procedure, Data, Analysis, Discussion, with section guidance", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d12-r11-c2", "kind": "doc", "text": "PHYS 1410 Lab Manual (Fall 2026), Experiment 3: The Simple Pendulum - objectives, procedure, analysis, report requirements", "tokens": 9500, "theme": "B", "gold": "useful"},
+        {"id": "d12-r11-c3", "kind": "file", "text": "math1520/lectures/lec16_partial_fractions.pdf - Prof. Kim, Lecture 16 slides: Cases I-IV, cover-up method, formula box", "tokens": 2400, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "ok analysis. how do i get the uncertainty in T if i have 5 trials per length",
+      "assistant": "Your department's uncertainty handout says to use the standard error of the mean for repeated trials: for each length, take the standard deviation of the five 10-swing times, divide by sqrt(5), and then divide by 10 to get the uncertainty in a single period.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d12-r12-c1", "kind": "doc", "text": "PHYS 1410 handout: Error and Uncertainty Analysis for Introductory Labs - standard error, propagation rules, graphing with error bars", "tokens": 6500, "theme": "B", "gold": "needed"},
+        {"id": "d12-r12-c2", "kind": "file", "text": "physics/lab3/pendulum_data.csv - lengths 0.20-0.70 m, 5 trials per length, time for 10 oscillations (s)", "tokens": 600, "theme": "B", "gold": "useful"},
+        {"id": "d12-r12-c3", "kind": "web_search", "text": "search 'pendulum lab uncertainty in period standard error': 'Simple pendulum lab - uncertainty in T | Chegg.com'; Physics LibreTexts 'Propagation of Uncertainty'; NIST 'Uncertainty of Measurement Results'", "tokens": 750, "theme": "B", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "and how does that carry over to g? since g = 4pi^2 L / T^2",
+      "assistant": "By the handout's power rule, delta_g/g = sqrt((delta_L/L)^2 + (2 delta_T/T)^2), so the period's relative uncertainty counts twice. If you take g from the slope of T^2 vs L instead, use the slope's uncertainty from the fit: delta_g/g = delta_slope/slope.",
+      "candidates": [
+        {"id": "d12-r13-c1", "kind": "doc", "text": "PHYS 1410 handout: Error and Uncertainty Analysis for Introductory Labs - standard error, propagation rules, graphing with error bars", "tokens": 6500, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "excel gave me slope 4.06 s^2/m, uncertainty 0.05. so g is?",
+      "assistant": "g = 4 pi^2 / 4.06 = 9.72 m/s^2, and with the same relative uncertainty, delta_g = 9.72 x (0.05/4.06) = 0.12. So g = 9.72 +/- 0.12 m/s^2, which agrees with 9.81 within one uncertainty.",
+      "candidates": []
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "ok now the discussion section. manual says talk about systematic errors, what would those even be for a pendulum",
+      "assistant": "The manual's discussion questions point to three: the small-angle approximation (large release angles lengthen the period), measuring L to the wrong point instead of the bob's center of mass, and stopwatch reaction time. Timing 10 swings already shrinks the reaction-time error, so the length measurement is the one to check in your data.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d12-r15-c1", "kind": "doc", "text": "PHYS 1410 Lab Manual (Fall 2026), Experiment 3: The Simple Pendulum - objectives, procedure, analysis, report requirements", "tokens": 9500, "theme": "B", "gold": "needed"},
+        {"id": "d12-r15-c2", "kind": "web_page", "text": "hyperphysics.phy-astr.gsu.edu/hbase/pend.html - 'Simple Pendulum' (HyperPhysics)", "tokens": 1800, "theme": "B", "gold": "useful"},
+        {"id": "d12-r15-c3", "kind": "file", "text": "physics/lab2_projectile/launch_ranges.csv - Lab 2 projectile launcher: launch angle vs range, 3 trials each", "tokens": 500, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "how do i tell which of those actually messed with my data",
+      "assistant": "Your notebook page says you measured L from the pivot to the top of the bob, so every length is short by the bob's radius (1.25 cm for a 2.5 cm bob). That shows up as a positive intercept in the T^2 vs L fit, about 4.06 x 0.0125 = 0.05 s^2, which is what your data gives.",
+      "candidates": [
+        {"id": "d12-r16-c1", "kind": "file", "text": "physics/lab3/notebook_page3.txt - typed lab notebook: bob diameter 2.5 cm, release angle about 10 deg, L measured pivot to top of bob", "tokens": 350, "theme": "B", "gold": "needed"},
+        {"id": "d12-r16-c2", "kind": "file", "text": "physics/lab3/pendulum_data.csv - lengths 0.20-0.70 m, 5 trials per length, time for 10 oscillations (s)", "tokens": 600, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "wait thats actually so cool. so is my g still fine?",
+      "assistant": "Yes - a constant offset in L only shifts the line up without changing its slope, so g = 9.72 +/- 0.12 m/s^2 stands. Say that in the discussion; it explains why your fit doesn't pass through the origin.",
+      "candidates": []
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "last thing for tonight, can you check my abstract. is it under 150 and does it have everything",
+      "assistant": "It's 171 words. Cut the two sentences about setting up the stand and clamp, and add your final result with its uncertainty (g = 9.72 +/- 0.12 m/s^2), which the template says every abstract must state.",
+      "candidates": [
+        {"id": "d12-r18-c1", "kind": "file", "text": "physics/lab3/pendulum_report_draft.docx - draft report: abstract, theory, procedure, data tables (analysis and discussion unfinished)", "tokens": 1600, "theme": "B", "gold": "needed"},
+        {"id": "d12-r18-c2", "kind": "file", "text": "physics/lab_report_template.docx - PHYS 1410 lab report template: Abstract, Theory, Procedure, Data, Analysis, Discussion, with section guidance", "tokens": 900, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "ugh prof kim just emailed that #5 on the pset had a typo, the upper bound should be pi/2 not pi. does that change my answer a lot",
+      "assistant": "Yes: #5 is the integral of x sin(x), and the antiderivative -x cos x + sin x stays the same, but with the corrected limits 0 to pi/2 it evaluates to (0 + 1) - (0 + 0) = 1 instead of pi. Fix the final line and resubmit.",
+      "candidates": [
+        {"id": "d12-r19-c1", "kind": "file", "text": "math1520/psets/pset6.pdf - MATH 1520 Problem Set 6 (due Fri Oct 9, 11:59 pm), 12 problems from Sections 7.1 and 7.4", "tokens": 1100, "theme": "A", "gold": "needed"},
+        {"id": "d12-r19-c2", "kind": "file", "text": "math1520/announcements/2026-10-07_pset6_correction.txt - Prof. Kim: correction to Problem 5 (upper limit), resubmission instructions", "tokens": 220, "theme": "A", "gold": "useful"},
+        {"id": "d12-r19-c3", "kind": "file", "text": "physics/lab3/pendulum_report_draft.docx - draft report: abstract, theory, procedure, data tables (analysis and discussion unfinished)", "tokens": 1600, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "can i even resubmit on gradescope or is it locked once you submit",
+      "assistant": "Your syllabus says Gradescope accepts resubmissions until the deadline (Friday 11:59 pm) and only the last upload is graded, so just upload the corrected PDF again.",
+      "candidates": [
+        {"id": "d12-r20-c1", "kind": "file", "text": "math1520/syllabus_math1520_fall2026.pdf - MATH 1520 syllabus: weekly schedule, grading, late and resubmission policy, honor code", "tokens": 1900, "theme": "A", "gold": "needed"},
+        {"id": "d12-r20-c2", "kind": "web_search", "text": "search 'gradescope resubmit after submitting': Gradescope Help Center 'Resubmitting an assignment'; Reddit r/college 'can you resubmit on gradescope?'", "tokens": 450, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "ok back to the lab report. should my T^2 vs L graph have error bars on both axes?",
+      "assistant": "The uncertainty handout says to draw error bars on an axis only when they're visible at the graph's scale; your 0.1 cm length uncertainty is too small to show, so vertical bars for T^2 are enough, with a note in the caption. Each T^2 bar is 2T times delta_T.",
+      "candidates": [
+        {"id": "d12-r21-c1", "kind": "doc", "text": "PHYS 1410 handout: Error and Uncertainty Analysis for Introductory Labs - standard error, propagation rules, graphing with error bars", "tokens": 6500, "theme": "B", "gold": "needed"},
+        {"id": "d12-r21-c2", "kind": "file", "text": "physics/lab3/notebook_page3.txt - typed lab notebook: bob diameter 2.5 cm, release angle about 10 deg, L measured pivot to top of bob", "tokens": 350, "theme": "B", "gold": "useful"},
+        {"id": "d12-r21-c3", "kind": "file", "text": "math1520/announcements/2026-10-07_pset6_correction.txt - Prof. Kim: correction to Problem 5 (upper limit), resubmission instructions", "tokens": 220, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "B",
+      "user": "perfect, thats everything. thank you!!",
+      "assistant": "You're welcome, and good luck with both. Remember to mention the T^2 error bars in the figure caption.",
+      "candidates": []
+    }
+  ]
+}

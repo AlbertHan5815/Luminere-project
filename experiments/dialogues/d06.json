@@ -1,0 +1,249 @@
+{
+  "id": "d06",
+  "category": "file_editing",
+  "title": "Junior data analyst resume, a cover letter draft, then fitting the resume on one page",
+  "setting": "Priya Sharan, a recent economics graduate in Columbus, Ohio, is applying for a Junior Data Analyst role at Hollis & Reed Logistics. She keeps resume.md (exported to PDF with Pandoc), cover_letter.docx and the saved job posting in one folder and works with an assistant that can open her files and search the web.",
+  "themes": {
+    "A": "Edit resume.md for the Junior Data Analyst application: quantified bullets, ATS keywords, one-page fit",
+    "B": "Draft cover_letter.docx for the Hollis & Reed Logistics application"
+  },
+  "shifts": [
+    {"round": 9, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 18, "from": "B", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "Hi! Applying for a junior data analyst job at Hollis & Reed Logistics, deadline is Friday. Can you open my resume.md and the posting I saved and tell me what's weakest?",
+      "assistant": "Your Experience bullets describe duties ('Responsible for weekly reports', 'Helped with data entry') instead of results, and the posting's required skills - SQL, Excel, Power BI or Tableau - only show up in a comma list under Skills. I'd start by rewriting the three Northfield Credit Union bullets with numbers.",
+      "candidates": [
+        {"id": "d06-r01-c1", "kind": "file", "text": "resume.md - Markdown resume (58 lines): header, Summary, Experience (Northfield Credit Union data intern, OSU library assistant), Projects, Skills, Education", "tokens": 640, "theme": "A", "gold": "needed"},
+        {"id": "d06-r01-c2", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "needed"},
+        {"id": "d06-r01-c3", "kind": "web_search", "text": "web search: data analyst resume bullet examples - results: 'Data Analyst Resume Examples for 2026 (Resume Worded)', 'How to Write Resume Bullet Points (Indeed)', '120 Resume Action Verbs'", "tokens": 720, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "ok lets do the credit union bullets first. I did the monthly loan delinquency report, cleaned member data in excel, and built a dashboard they didn't have before. not sure about numbers",
+      "assistant": "Your internship wrap-up notes have the numbers, so: 'Automated the monthly loan delinquency report with SQL and an Excel template, cutting prep time from 2 days to 3 hours', 'Cleaned and deduplicated 18,000 member records in Power Query', and 'Built a Tableau dashboard of delinquency by branch, used weekly by 4 branch managers'.",
+      "candidates": [
+        {"id": "d06-r02-c1", "kind": "file", "text": "resume.md - Experience: 'Data Intern, Northfield Credit Union (Jun-Aug 2025)' with 3 duty-style bullets", "tokens": 640, "theme": "A", "gold": "needed"},
+        {"id": "d06-r02-c2", "kind": "memory", "text": "earlier chat (Aug 2025): internship wrap-up notes - delinquency report prep 2 days -> ~3 hours; dashboard used by 4 branch managers; deduped ~18k member records", "tokens": 160, "theme": "A", "gold": "needed"},
+        {"id": "d06-r02-c3", "kind": "web_page", "text": "https://www.themuse.com/advice/how-to-quantify-your-resume-bullets-when-you-dont-work-with-numbers - 'How to Quantify Your Resume Bullets' (The Muse)", "tokens": 2300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "love those. now Projects - I have the NYC taxi analysis and a kaggle thing on airline delays, both read like class assignments",
+      "assistant": "Lead each project with the question and the result: 'Analyzed 11.8M 2023 NYC taxi trips in Python and SQLite; airport trips were 6% of rides but 19% of fare revenue' and 'Predicted flight delays over 15 minutes with XGBoost (validation AUC 0.81) on 2019-2023 BTS on-time data'.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d06-r03-c1", "kind": "file", "text": "resume.md - Projects: 'NYC Taxi Fare Analysis (course project)', 'Airline Delay Prediction (Kaggle)', 2 bullets each", "tokens": 640, "theme": "A", "gold": "needed"},
+        {"id": "d06-r03-c2", "kind": "file", "text": "projects/nyc-taxi/README.md - NYC TLC 2023 yellow-cab trips (11.8M rows): notebook overview, findings on airport trips, fare revenue and tipping", "tokens": 950, "theme": "A", "gold": "needed"},
+        {"id": "d06-r03-c3", "kind": "web_page", "text": "https://www.kaggle.com/code/priyasharan/flight-delay-xgboost - 'Flight Delay Prediction with XGBoost' (Kaggle notebook, BTS on-time data 2019-2023, validation AUC 0.81)", "tokens": 3600, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "what keywords will the ATS look for? I think they use Workday",
+      "assistant": "The posting's terms are SQL, Excel (pivot tables, XLOOKUP), Power BI or Tableau, KPI reporting, data validation, stakeholder communication and statistics; your resume has SQL, Excel, Tableau and statistics but never says pivot tables, XLOOKUP, KPI reporting, data validation or stakeholder. Workday parses a single-column PDF like yours fine, so the work is matching those exact terms.",
+      "candidates": [
+        {"id": "d06-r04-c1", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "needed"},
+        {"id": "d06-r04-c2", "kind": "web_search", "text": "web search: Workday ATS resume parsing - results: 'Workday ATS: How It Reads Your Resume (Jobscan)', 'Does Workday accept PDF resumes?', 'ATS-friendly resume format guide'", "tokens": 780, "theme": "A", "gold": "useful"},
+        {"id": "d06-r04-c3", "kind": "web_page", "text": "https://www.jobscan.co/blog/workday-applicant-tracking-system/ - 'Workday ATS: Tips to Get Your Resume Past It' (Jobscan blog)", "tokens": 3100, "theme": "A", "gold": "useful"},
+        {"id": "d06-r04-c4", "kind": "web_search", "text": "web search: Hollis & Reed Workday - results: 'Workday - Sign In (wd5.myworkday.com/hollisreed)', 'Hollis & Reed employee benefits portal', 'Driver timesheet help'", "tokens": 450, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "problem: I don't really know Power BI, we used Tableau in class. can I still list it?",
+      "assistant": "Only as far as you've actually used it: your notes say you finished two PL-300 learning modules and built a practice sales report, so 'Power BI (basic, Microsoft Learn PL-300 modules)' is honest. The posting asks for 'Power BI or Tableau', so Tableau already covers the requirement.",
+      "candidates": [
+        {"id": "d06-r05-c1", "kind": "memory", "text": "earlier chat (Feb 2026): finished the first two Microsoft Learn PL-300 modules; built a practice sales report in Power BI Desktop", "tokens": 110, "theme": "A", "gold": "needed"},
+        {"id": "d06-r05-c2", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "ok put it that way. next the skills section, it's one giant comma list rn",
+      "assistant": "Grouped it into three lines: 'Data and querying: SQL (PostgreSQL, SQLite), Python (pandas, matplotlib)'; 'BI and spreadsheets: Tableau, Excel (pivot tables, XLOOKUP, Power Query), Power BI (basic)'; 'Methods: data cleaning, data validation, KPI reporting, regression, A/B testing'. That gets the posting's exact terms in without padding.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d06-r06-c1", "kind": "file", "text": "resume.md - Skills: one line of 19 comma-separated tools and soft skills", "tokens": 640, "theme": "A", "gold": "needed"},
+        {"id": "d06-r06-c2", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "useful"},
+        {"id": "d06-r06-c3", "kind": "web_page", "text": "https://www.indeed.com/career-advice/resumes-cover-letters/how-to-list-skills-on-resume - 'How To List Skills on a Resume (With Examples)' (Indeed)", "tokens": 2600, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "is the summary at the top even worth keeping? someone on reddit said summaries are dead",
+      "assistant": "For a junior role a two-line summary still helps a recruiter skim, as long as it's specific. I'd cut 'Hard-working team player passionate about data' and write: 'Economics graduate (Ohio State, 2026) who automated monthly credit-union reporting with SQL and Excel and presented KPI dashboards to branch stakeholders.'",
+      "candidates": [
+        {"id": "d06-r07-c1", "kind": "file", "text": "resume.md - Summary: 3-line paragraph beginning 'Hard-working team player passionate about data'", "tokens": 640, "theme": "A", "gold": "needed"},
+        {"id": "d06-r07-c2", "kind": "web_search", "text": "web search: is a resume summary necessary 2026 - results: 'Resume Summary vs. Objective (Harvard FAS Mignone Center)', 'Do recruiters read resume summaries?', 'Entry-level resume summary examples'", "tokens": 760, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "add github and linkedin to the header: github.com/priya-s-data and linkedin.com/in/priyasharan. will they be clickable in the pdf?",
+      "assistant": "Added both to the header line as Markdown autolinks (<https://github.com/priya-s-data>), which Pandoc turns into working links in the PDF. Its default LaTeX template hides link colors unless you pass '-V colorlinks', so they'll look like plain text but still click through.",
+      "candidates": [
+        {"id": "d06-r08-c1", "kind": "file", "text": "resume.md - header block: name, Columbus OH, phone, email (no profile links yet)", "tokens": 640, "theme": "A", "gold": "needed"},
+        {"id": "d06-r08-c2", "kind": "doc", "text": "Pandoc User's Guide 3.x - sections 'Links' (automatic links) and 'Variables for LaTeX' (colorlinks, linkcolor, urlcolor)", "tokens": 7400, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "ok resume's good enough for now, let's switch to the cover letter. cover_letter.docx is from the career center template and it's super generic",
+      "assistant": "The draft is the template almost verbatim: it opens with 'I am writing to apply for the position advertised' and never names Hollis & Reed or the Junior Data Analyst role. I'd rebuild it in three short paragraphs - why this company, the credit-union reporting story, and what you'd bring to their operations reporting.",
+      "candidates": [
+        {"id": "d06-r09-c1", "kind": "file", "text": "cover_letter.docx - 1 page, 4 paragraphs from 'OSU Career Services Cover Letter Template v2'; name and address in a header text box", "tokens": 480, "theme": "B", "gold": "needed"},
+        {"id": "d06-r09-c2", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "useful"},
+        {"id": "d06-r09-c3", "kind": "web_page", "text": "https://www.jobscan.co/blog/workday-applicant-tracking-system/ - 'Workday ATS: Tips to Get Your Resume Past It' (Jobscan blog)", "tokens": 3100, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "who do I address it to? the posting just says 'Hiring Team'",
+      "assistant": "The posting says the role reports to the Analytics Manager, and LinkedIn shows Dana Whitfield with that title at Hollis & Reed in Columbus, so 'Dear Ms. Whitfield' is a reasonable bet. If you'd rather not guess, 'Dear Hollis & Reed Analytics Team' is still better than 'To whom it may concern'.",
+      "candidates": [
+        {"id": "d06-r10-c1", "kind": "web_search", "text": "web search: Hollis & Reed Logistics analytics manager Columbus - results: 'Dana Whitfield - Analytics Manager - Hollis & Reed Logistics | LinkedIn', 'Hollis & Reed - Leadership', 'Hollis & Reed Careers'", "tokens": 620, "theme": "B", "gold": "needed"},
+        {"id": "d06-r10-c2", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "needed"},
+        {"id": "d06-r10-c3", "kind": "web_search", "text": "web search: is a resume summary necessary 2026 - results: 'Resume Summary vs. Objective (Harvard FAS Mignone Center)', 'Do recruiters read resume summaries?', 'Entry-level resume summary examples'", "tokens": 760, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "new opening paragraph pls. honestly I like them bc my uncle drove for them for 12 years, and they did that route optimization thing in 2024",
+      "assistant": "Draft: 'Dear Ms. Whitfield, I have known Hollis & Reed through my uncle's twelve years driving for your Midwest fleet, and your 2024 rollout of dynamic route planning, which cut empty miles by 9%, is exactly the kind of data-driven change I want to help measure as your Junior Data Analyst.'",
+      "candidates": [
+        {"id": "d06-r11-c1", "kind": "web_search", "text": "web search: Hollis & Reed route optimization 2024 - results: 'Hollis & Reed Completes Dynamic Routing Rollout' (press release), 'Midwest carrier cuts empty miles 9% with routing software' (FreightWaves)", "tokens": 680, "theme": "B", "gold": "needed"},
+        {"id": "d06-r11-c2", "kind": "web_page", "text": "https://www.hollisreed.com/news/2024-dynamic-routing-rollout - 'Hollis & Reed Completes Dynamic Routing Rollout Across Midwest Fleet'", "tokens": 1500, "theme": "B", "gold": "useful"},
+        {"id": "d06-r11-c3", "kind": "file", "text": "cover_letter.docx - working draft, 1 page; opening paragraph still the template's 'I am writing to apply...'", "tokens": 480, "theme": "B", "gold": "needed"},
+        {"id": "d06-r11-c4", "kind": "file", "text": "resume.md - Markdown resume (64 lines): header with links, Summary, Experience, Projects, Skills (3 groups), Education", "tokens": 700, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "next paragraph is the credit union stuff. but I don't want it to just repeat my resume",
+      "assistant": "Tell it as one short story instead of a list: the delinquency report ate two days every month, you rebuilt it with SQL feeding an Excel template so it takes about three hours, and the branch dashboard you added is used by four managers. Close by tying it to the posting's 'weekly KPI reporting for operations' duty.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d06-r12-c1", "kind": "memory", "text": "earlier chat (today): agreed Northfield bullets - delinquency report 2 days -> 3 hours (SQL + Excel template); 18,000 records deduped; Tableau dashboard for 4 branch managers", "tokens": 150, "theme": "B", "gold": "needed"},
+        {"id": "d06-r12-c2", "kind": "file", "text": "cover_letter.docx - working draft, 1 page; new opening paragraph, template body paragraphs 2-4", "tokens": 480, "theme": "B", "gold": "needed"},
+        {"id": "d06-r12-c3", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "hmm and the last bit?",
+      "assistant": "For the closing paragraph, two sentences are enough: offer something concrete - you'd be glad to walk through the delinquency dashboard in an interview - and thank her for her time. The template's 'I look forward to hearing from you at your earliest convenience' can go.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d06-r13-c1", "kind": "file", "text": "cover_letter.docx - working draft: opening and Northfield paragraphs rewritten, closing paragraph unchanged from template", "tokens": 480, "theme": "B", "gold": "needed"},
+        {"id": "d06-r13-c2", "kind": "web_page", "text": "https://hbr.org/2014/02/how-to-write-a-cover-letter - 'How to Write a Cover Letter' (Harvard Business Review)", "tokens": 2800, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "template font is Garamond 11 but career center says Calibri. does that matter for the ATS at all?",
+      "assistant": "The font itself doesn't matter to the parser; what does matter is that the template puts your name and address in a header text box, which some ATS parsers skip, so I moved them into the first lines of the body. Calibri vs Garamond at 11 pt is just a readability choice.",
+      "candidates": [
+        {"id": "d06-r14-c1", "kind": "file", "text": "cover_letter.docx - working draft, Garamond 11; name, address and phone sit in a header text box", "tokens": 480, "theme": "B", "gold": "needed"},
+        {"id": "d06-r14-c2", "kind": "web_search", "text": "web search: ATS header text box docx parsing - results: 'Why ATS Can't Read Headers, Footers and Text Boxes', 'Uploading a cover letter to Workday: file format tips'", "tokens": 640, "theme": "B", "gold": "useful"},
+        {"id": "d06-r14-c3", "kind": "web_page", "text": "https://www.theverge.com/2023/7/13/microsoft-aptos-default-font-office - 'Microsoft picks Aptos as the new default font for Office'", "tokens": 1400, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "can you read it all back and check the tone? I don't want to sound desperate lol",
+      "assistant": "It reads confident except for two spots: 'I know I don't have much experience, but' in paragraph two and 'any opportunity would mean the world to me' in the closing. With both cut, the letter is 312 words, a good length for one page.",
+      "candidates": [
+        {"id": "d06-r15-c1", "kind": "file", "text": "cover_letter.docx - full draft, Calibri 11, 4 paragraphs, about 340 words", "tokens": 480, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "do they want pdf or docx?",
+      "assistant": "The posting's 'How to apply' section says Workday accepts PDF or Word files up to 5 MB. I'd upload PDF so the layout can't shift, named Sharan_CoverLetter_HollisReed.pdf.",
+      "candidates": [
+        {"id": "d06-r16-c1", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "perfect, saved as pdf. thank you",
+      "assistant": "Nice work - the letter is specific to Hollis & Reed now, which a lot of applicants won't bother with.",
+      "candidates": []
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "ugh. exported the resume with pandoc and it spills onto page 2 by like 6 lines. can we get it back to one page?",
+      "assistant": "Page 2 holds the end of Education plus the 'Relevant Coursework' line; cutting the OSU library job from four bullets to one and dropping coursework saves about seven lines. If you'd rather keep content, adding '-V geometry:margin=0.75in' to the Pandoc command also gets it onto one page.",
+      "candidates": [
+        {"id": "d06-r18-c1", "kind": "file", "text": "resume.md - Markdown resume (64 lines): header with links, Summary, Experience, Projects, Skills (3 groups), Education", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d06-r18-c2", "kind": "file", "text": "resume.pdf - Pandoc (LaTeX) export, 2 pages; page 2 holds 6 lines: end of Education and 'Relevant Coursework'", "tokens": 760, "theme": "A", "gold": "needed"},
+        {"id": "d06-r18-c3", "kind": "file", "text": "cover_letter.docx - final draft, 312 words, addressed to Dana Whitfield", "tokens": 480, "theme": "B", "gold": "stale"},
+        {"id": "d06-r18-c4", "kind": "doc", "text": "Pandoc User's Guide 3.x - section 'Variables for LaTeX' (geometry, fontsize, mainfont, linestretch)", "tokens": 7400, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "cut coursework and make library one bullet. I want to keep 11pt though, 10 looks tiny",
+      "assistant": "Done: the library job now has one bullet ('Train new student assistants on the ILLiad interlibrary-loan system') and coursework is gone, which brings it back to one page at 11 pt with about a line to spare. If later edits push it over again, '-V geometry:margin=0.8in' buys three or four more lines without shrinking the font.",
+      "candidates": [
+        {"id": "d06-r19-c1", "kind": "file", "text": "resume.md - Experience: 'Library Assistant, Ohio State University Libraries (2023-present)' with 4 bullets; Education with 'Relevant Coursework' line", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d06-r19-c2", "kind": "memory", "text": "earlier chat (today): cover letter finished - 312 words, Calibri 11, addressed to Ms. Whitfield, saved as Sharan_CoverLetter_HollisReed.pdf", "tokens": 120, "theme": "B", "gold": "stale"},
+        {"id": "d06-r19-c3", "kind": "web_search", "text": "web search: pandoc resume one page margins - results: 'Setting page margins in Pandoc with geometry', 'Fitting a LaTeX resume on one page', 'pandoc -V fontsize and mainfont options'", "tokens": 690, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "now a consistency pass: dates, tenses, periods at the end of bullets, anything sloppy",
+      "assistant": "Three fixes: dates mixed 'Jun 2025' and 'June 2025' (now all 'Jun 2025'), the header says 'Columbus OH' while Education says 'Columbus, Ohio' (now 'Columbus, OH' in both), and only two bullets ended with periods (removed). Tenses were already consistent: past for finished roles, present for the library job.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d06-r20-c1", "kind": "file", "text": "resume.md - one-page version (60 lines): library job trimmed to one bullet, coursework line removed", "tokens": 680, "theme": "A", "gold": "needed"},
+        {"id": "d06-r20-c2", "kind": "web_page", "text": "https://owl.purdue.edu/owl/job_search_writing/resumes_and_vitas/resume_design.html - 'Resume Design' (Purdue OWL)", "tokens": 1900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "after all the cutting, does it still hit the keywords from the posting?",
+      "assistant": "Yes: SQL, Excel, pivot tables, XLOOKUP, Tableau, Power BI, data validation, KPI reporting and stakeholder all still appear. 'Statistics' only lived in the coursework line you cut, so I added it to the Methods group.",
+      "candidates": [
+        {"id": "d06-r21-c1", "kind": "file", "text": "resume.md - one-page version (60 lines): library job trimmed to one bullet, coursework line removed", "tokens": 680, "theme": "A", "gold": "needed"},
+        {"id": "d06-r21-c2", "kind": "file", "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "tokens": 520, "theme": "*", "gold": "needed"},
+        {"id": "d06-r21-c3", "kind": "memory", "text": "earlier chat (today): ATS term list from the posting - SQL, Excel, pivot tables, XLOOKUP, Power BI or Tableau, KPI reporting, data validation, stakeholder, statistics", "tokens": 120, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "exporting the final one now. thanks so much for today!!",
+      "assistant": "Good luck with Hollis & Reed - upload the one-page resume PDF and the cover letter together before Friday's deadline.",
+      "candidates": []
+    }
+  ]
+}

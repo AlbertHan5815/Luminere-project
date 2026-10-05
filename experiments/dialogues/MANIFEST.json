@@ -1,0 +1,112 @@
+{
+  "frozen_at": "2026-10-05T13:10:35Z",
+  "base_commit": "aca8a854894795c3f5589ce98b41b27d82cc7d0a",
+  "note": "Corpus frozen before any gating replay. Do not edit d01-d20.json after this file is written.",
+  "files": [
+    {
+      "path": "experiments/dialogues/d01.json",
+      "sha256": "1a6ed409afaf2144da2c4198c0f91ba79ccc8428937080bd9295d3dccb3ac6b1",
+      "bytes": 26234
+    },
+    {
+      "path": "experiments/dialogues/d02.json",
+      "sha256": "b94fe60d3a5cf2c91f134361530bc92862d3fd20e9f1d7ba9f7559a5393b4233",
+      "bytes": 25744
+    },
+    {
+      "path": "experiments/dialogues/d03.json",
+      "sha256": "6a81b5e19ed5698c9e834f71d58496ee5ccc8b77614eb5fd424f620d2c288a76",
+      "bytes": 25741
+    },
+    {
+      "path": "experiments/dialogues/d04.json",
+      "sha256": "2d86a10ea26f8541012c7a793f0df35f45065ad6b127345c19930d6fa887eb73",
+      "bytes": 27770
+    },
+    {
+      "path": "experiments/dialogues/d05.json",
+      "sha256": "5f71b2455b9a4df4130421b13b542f08fe42e1db4d8f1625c0248a5e486d3518",
+      "bytes": 26622
+    },
+    {
+      "path": "experiments/dialogues/d06.json",
+      "sha256": "6f686e1e4dd57e3743cab06b627f8eb3f752c2bbb93e027b1103b4f0eb66aaf7",
+      "bytes": 25014
+    },
+    {
+      "path": "experiments/dialogues/d07.json",
+      "sha256": "b60c5746f3bea374f76368f9e2f698239553ea2be4ba18f0779700c532936ade",
+      "bytes": 23807
+    },
+    {
+      "path": "experiments/dialogues/d08.json",
+      "sha256": "c234cbc976eee44a7ac1c7d4622c43fdc0825d9691947fb4206743ebdb14ee0a",
+      "bytes": 23613
+    },
+    {
+      "path": "experiments/dialogues/d09.json",
+      "sha256": "5f32f52f3d7355004baabe68ee95e7e34b6b29771418d16a01b3ada6cfd9e71d",
+      "bytes": 24251
+    },
+    {
+      "path": "experiments/dialogues/d10.json",
+      "sha256": "15ce767ccb55ded06d3d39cf90696035d161728be494f0f2544fef416284913c",
+      "bytes": 21628
+    },
+    {
+      "path": "experiments/dialogues/d11.json",
+      "sha256": "f9e4077d969f02aa583b28d2bf53c05d5c3466b80210aa15775ff3577b87087c",
+      "bytes": 23066
+    },
+    {
+      "path": "experiments/dialogues/d12.json",
+      "sha256": "a1838e96d0074c8f3bd8bef690fdc42931668af9cb8109d7eb914033ced615cc",
+      "bytes": 20103
+    },
+    {
+      "path": "experiments/dialogues/d13.json",
+      "sha256": "494988771f68dc79590add5ef389efc5be8085d22405a8043bcce6d4d3e03bf6",
+      "bytes": 21113
+    },
+    {
+      "path": "experiments/dialogues/d14.json",
+      "sha256": "420b5ea34d486696efbabf02bb34f50bf9895aa1b6ad213433e9fed947ef2172",
+      "bytes": 19624
+    },
+    {
+      "path": "experiments/dialogues/d15.json",
+      "sha256": "515890aa37a9923e4519aded3b175bf5f3789a7e25d4eb9b680c5441e5c73b35",
+      "bytes": 18198
+    },
+    {
+      "path": "experiments/dialogues/d16.json",
+      "sha256": "21f995298516b73436e65af6a3a12a899017511fa8989f14cfb1bd00f9ff8120",
+      "bytes": 19783
+    },
+    {
+      "path": "experiments/dialogues/d17.json",
+      "sha256": "335ebcb6a94ad51d9e391e55dea973901e844c06d2411cc27e243d08158af80a",
+      "bytes": 18484
+    },
+    {
+      "path": "experiments/dialogues/d18.json",
+      "sha256": "6238a55e088f8b635241a4e2b96072ad8f0db2a0b93280a06d2d871f637156fa",
+      "bytes": 18628
+    },
+    {
+      "path": "experiments/dialogues/d19.json",
+      "sha256": "81a2df32239b49073aa3cd6f87ed8aaf2f63d14c637be86cf82184de295f06a0",
+      "bytes": 18221
+    },
+    {
+      "path": "experiments/dialogues/d20.json",
+      "sha256": "01f5ac722c8bb6a77a4b9721b4ec6f3365db3b1f3b3bf80889d2d04ff9746e46",
+      "bytes": 19287
+    },
+    {
+      "path": "experiments/dialogues/GUIDELINE.md",
+      "sha256": "cd323d85b686a11672bce4785860b88779b6891548d8b0138fae8bba800a7ac8",
+      "bytes": 8692
+    }
+  ]
+}

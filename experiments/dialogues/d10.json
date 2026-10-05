@@ -1,0 +1,241 @@
+{
+  "id": "d10",
+  "category": "file_editing",
+  "title": "Family reunion budget and guest list, the weekend itinerary, then a venue price change",
+  "setting": "Rosa Delgado is organizing her family's reunion at Cedar Hollow Lodge near Lake Geneva, Wisconsin (June 18-20, 2027). She keeps budget.xlsx, guests.csv, vendor quotes and itinerary.md in a shared folder and works with an assistant that can open those files, search the web, and recall earlier chats.",
+  "themes": {
+    "A": "Fix budget.xlsx and clean guests.csv for the Delgado reunion: totals, per-person cost, RSVPs, payments, dietary counts",
+    "B": "Write itinerary.md for the reunion weekend: airport shuttles, daily schedule, meals, driving and packing notes"
+  },
+  "shifts": [
+    {"round": 8, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 16, "from": "B", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "Hi! doing the budget for our family reunion (Delgado reunion, June 18-20 2027). budget.xlsx has a Costs sheet but the total looks wrong, can you check?",
+      "assistant": "On the Costs sheet the Total cell is =SUM(E2:E14), but the line items run to row 17, so T-shirts ($612), the photo booth ($480) and the cleaning fee ($150) are left out. Changing it to =SUM(E2:E17) gives $9,284 instead of $8,042.",
+      "candidates": [
+        {"id": "d10-r01-c1", "kind": "file", "text": "budget.xlsx - sheets: Costs (17 line items; Item, Vendor, Unit cost, Qty, Total), Payments (empty), Notes", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d10-r01-c2", "kind": "file", "text": "budget_2023_reunion.xlsx - Albuquerque reunion budget, 14 line items, 62 attendees", "tokens": 1300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "ok fixed. how do I get a cost per person? kids under 12 count as half",
+      "assistant": "Import guests.csv as a 'guests' sheet, then Headcount = COUNTIFS(guests!D:D,\"adult\",guests!E:E,\"yes\") + 0.5*COUNTIFS(guests!D:D,\"child\",guests!E:E,\"yes\") and Per person = Total / Headcount. In guests.csv age_group is column D and rsvp is column E, so those ranges line up after the import.",
+      "candidates": [
+        {"id": "d10-r02-c1", "kind": "file", "text": "budget.xlsx - sheets: Costs (17 line items, Total =SUM(E2:E17)), Payments (empty), Notes", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d10-r02-c2", "kind": "file", "text": "guests.csv - 84 rows: name, household, email, age_group, rsvp, dietary, arriving_from", "tokens": 2100, "theme": "A", "gold": "needed"},
+        {"id": "d10-r02-c3", "kind": "web_page", "text": "https://support.microsoft.com/en-us/office/countifs-function-dda3dc6e-f74e-4aee-88bc-aa8c2a866842 - 'COUNTIFS function' (Microsoft Support)", "tokens": 1800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "guests.csv is a mess tbh, rsvp column has yes/Yes/Y/maybe/blank. can you clean that first",
+      "assistant": "Normalized rsvp to yes / no / maybe / pending: 51 yes, 9 no, 11 maybe, and 13 blanks set to pending. Three people appear twice - Rafael Ortega, Carmen Delgado and Tasha Brooks - because they answered both the Google Form and by text; want me to merge those?",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d10-r03-c1", "kind": "file", "text": "guests.csv - 84 rows: name, household, email, age_group, rsvp, dietary, arriving_from", "tokens": 2100, "theme": "A", "gold": "needed"},
+        {"id": "d10-r03-c2", "kind": "file", "text": "rsvp_form_export.csv - Google Form responses, 37 rows (timestamp, name, attending, adults, kids)", "tokens": 900, "theme": "A", "gold": "useful"},
+        {"id": "d10-r03-c3", "kind": "memory", "text": "earlier chat (Sep 2026): Tia Carmen replied by text - coming with 2 guests, needs a ground-floor room", "tokens": 100, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "yes merge, keep whichever row has more info. and Tia Carmen is 3 people not 1",
+      "assistant": "Merged the three duplicates and added two rows for Carmen's guests, since the sheet is one row per person - 83 rows now. Confirmed: 50 people, 39 adults and 11 kids, which is 44.5 adult-equivalents, so per person comes to $208.63.",
+      "candidates": [
+        {"id": "d10-r04-c1", "kind": "file", "text": "guests.csv - 84 rows, rsvp normalized to yes/no/maybe/pending", "tokens": 2100, "theme": "A", "gold": "needed"},
+        {"id": "d10-r04-c2", "kind": "file", "text": "budget.xlsx - Costs total $9,284; new Headcount and Per person cells linked to a 'guests' sheet", "tokens": 1500, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "$208 a person?? last reunion was way less. what's driving it",
+      "assistant": "The lodge is $4,200 of the $9,284 (45%), while in 2023 the venue was a $1,600 park pavilion; catering is next at $2,380 for three meals. In 2023 the per-person cost was $112 with 62 attendees.",
+      "candidates": [
+        {"id": "d10-r05-c1", "kind": "file", "text": "budget.xlsx - Costs (17 line items, total $9,284), Per person $208.63, Payments (empty)", "tokens": 1500, "theme": "A", "gold": "needed"},
+        {"id": "d10-r05-c2", "kind": "file", "text": "budget_2023_reunion.xlsx - Albuquerque reunion budget, 14 line items, 62 attendees", "tokens": 1300, "theme": "A", "gold": "needed"},
+        {"id": "d10-r05-c3", "kind": "file", "text": "quotes/cedar_hollow_lodge_quote.pdf - Cedar Hollow Lodge, June 18-20 2027: $4,200, $1,000 deposit due Jan 15, check-in 3 pm, checkout 11 am", "tokens": 800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "ok. can we add a column for who already paid? some people sent money on venmo",
+      "assistant": "Added the Payments sheet: household, adult-equivalents, owed (= per person x adult-equivalents), paid, and balance (= owed - paid). Matching the Venmo export by name and note, 9 households have paid $2,140 so far.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d10-r06-c1", "kind": "file", "text": "budget.xlsx - Costs (17 line items, total $9,284), Per person $208.63, Payments (empty)", "tokens": 1500, "theme": "A", "gold": "needed"},
+        {"id": "d10-r06-c2", "kind": "file", "text": "venmo_statement_2026-09.csv - 14 transactions, notes like 'reunion - Ortega fam', 'tshirts + reunion'", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d10-r06-c3", "kind": "file", "text": "guests.csv - 83 rows, one per person, household column", "tokens": 2050, "theme": "A", "gold": "useful"},
+        {"id": "d10-r06-c4", "kind": "file", "text": "taxes/2025_venmo_1099-K.pdf - Venmo 1099-K tax form for 2025", "tokens": 600, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "how many vegetarians do I tell the caterer",
+      "assistant": "Among the 50 confirmed there are 6 vegetarian, 2 vegan, 1 gluten-free and 1 no-shellfish, and the 11 maybes include 2 more vegetarians. Lupe's menu does a vegan version of every vegetarian plate, so I'd order 10 vegetarian (vegan-friendly) plates to cover the vegans and the likely maybes.",
+      "candidates": [
+        {"id": "d10-r07-c1", "kind": "file", "text": "guests.csv - 83 rows, one per person; dietary column (vegetarian, vegan, gluten-free, allergies)", "tokens": 2050, "theme": "A", "gold": "needed"},
+        {"id": "d10-r07-c2", "kind": "file", "text": "quotes/lupes_catering_menu.pdf - Lupe's Catering: menu packages, vegetarian and vegan substitutions, $14-$22 per plate", "tokens": 1100, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "my cousins flying in from Phoenix and Miami keep asking for the plan. airport is MKE, lodge is about an hour away. can you start an itinerary.md",
+      "assistant": "Started itinerary.md with Friday arrivals, Saturday activities and Sunday departures, using the 2023 itinerary's layout. The drive from MKE is about 1 h 12 min via I-43, and your notes say Daniel's family (Phoenix) and Marisol (Miami) both land Friday, June 18, so arrivals and a shuttle plan go first.",
+      "candidates": [
+        {"id": "d10-r08-c1", "kind": "file", "text": "itinerary_2023.md - Albuquerque reunion itinerary: day-by-day tables, shuttle times, hotel and venue addresses", "tokens": 900, "theme": "B", "gold": "useful"},
+        {"id": "d10-r08-c2", "kind": "web_search", "text": "web search: MKE to Cedar Hollow Lodge Lake Geneva WI drive - results: 'Google Maps: MKE to W4210 Cedar Hollow Rd (1 h 12 min via I-43)', 'Lake Geneva airport shuttles'", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d10-r08-c3", "kind": "memory", "text": "earlier chat (Sep 2026): Daniel + family flying PHX->MKE and Marisol MIA->MKE, both on Fri June 18", "tokens": 110, "theme": "B", "gold": "needed"},
+        {"id": "d10-r08-c4", "kind": "file", "text": "budget.xlsx - Costs (17 items, $9,284), Payments (9 households paid $2,140), Notes", "tokens": 1600, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "Daniel lands 12:40, Marisol 3:55pm. one shuttle or two?",
+      "assistant": "Two runs: a 1:30 pm pickup for Daniel's flight and anyone landing before 1, and a 4:45 pm pickup for Marisol's. Kettle Moraine Shuttle charges $165 per van run (up to 10 passengers) from MKE to Lake Geneva, so that's $330 for Friday.",
+      "candidates": [
+        {"id": "d10-r09-c1", "kind": "web_page", "text": "https://www.kmshuttle.com/rates - 'Airport Shuttle Rates - Kettle Moraine Shuttle Co.' (MKE to Lake Geneva, per-van pricing)", "tokens": 1600, "theme": "B", "gold": "needed"},
+        {"id": "d10-r09-c2", "kind": "file", "text": "itinerary.md - draft: Friday / Saturday / Sunday headings, Friday arrivals table", "tokens": 400, "theme": "B", "gold": "needed"},
+        {"id": "d10-r09-c3", "kind": "file", "text": "quotes/lupes_catering_menu.pdf - Lupe's Catering: menu packages, vegetarian and vegan substitutions, $14-$22 per plate", "tokens": 1100, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "put both runs in. saturday is breakfast at the lodge 8-9:30, lake day, then dinner + slideshow at 6",
+      "assistant": "Added Saturday: breakfast 8:00-9:30 in the dining hall, lake day from 10:00 at the lodge beach with the pontoon booked 1:00-4:00 per the lodge's activity sheet, and dinner plus the slideshow at 6:00 pm in the Great Room.",
+      "candidates": [
+        {"id": "d10-r10-c1", "kind": "file", "text": "itinerary.md - draft: Friday arrivals with two shuttle runs; Saturday and Sunday empty", "tokens": 450, "theme": "B", "gold": "needed"},
+        {"id": "d10-r10-c2", "kind": "file", "text": "quotes/cedar_hollow_activities.pdf - lodge activity sheet: beach hours 9-7, pontoon rental 1-4 pm ($240), Great Room projector", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d10-r10-c3", "kind": "memory", "text": "earlier chat (today): dietary counts for Lupe's Catering - order 10 vegetarian/vegan-friendly plates", "tokens": 90, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "now sunday. checkout is 11 per the lodge and people need to get back to MKE",
+      "assistant": "Sunday: brunch 8:30-10:00, cleanup 10:00-10:45 (the quote waives the $150 cleaning fee if trash and dishes are done), checkout 11:00, and a shuttle at 11:15 that reaches MKE around 12:30, which works for flights leaving after 2:00 pm.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d10-r11-c1", "kind": "file", "text": "itinerary.md - Friday arrivals and Saturday schedule filled in; Sunday empty", "tokens": 600, "theme": "B", "gold": "needed"},
+        {"id": "d10-r11-c2", "kind": "file", "text": "quotes/cedar_hollow_lodge_quote.pdf - Cedar Hollow Lodge, June 18-20 2027: $4,200, $1,000 deposit due Jan 15, check-in 3 pm, checkout 11 am", "tokens": 800, "theme": "B", "gold": "needed"},
+        {"id": "d10-r11-c3", "kind": "web_search", "text": "web search: how early to arrive MKE domestic flight - results: 'Milwaukee Mitchell Airport security wait times', 'TSA: arrive 2 hours before domestic flights'", "tokens": 600, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "can you make a short version for the family group chat? nobody's reading a whole md file",
+      "assistant": "Fri: shuttles from MKE at 1:30 and 4:45, check-in from 3, pizza at 7. Sat: breakfast 8, lake day with pontoon 1-4, dinner + slideshow 6. Sun: brunch 8:30, cleanup 10, checkout 11, shuttle to MKE 11:15.",
+      "candidates": [
+        {"id": "d10-r12-c1", "kind": "file", "text": "itinerary.md - Friday to Sunday schedule with shuttle runs, meals and lake day (74 lines)", "tokens": 750, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "friday dinner I just wrote 'pizza'. who even delivers out there",
+      "assistant": "Harbor Pizza Co. in Lake Geneva delivers within 12 miles and the lodge is about 7 miles out; their party menu lists 16-inch pies at $21. For about 50 people plan on 16 pizzas, so roughly $336 plus tip.",
+      "candidates": [
+        {"id": "d10-r13-c1", "kind": "web_search", "text": "web search: pizza delivery Lake Geneva WI large order - results: 'Harbor Pizza Co. - Order Online', 'Lakeside Slice - Menu', 'Best pizza in Lake Geneva (Tripadvisor)'", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d10-r13-c2", "kind": "web_page", "text": "https://www.harborpizzaco.com/party-menu - 'Party & Catering Menu - Harbor Pizza Co.' (delivery radius, large orders)", "tokens": 1400, "theme": "B", "gold": "needed"},
+        {"id": "d10-r13-c3", "kind": "web_page", "text": "https://www.pizzeria-du-lac.ch/ - 'Pizzeria du Lac - takeaway pizza, Geneva' (Switzerland)", "tokens": 900, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "ok and the car stuff?",
+      "assistant": "If you mean the drivers: your notes say Daniel is renting a minivan at MKE and Uncle Ray is driving up from Chicago with the grills, so I added a 'Driving and parking' section with the lodge address, the 1 h 12 min route from MKE, and the lodge's 12 parking spaces plus grass overflow.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d10-r14-c1", "kind": "memory", "text": "earlier chat (Sep 2026): Daniel renting a minivan at MKE; Uncle Ray driving up from Chicago Fri morning with 2 grills", "tokens": 120, "theme": "B", "gold": "needed"},
+        {"id": "d10-r14-c2", "kind": "file", "text": "quotes/cedar_hollow_lodge_quote.pdf - Cedar Hollow Lodge, June 18-20 2027: $4,200, $1,000 deposit due Jan 15, check-in 3 pm, checkout 11 am", "tokens": 800, "theme": "B", "gold": "needed"},
+        {"id": "d10-r14-c3", "kind": "file", "text": "itinerary.md - Friday to Sunday schedule with shuttle runs, meals, lake day and Friday pizza (78 lines)", "tokens": 800, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "add Uncle Ray's grills to a who-brings-what list at the bottom",
+      "assistant": "Added a 'Who brings what' list: Uncle Ray - 2 grills and propane; Rosa - slideshow laptop. The activity sheet says the Great Room projector has an HDMI input but no cable, so I put an HDMI cable under your name too.",
+      "candidates": [
+        {"id": "d10-r15-c1", "kind": "file", "text": "itinerary.md - schedule plus 'Driving and parking' section (91 lines)", "tokens": 900, "theme": "B", "gold": "needed"},
+        {"id": "d10-r15-c2", "kind": "file", "text": "quotes/cedar_hollow_activities.pdf - lodge activity sheet: beach hours 9-7, pontoon rental 1-4 pm ($240), Great Room projector", "tokens": 900, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "A",
+      "user": "bad news. Cedar Hollow just emailed, lodge is now $5,100 because of a new peak-season rate. what does that do to per person?",
+      "assistant": "The lodge line goes from $4,200 to $5,100, so the total rises from $9,284 to $10,184 and per person from $208.63 to $228.85 at 44.5 adult-equivalents. The 9 households that already paid would each owe about $20 more per adult.",
+      "candidates": [
+        {"id": "d10-r16-c1", "kind": "file", "text": "budget.xlsx - Costs (17 items, $9,284), Payments (9 households paid $2,140), Notes", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d10-r16-c2", "kind": "file", "text": "emails/2026-10-05_cedar_hollow_rate_update.eml - 'Updated 2027 peak-season rate': Fri-Sun now $5,100, deposit unchanged", "tokens": 450, "theme": "A", "gold": "needed"},
+        {"id": "d10-r16-c3", "kind": "file", "text": "itinerary.md - schedule, 'Driving and parking', 'Who brings what' (96 lines)", "tokens": 950, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "A",
+      "user": "ugh. also the shuttles and the friday pizza aren't in the budget at all, add them",
+      "assistant": "Added Shuttle (3 van runs x $165 = $495) and Friday pizza (16 x $21 = $336 plus a $40 delivery tip), so the total is now $11,055 and per person $248.43. That's about $40 more per adult than the $208.63 we had before the rate change.",
+      "candidates": [
+        {"id": "d10-r17-c1", "kind": "file", "text": "budget.xlsx - Costs (17 items, lodge now $5,100, total $10,184), Per person $228.85, Payments", "tokens": 1600, "theme": "A", "gold": "needed"},
+        {"id": "d10-r17-c2", "kind": "memory", "text": "earlier chat (today): shuttle plan - 2 runs Fri (1:30, 4:45) + 1 run Sun 11:15 at $165 per van; pizza 16 x 16-inch at $21", "tokens": 140, "theme": "A", "gold": "needed"},
+        {"id": "d10-r17-c3", "kind": "file", "text": "itinerary_2023.md - Albuquerque reunion itinerary: day-by-day tables, shuttle times, hotel and venue addresses", "tokens": 900, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "people are gonna be mad. how do we bring it down without dropping the lodge",
+      "assistant": "Three easy cuts: the photo booth ($480), Sunday's catered brunch ($690, could be a potluck), and the $150 cleaning fee, which the lodge quote waives if trash and dishes are done - you already planned a cleanup slot Sunday at 10. All three together bring the total to $9,735, or $218.76 per person.",
+      "candidates": [
+        {"id": "d10-r18-c1", "kind": "file", "text": "budget.xlsx - Costs (19 items, total $11,055), Per person $248.43, Payments", "tokens": 1700, "theme": "A", "gold": "needed"},
+        {"id": "d10-r18-c2", "kind": "file", "text": "quotes/cedar_hollow_lodge_quote.pdf - Cedar Hollow Lodge, June 18-20 2027: $4,200, $1,000 deposit due Jan 15, check-in 3 pm, checkout 11 am", "tokens": 800, "theme": "A", "gold": "needed"},
+        {"id": "d10-r18-c3", "kind": "web_search", "text": "web search: family reunion cost saving ideas - results: 'Family Reunion Budget Tips (Reunions Magazine)', '15 Ways to Cut Family Reunion Costs'", "tokens": 650, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "cut the photo booth and the cleaning fee, but sunday catering stays, my mom will riot without a real brunch",
+      "assistant": "Done: the photo booth and cleaning fee are off and Sunday brunch stays, so the total is $10,425 and per person $234.27. On the Payments sheet the 9 paid households now owe $25.64 more per adult-equivalent.",
+      "candidates": [
+        {"id": "d10-r19-c1", "kind": "file", "text": "budget.xlsx - Costs (19 items, total $11,055), Per person $248.43, Payments", "tokens": 1700, "theme": "A", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "can you write the message to the family about the new price? short and not whiny",
+      "assistant": "Draft: 'Hi familia! Cedar Hollow raised its 2027 rate by $900, so we dropped the photo booth and we'll do the cleanup ourselves to skip the cleaning fee. New cost: $234 per adult, half for kids under 12. If you've already paid, your small balance is on the sheet - anytime before Jan 15 is fine. Can't wait to see everyone!'",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d10-r20-c1", "kind": "file", "text": "budget.xlsx - Costs (17 items, total $10,425), Per person $234.27, Payments balances updated", "tokens": 1650, "theme": "A", "gold": "needed"},
+        {"id": "d10-r20-c2", "kind": "memory", "text": "earlier chat (Sep 2026): first family announcement said 'about $200 per adult, final number by October'", "tokens": 90, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "perfect, sending it. thank you!!",
+      "assistant": "You're welcome - and the $1,000 lodge deposit is due January 15, so collecting those balances before then keeps you from fronting it yourself.",
+      "candidates": []
+    }
+  ]
+}
