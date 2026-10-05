@@ -23,6 +23,31 @@ Copy this block to the **top** of the log (newest first):
 
 ## Log
 
+### 2026-10-05 — Simulated C0 vs C3 pilot (V3)
+
+- **Phase:** experiment (simulated pilot)
+- **Worked on:**
+  - Froze 20 multi-theme dialogues (coding, file editing, studying, daily quick ask), 21–22 rounds each, with gold-labeled candidate fetches
+  - Second annotation on 120 items, Cohen's kappa 0.86
+  - Replayed every transcript under C0 (no gate) and C3 (full skill at commit aca8a85, lexical τ = 0.35)
+  - CLI determinism check on d01 and d16: 0 decision mismatches
+  - Wrote `paper/experiment.md` from the measured ledger
+- **Decisions:**
+  - Working constants were not retuned on this corpus
+  - H1 is only a token-saving result: C3 kept 0 tokens, so H2 failed
+  - 360 false-positive shifts were the main source of abandoned-theme blocks
+  - C1, C2, and C4 remain unrun; H4 and H5 are not tested
+- **Files touched:**
+  - `experiments/dialogues/`, `experiments/dialogue_record.md`, `experiments/harness/`, `experiments/runs/`, `experiments/results/`
+  - `paper/experiment.md`, `paper/figures/exp_*.svg`
+  - `PLAN_BOOK.md` §4 (step 8)
+  - `DEVELOPMENT_DIARY.md`
+- **Next:**
+  - Fit τ, length skip, and shift detection on a labeled validation set that includes files larger than 1,500 tokens
+  - Then C1/C2 on this corpus, and a live-agent utility check on a coding subset
+
+---
+
 ### 2026-09-05 — References cleaned to paper-ready format
 
 - **Phase:** paper design

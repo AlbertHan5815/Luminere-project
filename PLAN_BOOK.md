@@ -413,9 +413,9 @@ A conservative gate can look “efficient” by fetching less and then failing t
 
 > Update this section whenever build order, file layout, or evaluation protocol changes. Put the dated narrative in the diary.
 
-**Phase now:** scaffolding — Python skill v1 is runnable from the CLI. Formal ablation C0–C4 has **not** started.
+**Phase now:** simulated pilot (C0 vs C3) — 20 frozen dialogues replayed with and without the gate. Formal C1/C2/C4 and live-agent utility tests have **not** started.
 
-**Last change:** 1 September 2026 — project skill at `.cursor/skills/dialogue-state-gating/` (F1–F10, basic F7/F8).
+**Last change:** 5 October 2026 — simulated C0 vs C3 experiment on `luminere-project_V3`.
 
 ### 4.1 Repository layout
 
@@ -423,6 +423,7 @@ A conservative gate can look “efficient” by fetching less and then failing t
 dialogue-state-gating-research/
   PLAN_BOOK.md
   DEVELOPMENT_DIARY.md
+  paper/experiment.md
   .cursor/skills/dialogue-state-gating/   ← Cursor project skill
     SKILL.md
     scripts/
@@ -438,7 +439,12 @@ dialogue-state-gating-research/
       memory.json              ← generated (F8 working / session)
       events.jsonl             ← generated ledger
       stream.html              ← generated replay
-  experiments/                 ← task scripts, logs, figures (not started)
+  experiments/
+    dialogues/                 ← frozen d01-d20.json
+    dialogue_record.md
+    harness/                   ← validate, replay C0/C3, stats
+    runs/C3/<id>/              ← per-dialogue ledger + stream
+    results/                   ← summary.json, tables.md
 ```
 
 ### 4.2 Build sequence
@@ -455,7 +461,7 @@ Work in this order so the experiment has something to measure before the UI is f
 | 5 | `SKILL.md` wiring: when the agent must run the scripts | **Done** |
 | 6 | Embedding scorer (F5) and τ selection | **Working default** (not frozen) |
 | 7 | Shift detector (F4) | **Done** (lexical/ngram drop + shift cues) |
-| 8 | Scripted tasks C0–C4 + ledger metrics | Not started |
+| 8 | Scripted tasks C0–C4 + ledger metrics | **Simulated pilot (C0 vs C3)**; C1/C2/C4 not run |
 | 9 | Optional F7 / F8 | **Basic v1** (clarify JSON + working/session memory) |
 
 ### 4.3 How development will run
