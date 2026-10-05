@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dialogue-state gating</title>
+<style>
+  :root {
+    --bg: #ece8df;
+    --ink: #1c1b18;
+    --muted: #6f6b64;
+    --line: #d6d0c4;
+    --paper: #fffcf6;
+    --green: #1b7f3a;
+    --green-bg: #e5f4ea;
+    --red: #b42318;
+    --red-bg: #f8e8e6;
+    --grey: #7a756c;
+    --grey-bg: #eeebe4;
+    --navy: #243652;
+    --shadow: 0 1px 0 rgba(28,27,24,.04), 0 8px 24px rgba(28,27,24,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 400px at 10% -10%, #f7f3ea 0%, transparent 55%),
+      var(--bg);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 4;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    padding: 16px 28px;
+    background: rgba(255,252,246,.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 7px 12px;
+    cursor: pointer;
+    font: inherit;
+    border-radius: 6px;
+  }
+  button:hover { border-color: #b9b3a6; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button.active { border-color: var(--navy); color: var(--navy); }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 22px 64px; }
+  .banner {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 16px; margin-bottom: 16px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  }
+  .banner.pass { border-color: #9dccad; background: var(--green-bg); }
+  .banner.fail { border-color: #e3b4ae; background: var(--red-bg); }
+  .banner strong { font-size: 15px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .card .k { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .card .v { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .v.keep { color: var(--green); }
+  .card .v.skip { color: var(--grey); }
+  .card .v.block { color: var(--red); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mix { display: flex; align-items: center; gap: 16px; }
+  .donut {
+    width: 92px; height: 92px; border-radius: 50%; flex: 0 0 92px;
+    background: conic-gradient(var(--grey) 0 100%);
+    position: relative;
+  }
+  .donut::after {
+    content: "";
+    position: absolute; inset: 22px;
+    background: var(--paper); border-radius: 50%;
+  }
+  .legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .bar {
+    height: 12px; border-radius: 999px; background: var(--grey-bg); overflow: hidden;
+    display: flex; margin: 8px 0 6px;
+  }
+  .bar span { display: block; height: 100%; }
+  .bar .kept { background: var(--green); }
+  .bar .saved { background: #cfc8bb; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: #fff;
+  }
+  .pill.allow { border-color: #9dccad; color: var(--green); }
+  .pill.block { border-color: #e3b4ae; color: var(--red); }
+  .pill.abandoned { text-decoration: line-through; color: var(--muted); }
+  .checks { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+  .check {
+    display: grid; grid-template-columns: 52px 1fr;
+    gap: 8px; font-size: 12px; align-items: start;
+  }
+  .tag { font-weight: 700; font-size: 11px; letter-spacing: .04em; }
+  .tag.ok { color: var(--green); }
+  .tag.bad { color: var(--red); }
+  .incoming {
+    min-height: 52px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--grey-bg);
+    color: var(--grey);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 13px;
+  }
+  .incoming.live { outline: 1px dashed #b9b3a6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  tr.current td { background: #f3efe6; }
+  .lanes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .lane h3 {
+    margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--line); padding-bottom: 6px;
+  }
+  .frag { font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin: 0 0 10px; }
+  .why { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .keep { color: var(--green); }
+  .skip { color: var(--grey); }
+  .block { color: var(--red); }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .muted { color: var(--muted); }
+  .caption { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .grid, .lanes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dialogue-state gating</h1>
+    <div class="sub" id="subtitle">Replay of the fetch ledger</div>
+  </div>
+  <div class="controls">
+    <button class="primary" id="play">Play stream</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+    <span class="muted" id="step"></span>
+  </div>
+</header>
+<main>
+  <div id="banner"></div>
+  <section class="cards" id="cards"></section>
+  <section class="grid">
+    <div class="panel">
+      <h2>Decision mix</h2>
+      <div class="mix">
+        <div class="donut" id="donut"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Token funnel</h2>
+      <div id="funnel"></div>
+    </div>
+    <div class="panel">
+      <h2>Live themes · keywords</h2>
+      <div class="pills" id="themes"></div>
+      <div class="pills" id="keywords" style="margin-top:10px"></div>
+    </div>
+  </section>
+  <section class="panel" id="trial-panel" style="display:none; margin-bottom:16px">
+    <h2>Trial checks</h2>
+    <div class="checks" id="checks"></div>
+  </section>
+  <section class="panel">
+    <h2>Incoming fetch</h2>
+    <div class="incoming" id="incoming">Press Play stream.</div>
+    <div class="controls" style="margin-bottom:8px">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="keep">Keep</button>
+      <button data-filter="skip">Skip</button>
+      <button data-filter="block">Block</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th><th>Bullet</th><th>Theme</th><th>Snippet</th>
+          <th>Score</th><th>Decision</th><th>Tokens</th>
+        </tr>
+      </thead>
+      <tbody id="table"></tbody>
+    </table>
+    <div class="lanes">
+      <div class="lane"><h3>Unfetched (grey)</h3><div id="lane-skip"></div></div>
+      <div class="lane"><h3>Helpful (green)</h3><div id="lane-keep"></div></div>
+      <div class="lane"><h3>Blocked / abandoned (red)</h3><div id="lane-block"></div></div>
+    </div>
+  </section>
+  <p class="caption">Color is on the snippet text; lanes keep the figure readable in greyscale. Source: events.jsonl (F6 → F9).</p>
+</main>
+<script>
+const PAYLOAD = {"title": "Flaky bookings day-window test, then a CSV export endpoint", "data_dir": "C:\\Users\\Administrator\\Desktop\\Research programs\\luminere\\Luminere-project\\experiments\\runs\\C3\\d01\\data", "scorer": "lexical", "tau": 0.35, "events": [{"t": 1, "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.242, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2400 tokens)", "color": "grey", "tokens_proposed": 2400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.61, "incoming_table": [{"bullet": "P1", "theme": "tests/integration/test_bookings_api.py", "theme_id": "t1", "priority": 1, "incoming": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "status": "grey"}]}, {"t": 1, "text": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.142, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2900 tokens)", "color": "grey", "tokens_proposed": 2900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.76, "incoming_table": [{"bullet": "P1", "theme": "tests/integration/test_bookings_api.py", "theme_id": "t1", "priority": 1, "incoming": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "status": "grey"}]}, {"t": 1, "text": "github.com/clinicflow/booking-api/actions/runs/11873402215 - CI #1482 failed: test (3.12) - 1 failed, 212 passed in 94.31s", "path": "web_page", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0399, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3800 tokens)", "color": "grey", "tokens_proposed": 3800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.78, "incoming_table": [{"bullet": "P1", "theme": "tests/integration/test_bookings_api.py", "theme_id": "t1", "priority": 1, "incoming": "github.com/clinicflow/booking-api/actions/runs/11873402215 - CI #1482 failed: test (3.12) - 1 failed, 212 passed in 94.31s", "status": "grey"}]}, {"t": 1, "text": "tests/unit/test_pricing.py - unit tests for session pricing, package discounts and VAT rounding", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.1083, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.11 \u003c τ 0.35", "color": "grey", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.68, "incoming_table": [{"bullet": "P1", "theme": "tests/integration/test_bookings_api.py", "theme_id": "t1", "priority": 1, "incoming": "tests/unit/test_pricing.py - unit tests for session pricing, package discounts and VAT rounding", "status": "grey"}]}, {"t": 2, "text": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0428, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.82, "incoming_table": [{"bullet": "P1", "theme": "huh yeah red runs are nightly", "theme_id": "t3", "priority": 1, "incoming": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "status": "grey"}]}, {"t": 2, "text": "alembic/versions/0007_create_bookings.py - create bookings table: start_at, end_at, created_at timestamp, status enum", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0398, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.86, "incoming_table": [{"bullet": "P1", "theme": "huh yeah red runs are nightly", "theme_id": "t3", "priority": 1, "incoming": "alembic/versions/0007_create_bookings.py - create bookings table: start_at, end_at, created_at timestamp, status enum", "status": "grey"}]}, {"t": 2, "text": "sqlalchemy DateTime timezone=True postgresql naive - results: SQLAlchemy 2.0 Docs - Column and Data Types; Stack Overflow - SQLAlchemy returns naive datetime from timestamp column", "path": "web_search", "theme_id": "t3", "theme": "huh yeah red runs are nightly", "priority": 1, "bullet": "P1", "score": 0.0467, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.0, "incoming_table": [{"bullet": "P1", "theme": "huh yeah red runs are nightly", "theme_id": "t3", "priority": 1, "incoming": "sqlalchemy DateTime timezone=True postgresql naive - results: SQLAlchemy 2.0 Docs - Column and Data Types; Stack Overflow - SQLAlchemy returns naive datetime from timestamp column", "status": "grey"}]}, {"t": 3, "text": "requirements-dev.txt - pytest 8.3.3, pytest-asyncio 0.24.0, pytest-repeat 0.9.3, time-machine 2.15.0, factory-boy 3.3.1, httpx 0.27.2", "path": "file", "theme_id": "t2", "theme": "resp.json", "priority": 2, "bullet": "P2", "score": 0.0118, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 190, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.16, "incoming_table": [{"bullet": "P2", "theme": "resp.json", "theme_id": "t2", "priority": 2, "incoming": "requirements-dev.txt - pytest 8.3.3, pytest-asyncio 0.24.0, pytest-repeat 0.9.3, time-machine 2.15.0, factory-boy 3.3.1, httpx 0.27.2", "status": "grey"}]}, {"t": 3, "text": "app/core/config.py - pydantic-settings Settings: database_url, clinic_tz='Europe/Berlin', jwt_secret, export_max_rows", "path": "file", "theme_id": "t2", "theme": "resp.json", "priority": 2, "bullet": "P2", "score": 0.0113, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.07, "incoming_table": [{"bullet": "P2", "theme": "resp.json", "theme_id": "t2", "priority": 2, "incoming": "app/core/config.py - pydantic-settings Settings: database_url, clinic_tz='Europe/Berlin', jwt_secret, export_max_rows", "status": "grey"}]}, {"t": 3, "text": "time-machine.readthedocs.io/en/latest/usage.html - Usage: travel() as decorator and context manager, tick=False", "path": "web_page", "theme_id": "t4", "theme": "ok actual fix", "priority": 1, "bullet": "P1", "score": 0.0014, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2600 tokens)", "color": "grey", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.03, "incoming_table": [{"bullet": "P1", "theme": "ok actual fix", "theme_id": "t4", "priority": 1, "incoming": "time-machine.readthedocs.io/en/latest/usage.html - Usage: travel() as decorator and context manager, tick=False", "status": "grey"}]}, {"t": 4, "text": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.1194, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 2900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.17, "incoming_table": [{"bullet": "P1", "theme": "go ahead patch list_bookings_for_day test", "theme_id": "t5", "priority": 1, "incoming": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "status": "grey"}]}, {"t": 4, "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.1173, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 2400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.58, "incoming_table": [{"bullet": "P1", "theme": "go ahead patch list_bookings_for_day test", "theme_id": "t5", "priority": 1, "incoming": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "status": "grey"}]}, {"t": 4, "text": "tests/conftest.py - fixtures: async engine, db_session with rollback, api_client, admin_token, user_token", "path": "file", "theme_id": "t2", "theme": "resp.json", "priority": 2, "bullet": "P2", "score": 0.0218, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.13, "incoming_table": [{"bullet": "P2", "theme": "resp.json", "theme_id": "t2", "priority": 2, "incoming": "tests/conftest.py - fixtures: async engine, db_session with rollback, api_client, admin_token, user_token", "status": "grey"}]}, {"t": 5, "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0109, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 2400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.38, "incoming_table": [{"bullet": "P1", "theme": "nice", "theme_id": "t6", "priority": 1, "incoming": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (14 tests)", "status": "grey"}]}, {"t": 5, "text": "time_machine.travel in tests/ - 3 hits: tests/unit/test_reminders.py:14, tests/unit/test_reminders.py:41, tests/integration/test_slots_api.py:22", "path": "code_search", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0072, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 420, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.55, "incoming_table": [{"bullet": "P1", "theme": "nice", "theme_id": "t6", "priority": 1, "incoming": "time_machine.travel in tests/ - 3 hits: tests/unit/test_reminders.py:14, tests/unit/test_reminders.py:41, tests/integration/test_slots_api.py:22", "status": "grey"}]}, {"t": 5, "text": "docs.pytest.org/en/stable/how-to/parametrize.html - How to parametrize fixtures and test functions", "path": "web_page", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0383, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 3400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.34, "incoming_table": [{"bullet": "P1", "theme": "nice", "theme_id": "t6", "priority": 1, "incoming": "docs.pytest.org/en/stable/how-to/parametrize.html - How to parametrize fixtures and test functions", "status": "grey"}]}, {"t": 6, "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (15 tests)", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0386, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 2500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.53, "incoming_table": [{"bullet": "P1", "theme": "does hold winter too", "theme_id": "t7", "priority": 1, "incoming": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (15 tests)", "status": "grey"}]}, {"t": 6, "text": "docs.python.org/3/library/zoneinfo.html - zoneinfo - IANA time zone support", "path": "web_page", "theme_id": "t7", "theme": "does hold winter too", "priority": 1, "bullet": "P1", "score": 0.0227, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (5200 tokens)", "color": "grey", "tokens_proposed": 5200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.31, "incoming_table": [{"bullet": "P1", "theme": "does hold winter too", "theme_id": "t7", "priority": 1, "incoming": "docs.python.org/3/library/zoneinfo.html - zoneinfo - IANA time zone support", "status": "grey"}]}, {"t": 7, "text": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0432, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.53, "incoming_table": [{"bullet": "P1", "theme": "while re here write migration timestamptz", "theme_id": "t8", "priority": 1, "incoming": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "status": "grey"}]}, {"t": 7, "text": "alembic/versions/0011_add_practitioner_color.py - current head revision: add practitioners.color column", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0364, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 350, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.69, "incoming_table": [{"bullet": "P1", "theme": "while re here write migration timestamptz", "theme_id": "t8", "priority": 1, "incoming": "alembic/versions/0011_add_practitioner_color.py - current head revision: add practitioners.color column", "status": "grey"}]}, {"t": 7, "text": "postgresql.org/docs/16/datatype-datetime.html - 8.5. Date/Time Types", "path": "web_page", "theme_id": "t8", "theme": "while re here write migration timestamptz", "priority": 1, "bullet": "P1", "score": 0.0277, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (8200 tokens)", "color": "grey", "tokens_proposed": 8200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.77, "incoming_table": [{"bullet": "P1", "theme": "while re here write migration timestamptz", "theme_id": "t8", "priority": 1, "incoming": "postgresql.org/docs/16/datatype-datetime.html - 8.5. Date/Time Types", "status": "grey"}]}, {"t": 7, "text": "alembic alter_column timestamptz postgresql_using - results: Alembic Docs - Operation Reference: alter_column; Stack Overflow - Alembic change column type with USING clause", "path": "web_search", "theme_id": "t8", "theme": "while re here write migration timestamptz", "priority": 1, "bullet": "P1", "score": 0.0719, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.07 \u003c τ 0.35", "color": "grey", "tokens_proposed": 650, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.18, "incoming_table": [{"bullet": "P1", "theme": "while re here write migration timestamptz", "theme_id": "t8", "priority": 1, "incoming": "alembic alter_column timestamptz postgresql_using - results: Alembic Docs - Operation Reference: alter_column; Stack Overflow - Alembic change column type with USING clause", "status": "grey"}]}, {"t": 9, "text": ".github/pull_request_template.md - PR template: Summary, Root cause, Testing, Rollback, Checklist", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.1052, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 220, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.79, "incoming_table": [{"bullet": "P1", "theme": "write pr description test fix template", "theme_id": "t10", "priority": 1, "incoming": ".github/pull_request_template.md - PR template: Summary, Root cause, Testing, Rollback, Checklist", "status": "grey"}]}, {"t": 9, "text": "CONTRIBUTING.md - branch naming, conventional commit prefixes, review and merge rules", "path": "file", "theme_id": "t10", "theme": "write pr description test fix template", "priority": 1, "bullet": "P1", "score": 0.0752, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.08 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.76, "incoming_table": [{"bullet": "P1", "theme": "write pr description test fix template", "theme_id": "t10", "priority": 1, "incoming": "CONTRIBUTING.md - branch naming, conventional commit prefixes, review and merge rules", "status": "grey"}]}, {"t": 10, "text": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel endpoints", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0335, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 1900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.12, "incoming_table": [{"bullet": "P1", "theme": "ok up review", "theme_id": "t11", "priority": 1, "incoming": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel endpoints", "status": "grey"}]}, {"t": 10, "text": "app/auth/dependencies.py - get_current_user, require_role(role) dependency, JWT decoding with python-jose", "path": "file", "theme_id": "t10", "theme": "write pr description test fix template", "priority": 1, "bullet": "P1", "score": 0.0373, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: write pr description test fix template", "color": "red", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.04, "incoming_table": [{"bullet": "P1", "theme": "ok up review", "theme_id": "t11", "priority": 1, "incoming": "app/auth/dependencies.py - get_current_user, require_role(role) dependency, JWT decoding with python-jose", "status": "grey"}]}, {"t": 10, "text": "alembic/versions/0012_bookings_timestamptz.py - convert bookings start_at, end_at, created_at to timestamptz", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0069, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 420, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.43, "incoming_table": [{"bullet": "P1", "theme": "ok up review", "theme_id": "t11", "priority": 1, "incoming": "alembic/versions/0012_bookings_timestamptz.py - convert bookings start_at, end_at, created_at to timestamptz", "status": "grey"}]}, {"t": 10, "text": "time-machine.readthedocs.io/en/latest/usage.html - Usage: travel() as decorator and context manager, tick=False", "path": "web_page", "theme_id": "t11", "theme": "ok up review", "priority": 1, "bullet": "P1", "score": 0.0192, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2600 tokens)", "color": "grey", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.26, "incoming_table": [{"bullet": "P1", "theme": "ok up review", "theme_id": "t11", "priority": 1, "incoming": "time-machine.readthedocs.io/en/latest/usage.html - Usage: travel() as decorator and context manager, tick=False", "status": "grey"}]}, {"t": 11, "text": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.15, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 1150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.42, "incoming_table": [{"bullet": "P1", "theme": "columns id clinic practitioner patient name", "theme_id": "t12", "priority": 1, "incoming": "app/bookings/models.py - SQLAlchemy 2.0 declarative models: Booking, Clinic, Practitioner, Patient", "status": "grey"}]}, {"t": 11, "text": "app/bookings/schemas.py - Pydantic v2 models: BookingCreate, BookingOut, BookingStatus enum", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0257, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 950, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.07, "incoming_table": [{"bullet": "P1", "theme": "columns id clinic practitioner patient name", "theme_id": "t12", "priority": 1, "incoming": "app/bookings/schemas.py - Pydantic v2 models: BookingCreate, BookingOut, BookingStatus enum", "status": "grey"}]}, {"t": 11, "text": "github.com/clinicflow/booking-api/actions/runs/11873402215 - CI #1482 failed: test (3.12) - 1 failed, 212 passed in 94.31s", "path": "web_page", "theme_id": "t2", "theme": "resp.json", "priority": 2, "bullet": "P2", "score": 0.0152, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3800 tokens)", "color": "grey", "tokens_proposed": 3800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.63, "incoming_table": [{"bullet": "P2", "theme": "resp.json", "theme_id": "t2", "priority": 2, "incoming": "github.com/clinicflow/booking-api/actions/runs/11873402215 - CI #1482 failed: test (3.12) - 1 failed, 212 passed in 94.31s", "status": "grey"}]}, {"t": 12, "text": "app/core/config.py - pydantic-settings Settings: database_url, clinic_tz='Europe/Berlin', jwt_secret, export_max_rows=50000", "path": "file", "theme_id": "t2", "theme": "resp.json", "priority": 2, "bullet": "P2", "score": 0.0088, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.84, "incoming_table": [{"bullet": "P2", "theme": "resp.json", "theme_id": "t2", "priority": 2, "incoming": "app/core/config.py - pydantic-settings Settings: database_url, clinic_tz='Europe/Berlin', jwt_secret, export_max_rows=50000", "status": "grey"}]}, {"t": 12, "text": "docs.sqlalchemy.org/en/20/orm/queryguide/api.html - ORM API Features for Querying: Fetching Large Result Sets with Yield Per", "path": "web_page", "theme_id": "t10", "theme": "write pr description test fix template", "priority": 1, "bullet": "P1", "score": 0.02, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: write pr description test fix template", "color": "red", "tokens_proposed": 6400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.72, "incoming_table": [{"bullet": "P1", "theme": "big get", "theme_id": "t13", "priority": 1, "incoming": "docs.sqlalchemy.org/en/20/orm/queryguide/api.html - ORM API Features for Querying: Fetching Large Result Sets with Yield Per", "status": "grey"}]}, {"t": 12, "text": "fastapi StreamingResponse csv large export - results: FastAPI Docs - Custom Response; Stack Overflow - How to return a CSV file from FastAPI; GitHub Discussion #7316", "path": "web_search", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0325, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.4, "incoming_table": [{"bullet": "P1", "theme": "big get", "theme_id": "t13", "priority": 1, "incoming": "fastapi StreamingResponse csv large export - results: FastAPI Docs - Custom Response; Stack Overflow - How to return a CSV file from FastAPI; GitHub Discussion #7316", "status": "grey"}]}, {"t": 12, "text": "docs.djangoproject.com/en/5.1/howto/outputting-csv/ - How to create CSV output", "path": "web_page", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 2300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.23, "incoming_table": [{"bullet": "P1", "theme": "big get", "theme_id": "t13", "priority": 1, "incoming": "docs.djangoproject.com/en/5.1/howto/outputting-csv/ - How to create CSV output", "status": "grey"}]}, {"t": 13, "text": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel endpoints", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0335, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 1900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.56, "incoming_table": [{"bullet": "P1", "theme": "ok write", "theme_id": "t14", "priority": 1, "incoming": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel endpoints", "status": "grey"}]}, {"t": 13, "text": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0149, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 3000, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.04, "incoming_table": [{"bullet": "P1", "theme": "ok write", "theme_id": "t14", "priority": 1, "incoming": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "status": "grey"}]}, {"t": 13, "text": "fastapi.tiangolo.com/advanced/custom-response/ - Custom Response - HTML, Stream, File, others", "path": "web_page", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0173, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 4200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.54, "incoming_table": [{"bullet": "P1", "theme": "ok write", "theme_id": "t14", "priority": 1, "incoming": "fastapi.tiangolo.com/advanced/custom-response/ - Custom Response - HTML, Stream, File, others", "status": "grey"}]}, {"t": 13, "text": "docs.python.org/3/library/csv.html - csv - CSV File Reading and Writing", "path": "web_page", "theme_id": "t10", "theme": "write pr description test fix template", "priority": 1, "bullet": "P1", "score": 0.068, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: write pr description test fix template", "color": "red", "tokens_proposed": 7600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.15, "incoming_table": [{"bullet": "P1", "theme": "ok write", "theme_id": "t14", "priority": 1, "incoming": "docs.python.org/3/library/csv.html - csv - CSV File Reading and Writing", "status": "grey"}]}, {"t": 14, "text": "tests/conftest.py - fixtures: async engine, db_session with rollback, api_client, admin_token, user_token", "path": "file", "theme_id": "t7", "theme": "does hold winter too", "priority": 1, "bullet": "P1", "score": 0.069, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: does hold winter too", "color": "red", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.91, "incoming_table": [{"bullet": "P1", "theme": "tests", "theme_id": "t15", "priority": 1, "incoming": "tests/conftest.py - fixtures: async engine, db_session with rollback, api_client, admin_token, user_token", "status": "grey"}]}, {"t": 14, "text": "tests/factories.py - factory-boy factories: ClinicFactory, PractitionerFactory, PatientFactory, BookingFactory", "path": "file", "theme_id": "t12", "theme": "columns id clinic practitioner patient name", "priority": 1, "bullet": "P1", "score": 0.0813, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: columns id clinic practitioner patient name", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.97, "incoming_table": [{"bullet": "P1", "theme": "tests", "theme_id": "t15", "priority": 1, "incoming": "tests/factories.py - factory-boy factories: ClinicFactory, PractitionerFactory, PatientFactory, BookingFactory", "status": "grey"}]}, {"t": 14, "text": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (15 tests)", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.13, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 2500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.96, "incoming_table": [{"bullet": "P1", "theme": "tests", "theme_id": "t15", "priority": 1, "incoming": "tests/integration/test_bookings_api.py - API tests for /bookings: create, list by day, reschedule, cancel (15 tests)", "status": "grey"}]}, {"t": 14, "text": "tests/load/locustfile.py - Locust load test for the public booking widget", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.1168, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.36, "incoming_table": [{"bullet": "P1", "theme": "tests", "theme_id": "t15", "priority": 1, "incoming": "tests/load/locustfile.py - Locust load test for the public booking widget", "status": "grey"}]}, {"t": 15, "text": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "path": "file", "theme_id": "t2", "theme": "resp.json", "priority": 2, "bullet": "P2", "score": 0.0162, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.62, "incoming_table": [{"bullet": "P2", "theme": "resp.json", "theme_id": "t2", "priority": 2, "incoming": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "status": "grey"}]}, {"t": 15, "text": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0009, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.24, "incoming_table": [{"bullet": "P1", "theme": "admins opened excel every name umlaut", "theme_id": "t16", "priority": 1, "incoming": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "status": "grey"}]}, {"t": 15, "text": "excel csv utf-8 umlauts garbled bom - results: Microsoft Support - Opening CSV UTF-8 files correctly in Excel; Stack Overflow - Is it possible to force Excel to recognize UTF-8 CSV files", "path": "web_search", "theme_id": "t16", "theme": "admins opened excel every name umlaut", "priority": 1, "bullet": "P1", "score": 0.0761, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.08 \u003c τ 0.35", "color": "grey", "tokens_proposed": 750, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.23, "incoming_table": [{"bullet": "P1", "theme": "admins opened excel every name umlaut", "theme_id": "t16", "priority": 1, "incoming": "excel csv utf-8 umlauts garbled bom - results: Microsoft Support - Opening CSV UTF-8 files correctly in Excel; Stack Overflow - Is it possible to force Excel to recognize UTF-8 CSV files", "status": "grey"}]}, {"t": 16, "text": "app/bookings/schemas.py - Pydantic v2 models: BookingCreate, BookingOut, BookingStatus enum", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0565, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 950, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.84, "incoming_table": [{"bullet": "P1", "theme": "status", "theme_id": "t17", "priority": 1, "incoming": "app/bookings/schemas.py - Pydantic v2 models: BookingCreate, BookingOut, BookingStatus enum", "status": "grey"}]}, {"t": 16, "text": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "path": "file", "theme_id": "t2", "theme": "resp.json", "priority": 2, "bullet": "P2", "score": 0.0162, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 620, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.64, "incoming_table": [{"bullet": "P2", "theme": "resp.json", "theme_id": "t2", "priority": 2, "incoming": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "status": "grey"}]}, {"t": 17, "text": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "path": "file", "theme_id": "t18", "theme": "yes labels", "priority": 1, "bullet": "P1", "score": 0.0175, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 640, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.7, "incoming_table": [{"bullet": "P1", "theme": "yes labels", "theme_id": "t18", "priority": 1, "incoming": "app/bookings/export.py - CSV export helpers: HEADER, format_row(), iter_csv()", "status": "grey"}]}, {"t": 17, "text": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel, export.csv endpoints", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0353, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 2100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.61, "incoming_table": [{"bullet": "P1", "theme": "yes labels", "theme_id": "t18", "priority": 1, "incoming": "app/bookings/router.py - APIRouter(prefix='/bookings'): list, get, create, reschedule, cancel, export.csv endpoints", "status": "grey"}]}, {"t": 17, "text": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0016, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 1150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.63, "incoming_table": [{"bullet": "P1", "theme": "yes labels", "theme_id": "t18", "priority": 1, "incoming": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "status": "grey"}]}, {"t": 18, "text": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "path": "file", "theme_id": "t19", "theme": "app/bookings/service.py", "priority": 1, "bullet": "P1", "score": 0.2889, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3000 tokens)", "color": "grey", "tokens_proposed": 3000, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.7, "incoming_table": [{"bullet": "P1", "theme": "app/bookings/service.py", "theme_id": "t19", "priority": 1, "incoming": "app/bookings/service.py - booking service: create_booking, list_bookings_for_day, reschedule_booking, cancel_booking", "status": "grey"}]}, {"t": 18, "text": "github.com/clinicflow/booking-api/actions/runs/11912588034 - Nightly #219 failed: test-slow (3.12) - 1 failed, 219 passed", "path": "web_page", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0509, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 4100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.02, "incoming_table": [{"bullet": "P1", "theme": "app/bookings/service.py", "theme_id": "t19", "priority": 1, "incoming": "github.com/clinicflow/booking-api/actions/runs/11912588034 - Nightly #219 failed: test-slow (3.12) - 1 failed, 219 passed", "status": "grey"}]}, {"t": 18, "text": "app/bookings/export.py - CSV export helpers: HEADER, STATUS_LABELS, format_row(), iter_csv()", "path": "file", "theme_id": "t19", "theme": "app/bookings/service.py", "priority": 1, "bullet": "P1", "score": 0.1773, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.18 \u003c τ 0.35", "color": "grey", "tokens_proposed": 680, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.14, "incoming_table": [{"bullet": "P1", "theme": "app/bookings/service.py", "theme_id": "t19", "priority": 1, "incoming": "app/bookings/export.py - CSV export helpers: HEADER, STATUS_LABELS, format_row(), iter_csv()", "status": "grey"}]}, {"t": 18, "text": "earlier chat: once migration 0012 lands, cancel_booking() still compares against datetime.utcnow() and needs datetime.now(UTC)", "path": "memory", "theme_id": "t5", "theme": "go ahead patch list_bookings_for_day test", "priority": 1, "bullet": "P1", "score": 0.0245, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: go ahead patch list_bookings_for_day test", "color": "red", "tokens_proposed": 120, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.76, "incoming_table": [{"bullet": "P1", "theme": "app/bookings/service.py", "theme_id": "t19", "priority": 1, "incoming": "earlier chat: once migration 0012 lands, cancel_booking() still compares against datetime.utcnow() and needs datetime.now(UTC)", "status": "grey"}]}, {"t": 19, "text": "utcnow( in app/ - 4 hits: app/bookings/service.py:131, app/bookings/service.py:164, app/notifications/reminders.py:52, app/auth/tokens.py:29", "path": "code_search", "theme_id": "t19", "theme": "app/bookings/service.py", "priority": 1, "bullet": "P1", "score": 0.0174, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: app/bookings/service.py", "color": "red", "tokens_proposed": 450, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.98, "incoming_table": [{"bullet": "P1", "theme": "all of them", "theme_id": "t21", "priority": 1, "incoming": "utcnow( in app/ - 4 hits: app/bookings/service.py:131, app/bookings/service.py:164, app/notifications/reminders.py:52, app/auth/tokens.py:29", "status": "grey"}]}, {"t": 19, "text": "app/notifications/reminders.py - send_due_reminders(): SMS reminders 24h before start_at via Twilio", "path": "file", "theme_id": "t21", "theme": "all of them", "priority": 1, "bullet": "P1", "score": 0.0269, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.82, "incoming_table": [{"bullet": "P1", "theme": "all of them", "theme_id": "t21", "priority": 1, "incoming": "app/notifications/reminders.py - send_due_reminders(): SMS reminders 24h before start_at via Twilio", "status": "grey"}]}, {"t": 19, "text": "app/auth/tokens.py - create_access_token(), decode_token(), exp and iat claims", "path": "file", "theme_id": "t22", "theme": "are there more these lurking", "priority": 1, "bullet": "P1", "score": 0.0335, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: are there more these lurking", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.6, "incoming_table": [{"bullet": "P1", "theme": "all of them", "theme_id": "t21", "priority": 1, "incoming": "app/auth/tokens.py - create_access_token(), decode_token(), exp and iat claims", "status": "grey"}]}, {"t": 19, "text": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "path": "file", "theme_id": "t1", "theme": "tests/integration/test_bookings_api.py", "priority": 1, "bullet": "P1", "score": 0.0118, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests/integration/test_bookings_api.py", "color": "red", "tokens_proposed": 1150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.26, "incoming_table": [{"bullet": "P1", "theme": "all of them", "theme_id": "t21", "priority": 1, "incoming": "tests/integration/test_bookings_export.py - export endpoint tests: forbidden, range too large, happy path", "status": "grey"}]}, {"t": 20, "text": "pyproject.toml - [tool.ruff] line-length 100, target py312; [tool.ruff.lint] select E, F, I, B, UP; [tool.pytest.ini_options] markers slow", "path": "file", "theme_id": "t23", "theme": "ci catch naive datetimes don third", "priority": 1, "bullet": "P1", "score": 0.0062, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 650, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.88, "incoming_table": [{"bullet": "P1", "theme": "ci catch naive datetimes don third", "theme_id": "t23", "priority": 1, "incoming": "pyproject.toml - [tool.ruff] line-length 100, target py312; [tool.ruff.lint] select E, F, I, B, UP; [tool.pytest.ini_options] markers slow", "status": "grey"}]}, {"t": 20, "text": "docs.astral.sh/ruff/rules/#flake8-datetimez-dtz - Rules: flake8-datetimez (DTZ)", "path": "web_page", "theme_id": "t17", "theme": "status", "priority": 1, "bullet": "P1", "score": 0.0663, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: status", "color": "red", "tokens_proposed": 2200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.66, "incoming_table": [{"bullet": "P1", "theme": "ci catch naive datetimes don third", "theme_id": "t23", "priority": 1, "incoming": "docs.astral.sh/ruff/rules/#flake8-datetimez-dtz - Rules: flake8-datetimez (DTZ)", "status": "grey"}]}, {"t": 20, "text": ".github/workflows/ci.yml - jobs: lint (ruff check, ruff format --check), test (postgres:16 service, pytest -m 'not slow')", "path": "file", "theme_id": "t3", "theme": "huh yeah red runs are nightly", "priority": 1, "bullet": "P1", "score": 0.0361, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: huh yeah red runs are nightly", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.69, "incoming_table": [{"bullet": "P1", "theme": "ci catch naive datetimes don third", "theme_id": "t23", "priority": 1, "incoming": ".github/workflows/ci.yml - jobs: lint (ruff check, ruff format --check), test (postgres:16 service, pytest -m 'not slow')", "status": "grey"}]}, {"t": 20, "text": "Ruff documentation - Rules reference (all 800+ rules with examples)", "path": "doc", "theme_id": "t18", "theme": "yes labels", "priority": 1, "bullet": "P1", "score": 0.0383, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: yes labels", "color": "red", "tokens_proposed": 46000, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.14, "incoming_table": [{"bullet": "P1", "theme": "ci catch naive datetimes don third", "theme_id": "t23", "priority": 1, "incoming": "Ruff documentation - Rules reference (all 800+ rules with examples)", "status": "grey"}]}, {"t": 21, "text": "tests/unit/test_reminders.py - reminder scheduling tests using time_machine.travel", "path": "file", "theme_id": "t15", "theme": "tests", "priority": 1, "bullet": "P1", "score": 0.21, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: tests", "color": "red", "tokens_proposed": 1400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.07, "incoming_table": [{"bullet": "P1", "theme": "test_reminders.py", "theme_id": "t24", "priority": 1, "incoming": "tests/unit/test_reminders.py - reminder scheduling tests using time_machine.travel", "status": "grey"}]}, {"t": 21, "text": "tests/factories.py - factory-boy factories: ClinicFactory, PractitionerFactory, PatientFactory, BookingFactory", "path": "file", "theme_id": "t12", "theme": "columns id clinic practitioner patient name", "priority": 1, "bullet": "P1", "score": 0.0722, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: columns id clinic practitioner patient name", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.47, "incoming_table": [{"bullet": "P1", "theme": "test_reminders.py", "theme_id": "t24", "priority": 1, "incoming": "tests/factories.py - factory-boy factories: ClinicFactory, PractitionerFactory, PatientFactory, BookingFactory", "status": "grey"}]}, {"t": 21, "text": "docs.astral.sh/ruff/rules/call-datetime-without-tzinfo/ - call-datetime-without-tzinfo (DTZ001)", "path": "web_page", "theme_id": "t23", "theme": "ci catch naive datetimes don third", "priority": 1, "bullet": "P1", "score": 0.005, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ci catch naive datetimes don third", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.33, "incoming_table": [{"bullet": "P1", "theme": "test_reminders.py", "theme_id": "t24", "priority": 1, "incoming": "docs.astral.sh/ruff/rules/call-datetime-without-tzinfo/ - call-datetime-without-tzinfo (DTZ001)", "status": "grey"}]}], "metrics": {"n": 66, "counts": {"keep": 0, "skip": 24, "block": 42}, "tokens_proposed": 164510, "tokens_kept": 0, "tokens_saved": 164510, "save_ratio": 1.0, "latency_ms_total": 167.16}, "ranked": [{"id": "t26", "label": "nightly green", "status": "active", "created_turn": 22, "last_mention_turn": 22, "mention_count": 3, "pinned": true, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.9, "priority": 1, "bullet": "P1", "budget_share": 0.625}, {"id": "t2", "label": "resp.json", "status": "active", "created_turn": 1, "last_mention_turn": 1, "mention_count": 1, "pinned": false, "unfinished": true, "role": "theme", "confidence": 0.5, "rank_score": 0.26, "priority": 2, "bullet": "P2", "budget_share": 0.375}], "abandoned": [{"id": "t1", "label": "tests/integration/test_bookings_api.py", "status": "abandoned"}, {"id": "t3", "label": "huh yeah red runs are nightly", "status": "abandoned"}, {"id": "t4", "label": "ok actual fix", "status": "abandoned"}, {"id": "t5", "label": "go ahead patch list_bookings_for_day test", "status": "abandoned"}, {"id": "t6", "label": "nice", "status": "abandoned"}, {"id": "t7", "label": "does hold winter too", "status": "abandoned"}, {"id": "t8", "label": "while re here write migration timestamptz", "status": "abandoned"}, {"id": "t9", "label": "alembic upgrade head works local db", "status": "abandoned"}, {"id": "t10", "label": "write pr description test fix template", "status": "abandoned"}, {"id": "t11", "label": "ok up review", "status": "abandoned"}, {"id": "t12", "label": "columns id clinic practitioner patient name", "status": "abandoned"}, {"id": "t13", "label": "big get", "status": "abandoned"}, {"id": "t14", "label": "ok write", "status": "abandoned"}, {"id": "t15", "label": "tests", "status": "abandoned"}, {"id": "t16", "label": "admins opened excel every name umlaut", "status": "abandoned"}, {"id": "t17", "label": "status", "status": "abandoned"}, {"id": "t18", "label": "yes labels", "status": "abandoned"}, {"id": "t19", "label": "app/bookings/service.py", "status": "abandoned"}, {"id": "t20", "label": "ugh nightly red again", "status": "abandoned"}, {"id": "t21", "label": "all of them", "status": "abandoned"}, {"id": "t22", "label": "are there more these lurking", "status": "abandoned"}, {"id": "t23", "label": "ci catch naive datetimes don third", "status": "abandoned"}, {"id": "t24", "label": "test_reminders.py", "status": "abandoned"}, {"id": "t25", "label": "ruff reports dtz errors all under", "status": "abandoned"}], "keywords": {"allow": [], "block": [], "aliases": {}}, "last_turn": "nightly is green. thanks!", "trial": null};
+let tick = 0, timer = null, filter = "all";
+const el = (id) => document.getElementById(id);
+const events = PAYLOAD.events || [];
+const metrics = PAYLOAD.metrics || {};
+const counts = metrics.counts || {keep:0, skip:0, block:0};
+const n = events.length || 0;
+const keep = counts.keep || 0, skip = counts.skip || 0, block = counts.block || 0;
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function fmt(n) {
+  const x = Number(n || 0);
+  return Number.isInteger(x) ? x.toLocaleString() : x.toLocaleString(undefined, {maximumFractionDigits: 4});
+}
+function pct(part, whole) {
+  if (!whole) return "0%";
+  return ((part / whole) * 100).toFixed(1) + "%";
+}
+
+el("subtitle").textContent = [
+  PAYLOAD.title || "Retrieval stream",
+  PAYLOAD.scorer ? "scorer " + PAYLOAD.scorer : "",
+  PAYLOAD.data_dir ? PAYLOAD.data_dir : ""
+].filter(Boolean).join(" · ");
+
+const trial = PAYLOAD.trial;
+const banner = el("banner");
+if (trial) {
+  banner.className = "banner " + (trial.ok ? "pass" : "fail");
+  banner.innerHTML = "<div><strong>" + (trial.ok ? "PASS" : "FAIL") + "</strong> · "
+    + escapeHtml(trial.name || "trial") + "<div class='muted'>"
+    + escapeHtml(trial.summary || "") + "</div></div><div class='muted'>"
+    + (trial.passed || 0) + " / " + (trial.total || 0) + " checks</div>";
+  el("trial-panel").style.display = "block";
+  el("checks").innerHTML = (trial.checks || []).map((c) =>
+    "<div class='check'><span class='tag " + (c.ok ? "ok" : "bad") + "'>"
+    + (c.ok ? "PASS" : "FAIL") + "</span><span>" + escapeHtml(c.label)
+    + (c.detail ? "<div class='muted'>" + escapeHtml(c.detail) + "</div>" : "")
+    + "</span></div>"
+  ).join("");
+} else {
+  banner.className = "banner";
+  banner.innerHTML = "<div><strong>Live ledger</strong><div class='muted'>Play the stream to watch grey incoming snippets settle into keep / skip / block.</div></div>";
+}
+
+el("cards").innerHTML = [
+  ["Events", n, ""],
+  ["Keep", keep, "keep"],
+  ["Skip", skip, "skip"],
+  ["Block", block, "block"],
+  ["Tokens proposed", metrics.tokens_proposed || 0, ""],
+  ["Tokens kept", metrics.tokens_kept || 0, "keep"],
+  ["Tokens saved", metrics.tokens_saved || 0, ""],
+  ["Save ratio", metrics.save_ratio == null ? "—" : (metrics.save_ratio * 100).toFixed(2) + "%", ""]
+].map(([k,v,cls]) => "<div class='card'><div class='k'>" + k
+  + "</div><div class='v " + cls + "'>" + (typeof v === "number" ? fmt(v) : v)
+  + "</div></div>").join("");
+
+const totalDec = keep + skip + block || 1;
+const g = (keep / totalDec) * 360;
+const s = (skip / totalDec) * 360;
+el("donut").style.background = "conic-gradient(var(--green) 0 " + g
+  + "deg, var(--grey) " + g + "deg " + (g+s) + "deg, var(--red) " + (g+s) + "deg 360deg)";
+el("legend").innerHTML = [
+  ["keep", keep, "Keep · fetched"],
+  ["skip", skip, "Skip · never fetched"],
+  ["block", block, "Block · rejected"]
+].map(([cls, c, lab]) => "<div><span class='swatch' style='background:var(--" + (cls==="skip"?"grey":cls) + ")'></span>"
+  + lab + " <b>" + c + "</b> (" + pct(c, n) + ")</div>").join("");
+
+const proposed = metrics.tokens_proposed || 0;
+const keptTok = metrics.tokens_kept || 0;
+const saved = metrics.tokens_saved || 0;
+el("funnel").innerHTML = "<div class='muted'>Kept vs discarded tokens</div><div class='bar'>"
+  + "<span class='kept' style='width:" + pct(keptTok, proposed) + "'></span>"
+  + "<span class='saved' style='width:" + pct(saved, proposed) + "'></span></div>"
+  + "<div class='muted'>" + fmt(keptTok) + " kept · " + fmt(saved) + " saved · latency "
+  + fmt(metrics.latency_ms_total || 0) + " ms</div>";
+
+const ranked = PAYLOAD.ranked || [];
+el("themes").innerHTML = ranked.length
+  ? ranked.slice(0, 6).map((t) => "<span class='pill" + (t.status === "abandoned" ? " abandoned" : "") + "'>"
+    + escapeHtml((t.bullet || ("P" + t.priority)) + "  " + (t.label || t.id)) + "</span>").join("")
+  : "<span class='muted'>no live themes</span>";
+const abandoned = (PAYLOAD.abandoned || []).map((t) =>
+  "<span class='pill abandoned'>" + escapeHtml(t.label || t.id) + "</span>").join("");
+if (abandoned) el("themes").innerHTML += abandoned;
+
+const kw = PAYLOAD.keywords || {allow:[], block:[]};
+el("keywords").innerHTML =
+  (kw.allow || []).map((t) => "<span class='pill allow'>allow " + escapeHtml(t) + "</span>").join("")
+  + (kw.block || []).map((t) => "<span class='pill block'>block " + escapeHtml(t) + "</span>").join("")
+  || "<span class='muted'>no keywords</span>";
+
+function frag(ev, cls) {
+  const d = document.createElement("div");
+  d.className = "frag " + cls;
+  d.innerHTML = (ev.bullet ? "• " + escapeHtml(ev.bullet) + "  " : "") + escapeHtml(ev.text || "")
+    + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div>";
+  return d;
+}
+function render() {
+  el("step").textContent = "Step " + tick + " / " + events.length;
+  const seen = events.slice(0, tick);
+  const last = seen[seen.length - 1];
+  const inc = el("incoming");
+  if (!last) {
+    inc.textContent = "Press Play stream.";
+    inc.classList.remove("live");
+  } else {
+    inc.textContent = "• " + (last.bullet || "") + "  " + (last.text || "");
+    inc.classList.add("live");
+    inc.style.color = "var(--grey)";
+  }
+  ["keep","skip","block"].forEach((k) => { el("lane-" + k).innerHTML = ""; });
+  seen.forEach((ev) => el("lane-" + (ev.decision || "skip")).appendChild(frag(ev, ev.decision || "skip")));
+  const rows = seen.filter((ev) => filter === "all" || ev.decision === filter);
+  el("table").innerHTML = rows.map((ev, i) => {
+    const current = seen[seen.length - 1] === ev ? " class='current'" : "";
+    const score = ev.score == null ? "—" : Number(ev.score).toFixed(2);
+    const tau = ev.tau == null ? "" : " / τ " + Number(ev.tau).toFixed(2);
+    return "<tr" + current + "><td>" + escapeHtml(ev.t || "") + "</td><td>• "
+      + escapeHtml(ev.bullet || "") + "</td><td>" + escapeHtml(ev.theme || ev.theme_id || "")
+      + "</td><td class='" + (ev.decision || "skip") + "'>" + escapeHtml(ev.text || "")
+      + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div></td><td class='mono'>"
+      + score + tau + "</td><td class='" + (ev.decision || "skip") + "'>"
+      + escapeHtml(ev.decision || "") + "</td><td class='mono'>"
+      + fmt(ev.tokens_kept || 0) + " / " + fmt(ev.tokens_proposed || 0) + "</td></tr>";
+  }).join("");
+}
+function play() {
+  if (tick >= events.length) tick = 0;
+  if (timer) return;
+  timer = setInterval(() => {
+    if (tick >= events.length) { clearInterval(timer); timer = null; return; }
+    tick += 1;
+    render();
+  }, 700);
+}
+el("play").onclick = play;
+el("pause").onclick = () => { if (timer) { clearInterval(timer); timer = null; } };
+el("reset").onclick = () => { if (timer) { clearInterval(timer); timer = null; } tick = 0; render(); };
+document.querySelectorAll("[data-filter]").forEach((btn) => {
+  btn.onclick = () => {
+    filter = btn.getAttribute("data-filter");
+    document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    render();
+  };
+});
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && e.target === document.body) { e.preventDefault(); timer ? el("pause").onclick() : play(); }
+});
+tick = events.length;
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dialogue-state gating</title>
+<style>
+  :root {
+    --bg: #ece8df;
+    --ink: #1c1b18;
+    --muted: #6f6b64;
+    --line: #d6d0c4;
+    --paper: #fffcf6;
+    --green: #1b7f3a;
+    --green-bg: #e5f4ea;
+    --red: #b42318;
+    --red-bg: #f8e8e6;
+    --grey: #7a756c;
+    --grey-bg: #eeebe4;
+    --navy: #243652;
+    --shadow: 0 1px 0 rgba(28,27,24,.04), 0 8px 24px rgba(28,27,24,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 400px at 10% -10%, #f7f3ea 0%, transparent 55%),
+      var(--bg);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 4;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    padding: 16px 28px;
+    background: rgba(255,252,246,.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 7px 12px;
+    cursor: pointer;
+    font: inherit;
+    border-radius: 6px;
+  }
+  button:hover { border-color: #b9b3a6; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button.active { border-color: var(--navy); color: var(--navy); }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 22px 64px; }
+  .banner {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 16px; margin-bottom: 16px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  }
+  .banner.pass { border-color: #9dccad; background: var(--green-bg); }
+  .banner.fail { border-color: #e3b4ae; background: var(--red-bg); }
+  .banner strong { font-size: 15px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .card .k { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .card .v { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .v.keep { color: var(--green); }
+  .card .v.skip { color: var(--grey); }
+  .card .v.block { color: var(--red); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mix { display: flex; align-items: center; gap: 16px; }
+  .donut {
+    width: 92px; height: 92px; border-radius: 50%; flex: 0 0 92px;
+    background: conic-gradient(var(--grey) 0 100%);
+    position: relative;
+  }
+  .donut::after {
+    content: "";
+    position: absolute; inset: 22px;
+    background: var(--paper); border-radius: 50%;
+  }
+  .legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .bar {
+    height: 12px; border-radius: 999px; background: var(--grey-bg); overflow: hidden;
+    display: flex; margin: 8px 0 6px;
+  }
+  .bar span { display: block; height: 100%; }
+  .bar .kept { background: var(--green); }
+  .bar .saved { background: #cfc8bb; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: #fff;
+  }
+  .pill.allow { border-color: #9dccad; color: var(--green); }
+  .pill.block { border-color: #e3b4ae; color: var(--red); }
+  .pill.abandoned { text-decoration: line-through; color: var(--muted); }
+  .checks { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+  .check {
+    display: grid; grid-template-columns: 52px 1fr;
+    gap: 8px; font-size: 12px; align-items: start;
+  }
+  .tag { font-weight: 700; font-size: 11px; letter-spacing: .04em; }
+  .tag.ok { color: var(--green); }
+  .tag.bad { color: var(--red); }
+  .incoming {
+    min-height: 52px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--grey-bg);
+    color: var(--grey);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 13px;
+  }
+  .incoming.live { outline: 1px dashed #b9b3a6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  tr.current td { background: #f3efe6; }
+  .lanes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .lane h3 {
+    margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--line); padding-bottom: 6px;
+  }
+  .frag { font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin: 0 0 10px; }
+  .why { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .keep { color: var(--green); }
+  .skip { color: var(--grey); }
+  .block { color: var(--red); }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .muted { color: var(--muted); }
+  .caption { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .grid, .lanes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dialogue-state gating</h1>
+    <div class="sub" id="subtitle">Replay of the fetch ledger</div>
+  </div>
+  <div class="controls">
+    <button class="primary" id="play">Play stream</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+    <span class="muted" id="step"></span>
+  </div>
+</header>
+<main>
+  <div id="banner"></div>
+  <section class="cards" id="cards"></section>
+  <section class="grid">
+    <div class="panel">
+      <h2>Decision mix</h2>
+      <div class="mix">
+        <div class="donut" id="donut"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Token funnel</h2>
+      <div id="funnel"></div>
+    </div>
+    <div class="panel">
+      <h2>Live themes · keywords</h2>
+      <div class="pills" id="themes"></div>
+      <div class="pills" id="keywords" style="margin-top:10px"></div>
+    </div>
+  </section>
+  <section class="panel" id="trial-panel" style="display:none; margin-bottom:16px">
+    <h2>Trial checks</h2>
+    <div class="checks" id="checks"></div>
+  </section>
+  <section class="panel">
+    <h2>Incoming fetch</h2>
+    <div class="incoming" id="incoming">Press Play stream.</div>
+    <div class="controls" style="margin-bottom:8px">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="keep">Keep</button>
+      <button data-filter="skip">Skip</button>
+      <button data-filter="block">Block</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th><th>Bullet</th><th>Theme</th><th>Snippet</th>
+          <th>Score</th><th>Decision</th><th>Tokens</th>
+        </tr>
+      </thead>
+      <tbody id="table"></tbody>
+    </table>
+    <div class="lanes">
+      <div class="lane"><h3>Unfetched (grey)</h3><div id="lane-skip"></div></div>
+      <div class="lane"><h3>Helpful (green)</h3><div id="lane-keep"></div></div>
+      <div class="lane"><h3>Blocked / abandoned (red)</h3><div id="lane-block"></div></div>
+    </div>
+  </section>
+  <p class="caption">Color is on the snippet text; lanes keep the figure readable in greyscale. Source: events.jsonl (F6 → F9).</p>
+</main>
+<script>
+const PAYLOAD = {"title": "Wrong monthly revenue totals, moving the job to Airflow, and a VAT ID export", "data_dir": "C:\\Users\\Administrator\\Desktop\\Research programs\\luminere\\Luminere-project\\experiments\\runs\\C3\\d04\\data", "scorer": "lexical", "tau": 0.35, "events": [{"t": 1, "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.2167, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2600 tokens)", "color": "grey", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.75, "incoming_table": [{"bullet": "P1", "theme": "pipelines/revenue/monthly_revenue.py", "theme_id": "t1", "priority": 1, "incoming": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "status": "grey"}]}, {"t": 1, "text": "sql/schema/payments.sql - payments table DDL: id, order_id, attempt_no, status, amount, currency, created_at", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0218, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 450, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.72, "incoming_table": [{"bullet": "P1", "theme": "pipelines/revenue/monthly_revenue.py", "theme_id": "t1", "priority": 1, "incoming": "sql/schema/payments.sql - payments table DDL: id, order_id, attempt_no, status, amount, currency, created_at", "status": "grey"}]}, {"t": 1, "text": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0929, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.09 \u003c τ 0.35", "color": "grey", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.7, "incoming_table": [{"bullet": "P1", "theme": "pipelines/revenue/monthly_revenue.py", "theme_id": "t1", "priority": 1, "incoming": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "status": "grey"}]}, {"t": 1, "text": "pandas merge duplicate rows one-to-many - results: pandas 2.2 Docs - Merge, join, concatenate and compare; Stack Overflow - pandas merge creates duplicate rows; Real Python - Combining Data in pandas", "path": "web_search", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.00 \u003c τ 0.35", "color": "grey", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.93, "incoming_table": [{"bullet": "P1", "theme": "pipelines/revenue/monthly_revenue.py", "theme_id": "t1", "priority": 1, "incoming": "pandas merge duplicate rows one-to-many - results: pandas 2.2 Docs - Merge, join, concatenate and compare; Stack Overflow - pandas merge creates duplicate rows; Real Python - Combining Data in pandas", "status": "grey"}]}, {"t": 2, "text": "sql/schema/payments.sql - payments table DDL: id, order_id, attempt_no, status, amount, currency, created_at", "path": "file", "theme_id": "t3", "theme": "many orders are affected", "priority": 1, "bullet": "P1", "score": 0.0238, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 450, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.89, "incoming_table": [{"bullet": "P1", "theme": "many orders are affected", "theme_id": "t3", "priority": 1, "incoming": "sql/schema/payments.sql - payments table DDL: id, order_id, attempt_no, status, amount, currency, created_at", "status": "grey"}]}, {"t": 2, "text": "sql/schema/payment_status.sql - enum payment_status: pending, failed, captured, refunded, voided", "path": "file", "theme_id": "t3", "theme": "many orders are affected", "priority": 1, "bullet": "P1", "score": 0.0146, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.8, "incoming_table": [{"bullet": "P1", "theme": "many orders are affected", "theme_id": "t3", "priority": 1, "incoming": "sql/schema/payment_status.sql - enum payment_status: pending, failed, captured, refunded, voided", "status": "grey"}]}, {"t": 3, "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0433, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.23, "incoming_table": [{"bullet": "P1", "theme": "orders sept payment rows nearly all", "theme_id": "t4", "priority": 1, "incoming": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "status": "grey"}]}, {"t": 3, "text": "pandas.pydata.org/docs/reference/api/pandas.merge.html - pandas.merge: how, on, validate, indicator", "path": "web_page", "theme_id": "t4", "theme": "orders sept payment rows nearly all", "priority": 1, "bullet": "P1", "score": 0.0126, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (4200 tokens)", "color": "grey", "tokens_proposed": 4200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.13, "incoming_table": [{"bullet": "P1", "theme": "orders sept payment rows nearly all", "theme_id": "t4", "priority": 1, "incoming": "pandas.pydata.org/docs/reference/api/pandas.merge.html - pandas.merge: how, on, validate, indicator", "status": "grey"}]}, {"t": 3, "text": "pandas.pydata.org/docs/user_guide/merging.html - Merge, join, concatenate and compare", "path": "web_page", "theme_id": "t4", "theme": "orders sept payment rows nearly all", "priority": 1, "bullet": "P1", "score": 0.0252, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (8900 tokens)", "color": "grey", "tokens_proposed": 8900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.02, "incoming_table": [{"bullet": "P1", "theme": "orders sept payment rows nearly all", "theme_id": "t4", "priority": 1, "incoming": "pandas.pydata.org/docs/user_guide/merging.html - Merge, join, concatenate and compare", "status": "grey"}]}, {"t": 4, "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0433, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.42, "incoming_table": [{"bullet": "P1", "theme": "closer still too high", "theme_id": "t5", "priority": 1, "incoming": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "status": "grey"}]}, {"t": 4, "text": "config/settings.yaml - reporting settings: business_tz Europe/Madrid, base_currency EUR, replica_dsn_env REPLICA_DSN", "path": "file", "theme_id": "t5", "theme": "closer still too high", "priority": 1, "bullet": "P1", "score": 0.0318, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.21, "incoming_table": [{"bullet": "P1", "theme": "closer still too high", "theme_id": "t5", "priority": 1, "incoming": "config/settings.yaml - reporting settings: business_tz Europe/Madrid, base_currency EUR, replica_dsn_env REPLICA_DSN", "status": "grey"}]}, {"t": 4, "text": "pandas.pydata.org/docs/user_guide/timeseries.html - Time series / date functionality: Time zone handling", "path": "web_page", "theme_id": "t5", "theme": "closer still too high", "priority": 1, "bullet": "P1", "score": 0.0451, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (9000 tokens)", "color": "grey", "tokens_proposed": 9000, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.2, "incoming_table": [{"bullet": "P1", "theme": "closer still too high", "theme_id": "t5", "priority": 1, "incoming": "pandas.pydata.org/docs/user_guide/timeseries.html - Time series / date functionality: Time zone handling", "status": "grey"}]}, {"t": 5, "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0701, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.82, "incoming_table": [{"bullet": "P1", "theme": "it so months are Madrid months", "theme_id": "t6", "priority": 1, "incoming": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "status": "grey"}]}, {"t": 5, "text": "pipelines/revenue/queries.py - SQL strings: ORDERS_SQL, ORDER_ITEMS_SQL, PAYMENTS_SQL with created_at range parameters", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0244, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.67, "incoming_table": [{"bullet": "P1", "theme": "it so months are Madrid months", "theme_id": "t6", "priority": 1, "incoming": "pipelines/revenue/queries.py - SQL strings: ORDERS_SQL, ORDER_ITEMS_SQL, PAYMENTS_SQL with created_at range parameters", "status": "grey"}]}, {"t": 5, "text": "pandas.pydata.org/docs/reference/api/pandas.Series.dt.tz_convert.html - pandas.Series.dt.tz_convert", "path": "web_page", "theme_id": "t2", "theme": "finance says september revenue off", "priority": 2, "bullet": "P2", "score": 0.0065, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.45, "incoming_table": [{"bullet": "P2", "theme": "finance says september revenue off", "theme_id": "t2", "priority": 2, "incoming": "pandas.pydata.org/docs/reference/api/pandas.Series.dt.tz_convert.html - pandas.Series.dt.tz_convert", "status": "grey"}]}, {"t": 7, "text": "tests/test_monthly_revenue.py - pytest tests for build_revenue_frame and aggregate_by_month using small fixture frames", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0858, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 1400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.98, "incoming_table": [{"bullet": "P1", "theme": "yeah add tests", "theme_id": "t9", "priority": 1, "incoming": "tests/test_monthly_revenue.py - pytest tests for build_revenue_frame and aggregate_by_month using small fixture frames", "status": "grey"}]}, {"t": 7, "text": "tests/conftest.py - fixtures: orders_df, items_df, payments_df, fx_df built from tests/data/*.csv", "path": "file", "theme_id": "t9", "theme": "yeah add tests", "priority": 1, "bullet": "P1", "score": 0.0611, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.06 \u003c τ 0.35", "color": "grey", "tokens_proposed": 600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.45, "incoming_table": [{"bullet": "P1", "theme": "yeah add tests", "theme_id": "t9", "priority": 1, "incoming": "tests/conftest.py - fixtures: orders_df, items_df, payments_df, fx_df built from tests/data/*.csv", "status": "grey"}]}, {"t": 7, "text": "pandas.pydata.org/docs/reference/api/pandas.testing.assert_frame_equal.html - pandas.testing.assert_frame_equal", "path": "web_page", "theme_id": "t9", "theme": "yeah add tests", "priority": 1, "bullet": "P1", "score": 0.0602, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.06 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.84, "incoming_table": [{"bullet": "P1", "theme": "yeah add tests", "theme_id": "t9", "priority": 1, "incoming": "pandas.pydata.org/docs/reference/api/pandas.testing.assert_frame_equal.html - pandas.testing.assert_frame_equal", "status": "grey"}]}, {"t": 7, "text": "tests/test_stock_snapshot.py - tests for the nightly stock snapshot job", "path": "file", "theme_id": "t9", "theme": "yeah add tests", "priority": 1, "bullet": "P1", "score": 0.115, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.11 \u003c τ 0.35", "color": "grey", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.6, "incoming_table": [{"bullet": "P1", "theme": "yeah add tests", "theme_id": "t9", "priority": 1, "incoming": "tests/test_stock_snapshot.py - tests for the nightly stock snapshot job", "status": "grey"}]}, {"t": 8, "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0516, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 2650, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.32, "incoming_table": [{"bullet": "P1", "theme": "months before", "theme_id": "t10", "priority": 1, "incoming": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "status": "grey"}]}, {"t": 8, "text": "sql/schema/reporting_monthly_revenue.sql - reporting.monthly_revenue: month, channel, gross_eur, net_eur, order_count; PK (month, channel)", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0529, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.67, "incoming_table": [{"bullet": "P1", "theme": "months before", "theme_id": "t10", "priority": 1, "incoming": "sql/schema/reporting_monthly_revenue.sql - reporting.monthly_revenue: month, channel, gross_eur, net_eur, order_count; PK (month, channel)", "status": "grey"}]}, {"t": 9, "text": "deploy/crontab - 15 2 * * * /opt/reporting/venv/bin/python -m pipelines.revenue.monthly_revenue >> /var/log/reporting/revenue.log 2>&1", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0434, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 160, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.36, "incoming_table": [{"bullet": "P1", "theme": "platform team wants every cron job", "theme_id": "t11", "priority": 1, "incoming": "deploy/crontab - 15 2 * * * /opt/reporting/venv/bin/python -m pipelines.revenue.monthly_revenue >> /var/log/reporting/revenue.log 2>&1", "status": "grey"}]}, {"t": 9, "text": "airflow.apache.org/docs/apache-airflow/2.10.2/core-concepts/dags.html - DAGs: Declaring a DAG, schedule, catchup", "path": "web_page", "theme_id": "t2", "theme": "finance says september revenue off", "priority": 2, "bullet": "P2", "score": 0.0132, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (7800 tokens)", "color": "grey", "tokens_proposed": 7800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.16, "incoming_table": [{"bullet": "P2", "theme": "finance says september revenue off", "theme_id": "t2", "priority": 2, "incoming": "airflow.apache.org/docs/apache-airflow/2.10.2/core-concepts/dags.html - DAGs: Declaring a DAG, schedule, catchup", "status": "grey"}]}, {"t": 9, "text": "tests/test_monthly_revenue.py - pytest tests for build_revenue_frame and aggregate_by_month, incl. retry duplicates and month boundary", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0259, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 1600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.45, "incoming_table": [{"bullet": "P1", "theme": "platform team wants every cron job", "theme_id": "t11", "priority": 1, "incoming": "tests/test_monthly_revenue.py - pytest tests for build_revenue_frame and aggregate_by_month, incl. retry duplicates and month boundary", "status": "grey"}]}, {"t": 9, "text": "pandas.pydata.org/docs/reference/api/pandas.merge.html - pandas.merge: how, on, validate, indicator", "path": "web_page", "theme_id": "t2", "theme": "finance says september revenue off", "priority": 2, "bullet": "P2", "score": 0.0122, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (4200 tokens)", "color": "grey", "tokens_proposed": 4200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.04, "incoming_table": [{"bullet": "P2", "theme": "finance says september revenue off", "theme_id": "t2", "priority": 2, "incoming": "pandas.pydata.org/docs/reference/api/pandas.merge.html - pandas.merge: how, on, validate, indicator", "status": "grey"}]}, {"t": 10, "text": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "path": "web_page", "theme_id": "t12", "theme": "their airflow", "priority": 1, "bullet": "P1", "score": 0.065, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (8200 tokens)", "color": "grey", "tokens_proposed": 8200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.53, "incoming_table": [{"bullet": "P1", "theme": "their airflow", "theme_id": "t12", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "status": "grey"}]}, {"t": 10, "text": "Data Platform handbook - Airflow on Kubernetes: base image, installed providers, DAG repo layout", "path": "doc", "theme_id": "t12", "theme": "their airflow", "priority": 1, "bullet": "P1", "score": 0.0724, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (6800 tokens)", "color": "grey", "tokens_proposed": 6800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.23, "incoming_table": [{"bullet": "P1", "theme": "their airflow", "theme_id": "t12", "priority": 1, "incoming": "Data Platform handbook - Airflow on Kubernetes: base image, installed providers, DAG repo layout", "status": "grey"}]}, {"t": 10, "text": "Dockerfile - python:3.11-slim, installs requirements.txt, copies pipelines/, ENTRYPOINT python -m", "path": "file", "theme_id": "t12", "theme": "their airflow", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.00 \u003c τ 0.35", "color": "grey", "tokens_proposed": 300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.24, "incoming_table": [{"bullet": "P1", "theme": "their airflow", "theme_id": "t12", "priority": 1, "incoming": "Dockerfile - python:3.11-slim, installs requirements.txt, copies pipelines/, ENTRYPOINT python -m", "status": "grey"}]}, {"t": 10, "text": "earlier chat: build_revenue_frame filters payments to status captured and merges with validate='many_to_one'", "path": "memory", "theme_id": "t4", "theme": "orders sept payment rows nearly all", "priority": 1, "bullet": "P1", "score": 0.0384, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: orders sept payment rows nearly all", "color": "red", "tokens_proposed": 110, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.49, "incoming_table": [{"bullet": "P1", "theme": "their airflow", "theme_id": "t12", "priority": 1, "incoming": "earlier chat: build_revenue_frame filters payments to status captured and merges with validate='many_to_one'", "status": "grey"}]}, {"t": 11, "text": "airflow.apache.org/docs/apache-airflow-providers-apache-spark/stable/operators.html - SparkSubmitOperator, SparkSqlOperator", "path": "web_page", "theme_id": "t13", "theme": "someone platform channel said should rewrite", "priority": 1, "bullet": "P1", "score": 0.039, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "blocked keyword: Spark", "color": "red", "tokens_proposed": 3400, "tokens_kept": 0, "allow_hits": [], "block_hits": [{"kind": "block", "term": "Spark", "matched": "spark", "start": 56, "end": 61}], "latency_ms": 2.75, "incoming_table": [{"bullet": "P1", "theme": "someone platform channel said should rewrite", "theme_id": "t13", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow-providers-apache-spark/stable/operators.html - SparkSubmitOperator, SparkSqlOperator", "status": "grey"}]}, {"t": 11, "text": "docs/revenue-job.md - cron job notes: schedule, typical runtime ~6 min, peak memory 2.3 GB, rerun instructions", "path": "file", "theme_id": "t13", "theme": "someone platform channel said should rewrite", "priority": 1, "bullet": "P1", "score": 0.0121, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.67, "incoming_table": [{"bullet": "P1", "theme": "someone platform channel said should rewrite", "theme_id": "t13", "priority": 1, "incoming": "docs/revenue-job.md - cron job notes: schedule, typical runtime ~6 min, peak memory 2.3 GB, rerun instructions", "status": "grey"}]}, {"t": 11, "text": "pandas to pyspark migration scaling - results: Databricks Blog - Moving from pandas to PySpark; pandas API on Spark docs", "path": "web_search", "theme_id": "t13", "theme": "someone platform channel said should rewrite", "priority": 1, "bullet": "P1", "score": 0.0459, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "blocked keyword: Spark", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [{"kind": "block", "term": "Spark", "matched": "Spark", "start": 110, "end": 115}], "latency_ms": 3.2, "incoming_table": [{"bullet": "P1", "theme": "someone platform channel said should rewrite", "theme_id": "t13", "priority": 1, "incoming": "pandas to pyspark migration scaling - results: Databricks Blog - Moving from pandas to PySpark; pandas API on Spark docs", "status": "grey"}]}, {"t": 12, "text": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "path": "web_page", "theme_id": "t14", "theme": "ok write dag", "priority": 1, "bullet": "P1", "score": 0.011, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (8200 tokens)", "color": "grey", "tokens_proposed": 8200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.71, "incoming_table": [{"bullet": "P1", "theme": "ok write dag", "theme_id": "t14", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "status": "grey"}]}, {"t": 12, "text": "Data Platform handbook - Airflow on Kubernetes: namespaces, image registry, resource defaults, git-sync layout", "path": "doc", "theme_id": "t14", "theme": "ok write dag", "priority": 1, "bullet": "P1", "score": 0.0326, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (6800 tokens)", "color": "grey", "tokens_proposed": 6800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.77, "incoming_table": [{"bullet": "P1", "theme": "ok write dag", "theme_id": "t14", "priority": 1, "incoming": "Data Platform handbook - Airflow on Kubernetes: namespaces, image registry, resource defaults, git-sync layout", "status": "grey"}]}, {"t": 12, "text": "airflow.apache.org/docs/apache-airflow/2.10.2/templates-ref.html - Templates reference: data_interval_start, data_interval_end, ds", "path": "web_page", "theme_id": "t12", "theme": "their airflow", "priority": 1, "bullet": "P1", "score": 0.0072, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: their airflow", "color": "red", "tokens_proposed": 3600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.34, "incoming_table": [{"bullet": "P1", "theme": "ok write dag", "theme_id": "t14", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow/2.10.2/templates-ref.html - Templates reference: data_interval_start, data_interval_end, ds", "status": "grey"}]}, {"t": 12, "text": "docs/revenue-job.md - cron job notes: schedule, typical runtime ~6 min, peak memory 2.3 GB, rerun instructions", "path": "file", "theme_id": "t2", "theme": "finance says september revenue off", "priority": 2, "bullet": "P2", "score": 0.0098, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.96, "incoming_table": [{"bullet": "P2", "theme": "finance says september revenue off", "theme_id": "t2", "priority": 2, "incoming": "docs/revenue-job.md - cron job notes: schedule, typical runtime ~6 min, peak memory 2.3 GB, rerun instructions", "status": "grey"}]}, {"t": 13, "text": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0095, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.8, "incoming_table": [{"bullet": "P1", "theme": "creds", "theme_id": "t15", "priority": 1, "incoming": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "status": "grey"}]}, {"t": 13, "text": "Data Platform handbook - Secrets: Kubernetes Secrets per namespace, naming, rotation", "path": "doc", "theme_id": "t7", "theme": "makes sense", "priority": 1, "bullet": "P1", "score": 0.0166, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: makes sense", "color": "red", "tokens_proposed": 5400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.06, "incoming_table": [{"bullet": "P1", "theme": "creds", "theme_id": "t15", "priority": 1, "incoming": "Data Platform handbook - Secrets: Kubernetes Secrets per namespace, naming, rotation", "status": "grey"}]}, {"t": 13, "text": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/_api/airflow/providers/cncf/kubernetes/secret/index.html - Secret", "path": "web_page", "theme_id": "t12", "theme": "their airflow", "priority": 1, "bullet": "P1", "score": 0.0048, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: their airflow", "color": "red", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.56, "incoming_table": [{"bullet": "P1", "theme": "creds", "theme_id": "t15", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/_api/airflow/providers/cncf/kubernetes/secret/index.html - Secret", "status": "grey"}]}, {"t": 14, "text": "Data Platform handbook - Testing DAGs: staging Airflow, staging branch git-sync, airflow dags test", "path": "doc", "theme_id": "t12", "theme": "their airflow", "priority": 1, "bullet": "P1", "score": 0.0622, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: their airflow", "color": "red", "tokens_proposed": 5600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.74, "incoming_table": [{"bullet": "P1", "theme": "test before goes anywhere near their", "theme_id": "t16", "priority": 1, "incoming": "Data Platform handbook - Testing DAGs: staging Airflow, staging branch git-sync, airflow dags test", "status": "grey"}]}, {"t": 14, "text": "airflow.apache.org/docs/apache-airflow/2.10.2/best-practices.html - Best Practices: Testing a DAG, DAG Loader Test", "path": "web_page", "theme_id": "t16", "theme": "test before goes anywhere near their", "priority": 1, "bullet": "P1", "score": 0.0551, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (8600 tokens)", "color": "grey", "tokens_proposed": 8600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.21, "incoming_table": [{"bullet": "P1", "theme": "test before goes anywhere near their", "theme_id": "t16", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow/2.10.2/best-practices.html - Best Practices: Testing a DAG, DAG Loader Test", "status": "grey"}]}, {"t": 14, "text": "docs.dagster.io/concepts/testing - Testing assets and ops in Dagster", "path": "web_page", "theme_id": "t16", "theme": "test before goes anywhere near their", "priority": 1, "bullet": "P1", "score": 0.0556, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3100 tokens)", "color": "grey", "tokens_proposed": 3100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.25, "incoming_table": [{"bullet": "P1", "theme": "test before goes anywhere near their", "theme_id": "t16", "priority": 1, "incoming": "docs.dagster.io/concepts/testing - Testing assets and ops in Dagster", "status": "grey"}]}, {"t": 15, "text": ".github/workflows/ci.yml - jobs: lint (ruff), test (pytest tests/ with a Postgres service)", "path": "file", "theme_id": "t16", "theme": "test before goes anywhere near their", "priority": 1, "bullet": "P1", "score": 0.0929, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: test before goes anywhere near their", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.07, "incoming_table": [{"bullet": "P1", "theme": "add dagbag test ci", "theme_id": "t17", "priority": 1, "incoming": ".github/workflows/ci.yml - jobs: lint (ruff), test (pytest tests/ with a Postgres service)", "status": "grey"}]}, {"t": 15, "text": "requirements-dev.txt - pytest 8.3.3, ruff 0.6.9, freezegun 1.5.1, psycopg 3.2.3", "path": "file", "theme_id": "t17", "theme": "add dagbag test ci", "priority": 1, "bullet": "P1", "score": 0.0254, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 180, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.68, "incoming_table": [{"bullet": "P1", "theme": "add dagbag test ci", "theme_id": "t17", "priority": 1, "incoming": "requirements-dev.txt - pytest 8.3.3, ruff 0.6.9, freezegun 1.5.1, psycopg 3.2.3", "status": "grey"}]}, {"t": 15, "text": "airflow.apache.org/docs/apache-airflow/stable/installation/installing-from-pypi.html - Installation from PyPI: constraints files", "path": "web_page", "theme_id": "t7", "theme": "makes sense", "priority": 1, "bullet": "P1", "score": 0.0223, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: makes sense", "color": "red", "tokens_proposed": 3400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.61, "incoming_table": [{"bullet": "P1", "theme": "add dagbag test ci", "theme_id": "t17", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow/stable/installation/installing-from-pypi.html - Installation from PyPI: constraints files", "status": "grey"}]}, {"t": 16, "text": "airflow-staging.internal/dags/reporting_monthly_revenue/grid?task_id=run_revenue - Task log: pod pending 6m40s, image pull 1m12s, job 5m55s", "path": "web_page", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0396, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 2100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.84, "incoming_table": [{"bullet": "P1", "theme": "first staging run took min vs", "theme_id": "t18", "priority": 1, "incoming": "airflow-staging.internal/dags/reporting_monthly_revenue/grid?task_id=run_revenue - Task log: pod pending 6m40s, image pull 1m12s, job 5m55s", "status": "grey"}]}, {"t": 16, "text": "Data Platform handbook - Node pools: default spot pool, reporting-pool, node selectors and tolerations", "path": "doc", "theme_id": "t13", "theme": "someone platform channel said should rewrite", "priority": 1, "bullet": "P1", "score": 0.0227, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: someone platform channel said should rewrite", "color": "red", "tokens_proposed": 5200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.53, "incoming_table": [{"bullet": "P1", "theme": "first staging run took min vs", "theme_id": "t18", "priority": 1, "incoming": "Data Platform handbook - Node pools: default spot pool, reporting-pool, node selectors and tolerations", "status": "grey"}]}, {"t": 16, "text": "databricks.com/blog/2021/10/04/pandas-api-on-upcoming-apache-spark-3-2.html - Pandas API on Upcoming Apache Spark 3.2", "path": "web_page", "theme_id": "t18", "theme": "first staging run took min vs", "priority": 1, "bullet": "P1", "score": 0.0065, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "blocked keyword: Spark", "color": "red", "tokens_proposed": 2900, "tokens_kept": 0, "allow_hits": [], "block_hits": [{"kind": "block", "term": "Spark", "matched": "spark", "start": 61, "end": 66}, {"kind": "block", "term": "Spark", "matched": "Spark", "start": 108, "end": 113}], "latency_ms": 3.5, "incoming_table": [{"bullet": "P1", "theme": "first staging run took min vs", "theme_id": "t18", "priority": 1, "incoming": "databricks.com/blog/2021/10/04/pandas-api-on-upcoming-apache-spark-3-2.html - Pandas API on Upcoming Apache Spark 3.2", "status": "grey"}]}, {"t": 16, "text": "kubernetespodoperator slow startup pending image pull - results: Airflow GitHub Discussion - KPO pods stuck in Pending; Stack Overflow - KubernetesPodOperator takes minutes to start", "path": "web_search", "theme_id": "t12", "theme": "their airflow", "priority": 1, "bullet": "P1", "score": 0.0628, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: their airflow", "color": "red", "tokens_proposed": 750, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.73, "incoming_table": [{"bullet": "P1", "theme": "first staging run took min vs", "theme_id": "t18", "priority": 1, "incoming": "kubernetespodoperator slow startup pending image pull - results: Airflow GitHub Discussion - KPO pods stuck in Pending; Stack Overflow - KubernetesPodOperator takes minutes to start", "status": "grey"}]}, {"t": 17, "text": "airflow.apache.org/docs/apache-airflow-providers-slack/stable/_api/airflow/providers/slack/hooks/slack_webhook/index.html - SlackWebhookHook", "path": "web_page", "theme_id": "t12", "theme": "their airflow", "priority": 1, "bullet": "P1", "score": 0.0804, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: their airflow", "color": "red", "tokens_proposed": 2400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.36, "incoming_table": [{"bullet": "P1", "theme": "ok also want slack message fails data-alerts", "theme_id": "t19", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow-providers-slack/stable/_api/airflow/providers/slack/hooks/slack_webhook/index.html - SlackWebhookHook", "status": "grey"}]}, {"t": 17, "text": "Data Platform handbook - Alerting: Slack connections (slack_data_alerts), on_failure_callback conventions", "path": "doc", "theme_id": "t14", "theme": "ok write dag", "priority": 1, "bullet": "P1", "score": 0.1072, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok write dag", "color": "red", "tokens_proposed": 5000, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.61, "incoming_table": [{"bullet": "P1", "theme": "ok also want slack message fails data-alerts", "theme_id": "t19", "priority": 1, "incoming": "Data Platform handbook - Alerting: Slack connections (slack_data_alerts), on_failure_callback conventions", "status": "grey"}]}, {"t": 17, "text": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0498, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 6.04, "incoming_table": [{"bullet": "P1", "theme": "ok also want slack message fails data-alerts", "theme_id": "t19", "priority": 1, "incoming": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources", "status": "grey"}]}, {"t": 18, "text": "sql/schema/customers.sql - customers table DDL: id, name, email, country_code, vat_id, customer_type, created_at", "path": "file", "theme_id": "t20", "theme": "unrelated quick one before finance needs", "priority": 1, "bullet": "P1", "score": 0.046, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.78, "incoming_table": [{"bullet": "P1", "theme": "unrelated quick one before finance needs", "theme_id": "t20", "priority": 1, "incoming": "sql/schema/customers.sql - customers table DDL: id, name, email, country_code, vat_id, customer_type, created_at", "status": "grey"}]}, {"t": 18, "text": "sql/schema/eu_countries.sql - lookup table eu_countries: country_code, name, vat_prefix", "path": "file", "theme_id": "t20", "theme": "unrelated quick one before finance needs", "priority": 1, "bullet": "P1", "score": 0.0477, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.45, "incoming_table": [{"bullet": "P1", "theme": "unrelated quick one before finance needs", "theme_id": "t20", "priority": 1, "incoming": "sql/schema/eu_countries.sql - lookup table eu_countries: country_code, name, vat_prefix", "status": "grey"}]}, {"t": 18, "text": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0118, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.92, "incoming_table": [{"bullet": "P1", "theme": "unrelated quick one before finance needs", "theme_id": "t20", "priority": 1, "incoming": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "status": "grey"}]}, {"t": 18, "text": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources, Slack alert", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.0596, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 650, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.38, "incoming_table": [{"bullet": "P1", "theme": "unrelated quick one before finance needs", "theme_id": "t20", "priority": 1, "incoming": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources, Slack alert", "status": "grey"}]}, {"t": 18, "text": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "path": "web_page", "theme_id": "t20", "theme": "unrelated quick one before finance needs", "priority": 1, "bullet": "P1", "score": 0.0424, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (8200 tokens)", "color": "grey", "tokens_proposed": 8200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.15, "incoming_table": [{"bullet": "P1", "theme": "unrelated quick one before finance needs", "theme_id": "t20", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "status": "grey"}]}, {"t": 19, "text": "ec.europa.eu/taxation_customs/vies/faq.html - VIES FAQ: What is the structure of a VAT number in each Member State?", "path": "web_page", "theme_id": "t18", "theme": "first staging run took min vs", "priority": 1, "bullet": "P1", "score": 0.0253, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: first staging run took min vs", "color": "red", "tokens_proposed": 4800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.99, "incoming_table": [{"bullet": "P1", "theme": "counts obviously broken", "theme_id": "t21", "priority": 1, "incoming": "ec.europa.eu/taxation_customs/vies/faq.html - VIES FAQ: What is the structure of a VAT number in each Member State?", "status": "grey"}]}, {"t": 19, "text": "EU VAT number format regex per country - results: Stack Overflow - Regex to validate EU VAT numbers; Wikipedia - VAT identification number; GitHub Gist - EU VAT regex list", "path": "web_search", "theme_id": "t21", "theme": "counts obviously broken", "priority": 1, "bullet": "P1", "score": 0.0469, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.38, "incoming_table": [{"bullet": "P1", "theme": "counts obviously broken", "theme_id": "t21", "priority": 1, "incoming": "EU VAT number format regex per country - results: Stack Overflow - Regex to validate EU VAT numbers; Wikipedia - VAT identification number; GitHub Gist - EU VAT regex list", "status": "grey"}]}, {"t": 19, "text": "airflow.apache.org/docs/apache-airflow/2.10.2/best-practices.html - Best Practices: Testing a DAG, DAG Loader Test", "path": "web_page", "theme_id": "t17", "theme": "add dagbag test ci", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: add dagbag test ci", "color": "red", "tokens_proposed": 8600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.44, "incoming_table": [{"bullet": "P1", "theme": "counts obviously broken", "theme_id": "t21", "priority": 1, "incoming": "airflow.apache.org/docs/apache-airflow/2.10.2/best-practices.html - Best Practices: Testing a DAG, DAG Loader Test", "status": "grey"}]}, {"t": 20, "text": "pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html - pandas.DataFrame.to_excel", "path": "web_page", "theme_id": "t13", "theme": "someone platform channel said should rewrite", "priority": 1, "bullet": "P1", "score": 0.0522, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: someone platform channel said should rewrite", "color": "red", "tokens_proposed": 3900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.82, "incoming_table": [{"bullet": "P1", "theme": "ok write", "theme_id": "t22", "priority": 1, "incoming": "pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html - pandas.DataFrame.to_excel", "status": "grey"}]}, {"t": 20, "text": "openpyxl.readthedocs.io/en/stable/filters.html - Using filters and sorts", "path": "web_page", "theme_id": "t7", "theme": "makes sense", "priority": 1, "bullet": "P1", "score": 0.0102, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: makes sense", "color": "red", "tokens_proposed": 1600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.86, "incoming_table": [{"bullet": "P1", "theme": "ok write", "theme_id": "t22", "priority": 1, "incoming": "openpyxl.readthedocs.io/en/stable/filters.html - Using filters and sorts", "status": "grey"}]}, {"t": 20, "text": "requirements.txt - pandas 2.2.3, SQLAlchemy 2.0.35, psycopg 3.2.3, openpyxl 3.1.5, PyYAML 6.0.2", "path": "file", "theme_id": "t22", "theme": "ok write", "priority": 1, "bullet": "P1", "score": 0.0228, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 160, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.2, "incoming_table": [{"bullet": "P1", "theme": "ok write", "theme_id": "t22", "priority": 1, "incoming": "requirements.txt - pandas 2.2.3, SQLAlchemy 2.0.35, psycopg 3.2.3, openpyxl 3.1.5, PyYAML 6.0.2", "status": "grey"}]}, {"t": 20, "text": "openpyxl.readthedocs.io/en/stable/api/openpyxl.worksheet.worksheet.html - openpyxl.worksheet.worksheet module: freeze_panes", "path": "web_page", "theme_id": "t18", "theme": "first staging run took min vs", "priority": 1, "bullet": "P1", "score": 0.0121, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: first staging run took min vs", "color": "red", "tokens_proposed": 6800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.32, "incoming_table": [{"bullet": "P1", "theme": "ok write", "theme_id": "t22", "priority": 1, "incoming": "openpyxl.readthedocs.io/en/stable/api/openpyxl.worksheet.worksheet.html - openpyxl.worksheet.worksheet module: freeze_panes", "status": "grey"}]}, {"t": 21, "text": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources, node selector, Slack alert", "path": "file", "theme_id": "t1", "theme": "pipelines/revenue/monthly_revenue.py", "priority": 1, "bullet": "P1", "score": 0.075, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: pipelines/revenue/monthly_revenue.py", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 6.56, "incoming_table": [{"bullet": "P1", "theme": "back dag platform reviewed pr wants", "theme_id": "t23", "priority": 1, "incoming": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources, node selector, Slack alert", "status": "grey"}]}, {"t": 21, "text": "Data Platform handbook - Pod templates: shared pod_template_file per team, reporting.yaml", "path": "doc", "theme_id": "t11", "theme": "platform team wants every cron job", "priority": 1, "bullet": "P1", "score": 0.116, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: platform team wants every cron job", "color": "red", "tokens_proposed": 5200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.44, "incoming_table": [{"bullet": "P1", "theme": "back dag platform reviewed pr wants", "theme_id": "t23", "priority": 1, "incoming": "Data Platform handbook - Pod templates: shared pod_template_file per team, reporting.yaml", "status": "grey"}]}, {"t": 21, "text": "scripts/oneoff/vat_id_audit.py - one-off export of EU customers with missing or malformed VAT IDs to xlsx", "path": "file", "theme_id": "t20", "theme": "unrelated quick one before finance needs", "priority": 1, "bullet": "P1", "score": 0.0379, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: unrelated quick one before finance needs", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.73, "incoming_table": [{"bullet": "P1", "theme": "back dag platform reviewed pr wants", "theme_id": "t23", "priority": 1, "incoming": "scripts/oneoff/vat_id_audit.py - one-off export of EU customers with missing or malformed VAT IDs to xlsx", "status": "grey"}]}, {"t": 21, "text": "openpyxl.readthedocs.io/en/stable/filters.html - Using filters and sorts", "path": "web_page", "theme_id": "t7", "theme": "makes sense", "priority": 1, "bullet": "P1", "score": 0.0345, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: makes sense", "color": "red", "tokens_proposed": 1600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.39, "incoming_table": [{"bullet": "P1", "theme": "back dag platform reviewed pr wants", "theme_id": "t23", "priority": 1, "incoming": "openpyxl.readthedocs.io/en/stable/filters.html - Using filters and sorts", "status": "grey"}]}], "metrics": {"n": 68, "counts": {"keep": 0, "skip": 31, "block": 37}, "tokens_proposed": 190110, "tokens_kept": 0, "tokens_saved": 190110, "save_ratio": 1.0, "latency_ms_total": 197.1}, "ranked": [{"id": "t24", "label": "approved merged first scheduled run tonight", "status": "active", "created_turn": 22, "last_mention_turn": 22, "mention_count": 3, "pinned": true, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.9, "priority": 1, "bullet": "P1", "budget_share": 0.625}, {"id": "t2", "label": "finance says september revenue off", "status": "active", "created_turn": 1, "last_mention_turn": 1, "mention_count": 1, "pinned": false, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.26, "priority": 2, "bullet": "P2", "budget_share": 0.375}], "abandoned": [{"id": "t1", "label": "pipelines/revenue/monthly_revenue.py", "status": "abandoned"}, {"id": "t3", "label": "many orders are affected", "status": "abandoned"}, {"id": "t4", "label": "orders sept payment rows nearly all", "status": "abandoned"}, {"id": "t5", "label": "closer still too high", "status": "abandoned"}, {"id": "t6", "label": "it so months are Madrid months", "status": "abandoned"}, {"id": "t7", "label": "makes sense", "status": "abandoned"}, {"id": "t8", "label": "nose finance happy", "status": "abandoned"}, {"id": "t9", "label": "yeah add tests", "status": "abandoned"}, {"id": "t10", "label": "months before", "status": "abandoned"}, {"id": "t11", "label": "platform team wants every cron job", "status": "abandoned"}, {"id": "t12", "label": "their airflow", "status": "abandoned"}, {"id": "t13", "label": "someone platform channel said should rewrite", "status": "abandoned"}, {"id": "t14", "label": "ok write dag", "status": "abandoned"}, {"id": "t15", "label": "creds", "status": "abandoned"}, {"id": "t16", "label": "test before goes anywhere near their", "status": "abandoned"}, {"id": "t17", "label": "add dagbag test ci", "status": "abandoned"}, {"id": "t18", "label": "first staging run took min vs", "status": "abandoned"}, {"id": "t19", "label": "ok also want slack message fails data-alerts", "status": "abandoned"}, {"id": "t20", "label": "unrelated quick one before finance needs", "status": "abandoned"}, {"id": "t21", "label": "counts obviously broken", "status": "abandoned"}, {"id": "t22", "label": "ok write", "status": "abandoned"}, {"id": "t23", "label": "back dag platform reviewed pr wants", "status": "abandoned"}], "keywords": {"allow": [], "block": ["Spark"], "aliases": {}}, "last_turn": "approved and merged, first scheduled run is tonight. thanks for all of this", "trial": null};
+let tick = 0, timer = null, filter = "all";
+const el = (id) => document.getElementById(id);
+const events = PAYLOAD.events || [];
+const metrics = PAYLOAD.metrics || {};
+const counts = metrics.counts || {keep:0, skip:0, block:0};
+const n = events.length || 0;
+const keep = counts.keep || 0, skip = counts.skip || 0, block = counts.block || 0;
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function fmt(n) {
+  const x = Number(n || 0);
+  return Number.isInteger(x) ? x.toLocaleString() : x.toLocaleString(undefined, {maximumFractionDigits: 4});
+}
+function pct(part, whole) {
+  if (!whole) return "0%";
+  return ((part / whole) * 100).toFixed(1) + "%";
+}
+
+el("subtitle").textContent = [
+  PAYLOAD.title || "Retrieval stream",
+  PAYLOAD.scorer ? "scorer " + PAYLOAD.scorer : "",
+  PAYLOAD.data_dir ? PAYLOAD.data_dir : ""
+].filter(Boolean).join(" · ");
+
+const trial = PAYLOAD.trial;
+const banner = el("banner");
+if (trial) {
+  banner.className = "banner " + (trial.ok ? "pass" : "fail");
+  banner.innerHTML = "<div><strong>" + (trial.ok ? "PASS" : "FAIL") + "</strong> · "
+    + escapeHtml(trial.name || "trial") + "<div class='muted'>"
+    + escapeHtml(trial.summary || "") + "</div></div><div class='muted'>"
+    + (trial.passed || 0) + " / " + (trial.total || 0) + " checks</div>";
+  el("trial-panel").style.display = "block";
+  el("checks").innerHTML = (trial.checks || []).map((c) =>
+    "<div class='check'><span class='tag " + (c.ok ? "ok" : "bad") + "'>"
+    + (c.ok ? "PASS" : "FAIL") + "</span><span>" + escapeHtml(c.label)
+    + (c.detail ? "<div class='muted'>" + escapeHtml(c.detail) + "</div>" : "")
+    + "</span></div>"
+  ).join("");
+} else {
+  banner.className = "banner";
+  banner.innerHTML = "<div><strong>Live ledger</strong><div class='muted'>Play the stream to watch grey incoming snippets settle into keep / skip / block.</div></div>";
+}
+
+el("cards").innerHTML = [
+  ["Events", n, ""],
+  ["Keep", keep, "keep"],
+  ["Skip", skip, "skip"],
+  ["Block", block, "block"],
+  ["Tokens proposed", metrics.tokens_proposed || 0, ""],
+  ["Tokens kept", metrics.tokens_kept || 0, "keep"],
+  ["Tokens saved", metrics.tokens_saved || 0, ""],
+  ["Save ratio", metrics.save_ratio == null ? "—" : (metrics.save_ratio * 100).toFixed(2) + "%", ""]
+].map(([k,v,cls]) => "<div class='card'><div class='k'>" + k
+  + "</div><div class='v " + cls + "'>" + (typeof v === "number" ? fmt(v) : v)
+  + "</div></div>").join("");
+
+const totalDec = keep + skip + block || 1;
+const g = (keep / totalDec) * 360;
+const s = (skip / totalDec) * 360;
+el("donut").style.background = "conic-gradient(var(--green) 0 " + g
+  + "deg, var(--grey) " + g + "deg " + (g+s) + "deg, var(--red) " + (g+s) + "deg 360deg)";
+el("legend").innerHTML = [
+  ["keep", keep, "Keep · fetched"],
+  ["skip", skip, "Skip · never fetched"],
+  ["block", block, "Block · rejected"]
+].map(([cls, c, lab]) => "<div><span class='swatch' style='background:var(--" + (cls==="skip"?"grey":cls) + ")'></span>"
+  + lab + " <b>" + c + "</b> (" + pct(c, n) + ")</div>").join("");
+
+const proposed = metrics.tokens_proposed || 0;
+const keptTok = metrics.tokens_kept || 0;
+const saved = metrics.tokens_saved || 0;
+el("funnel").innerHTML = "<div class='muted'>Kept vs discarded tokens</div><div class='bar'>"
+  + "<span class='kept' style='width:" + pct(keptTok, proposed) + "'></span>"
+  + "<span class='saved' style='width:" + pct(saved, proposed) + "'></span></div>"
+  + "<div class='muted'>" + fmt(keptTok) + " kept · " + fmt(saved) + " saved · latency "
+  + fmt(metrics.latency_ms_total || 0) + " ms</div>";
+
+const ranked = PAYLOAD.ranked || [];
+el("themes").innerHTML = ranked.length
+  ? ranked.slice(0, 6).map((t) => "<span class='pill" + (t.status === "abandoned" ? " abandoned" : "") + "'>"
+    + escapeHtml((t.bullet || ("P" + t.priority)) + "  " + (t.label || t.id)) + "</span>").join("")
+  : "<span class='muted'>no live themes</span>";
+const abandoned = (PAYLOAD.abandoned || []).map((t) =>
+  "<span class='pill abandoned'>" + escapeHtml(t.label || t.id) + "</span>").join("");
+if (abandoned) el("themes").innerHTML += abandoned;
+
+const kw = PAYLOAD.keywords || {allow:[], block:[]};
+el("keywords").innerHTML =
+  (kw.allow || []).map((t) => "<span class='pill allow'>allow " + escapeHtml(t) + "</span>").join("")
+  + (kw.block || []).map((t) => "<span class='pill block'>block " + escapeHtml(t) + "</span>").join("")
+  || "<span class='muted'>no keywords</span>";
+
+function frag(ev, cls) {
+  const d = document.createElement("div");
+  d.className = "frag " + cls;
+  d.innerHTML = (ev.bullet ? "• " + escapeHtml(ev.bullet) + "  " : "") + escapeHtml(ev.text || "")
+    + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div>";
+  return d;
+}
+function render() {
+  el("step").textContent = "Step " + tick + " / " + events.length;
+  const seen = events.slice(0, tick);
+  const last = seen[seen.length - 1];
+  const inc = el("incoming");
+  if (!last) {
+    inc.textContent = "Press Play stream.";
+    inc.classList.remove("live");
+  } else {
+    inc.textContent = "• " + (last.bullet || "") + "  " + (last.text || "");
+    inc.classList.add("live");
+    inc.style.color = "var(--grey)";
+  }
+  ["keep","skip","block"].forEach((k) => { el("lane-" + k).innerHTML = ""; });
+  seen.forEach((ev) => el("lane-" + (ev.decision || "skip")).appendChild(frag(ev, ev.decision || "skip")));
+  const rows = seen.filter((ev) => filter === "all" || ev.decision === filter);
+  el("table").innerHTML = rows.map((ev, i) => {
+    const current = seen[seen.length - 1] === ev ? " class='current'" : "";
+    const score = ev.score == null ? "—" : Number(ev.score).toFixed(2);
+    const tau = ev.tau == null ? "" : " / τ " + Number(ev.tau).toFixed(2);
+    return "<tr" + current + "><td>" + escapeHtml(ev.t || "") + "</td><td>• "
+      + escapeHtml(ev.bullet || "") + "</td><td>" + escapeHtml(ev.theme || ev.theme_id || "")
+      + "</td><td class='" + (ev.decision || "skip") + "'>" + escapeHtml(ev.text || "")
+      + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div></td><td class='mono'>"
+      + score + tau + "</td><td class='" + (ev.decision || "skip") + "'>"
+      + escapeHtml(ev.decision || "") + "</td><td class='mono'>"
+      + fmt(ev.tokens_kept || 0) + " / " + fmt(ev.tokens_proposed || 0) + "</td></tr>";
+  }).join("");
+}
+function play() {
+  if (tick >= events.length) tick = 0;
+  if (timer) return;
+  timer = setInterval(() => {
+    if (tick >= events.length) { clearInterval(timer); timer = null; return; }
+    tick += 1;
+    render();
+  }, 700);
+}
+el("play").onclick = play;
+el("pause").onclick = () => { if (timer) { clearInterval(timer); timer = null; } };
+el("reset").onclick = () => { if (timer) { clearInterval(timer); timer = null; } tick = 0; render(); };
+document.querySelectorAll("[data-filter]").forEach((btn) => {
+  btn.onclick = () => {
+    filter = btn.getAttribute("data-filter");
+    document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    render();
+  };
+});
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && e.target === document.body) { e.preventDefault(); timer ? el("pause").onclick() : play(); }
+});
+tick = events.length;
+render();
+</script>
+</body>
+</html>

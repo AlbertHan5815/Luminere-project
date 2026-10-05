@@ -1,0 +1,123 @@
+{
+  "id": "d15",
+  "category": "studying",
+  "condition": "C3_designed",
+  "rounds": 22,
+  "tokens_proposed": 137930,
+  "tokens_kept": 0,
+  "tool_calls": 0,
+  "n_irrelevant_fetched": 0,
+  "n_stale_fetched": 0,
+  "n_banned_fetched": 0,
+  "needed_recall": 0.0,
+  "rounds_answerable": 0.36363636363636365,
+  "mean_context_tokens": 3283.181818181818,
+  "max_context_tokens": 3976,
+  "mean_stale_in_context": 0.0,
+  "mean_response_ms": 2748.9436091296375,
+  "mean_gate_ms": 8.545881856910206,
+  "billed_input_tokens": 72230,
+  "billed_output_tokens": 3960,
+  "cost_usd": 0.27609,
+  "stale_clear_rounds_mean": 0.0,
+  "stale_never_cleared": 0,
+  "shift_eval": {
+    "declared": [
+      9,
+      16
+    ],
+    "detected": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "true_positives": [
+      9,
+      16
+    ],
+    "false_positives": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "missed": [],
+    "lag_rounds": [
+      0,
+      0
+    ]
+  },
+  "confusion": {
+    "needed": {
+      "keep": 0,
+      "skip": 3,
+      "block": 13
+    },
+    "useful": {
+      "keep": 0,
+      "skip": 5,
+      "block": 6
+    },
+    "irrelevant": {
+      "keep": 0,
+      "skip": 2,
+      "block": 0
+    },
+    "stale": {
+      "keep": 0,
+      "skip": 1,
+      "block": 3
+    },
+    "banned": {
+      "keep": 0,
+      "skip": 0,
+      "block": 3
+    }
+  },
+  "skill_metrics": {
+    "n": 36,
+    "counts": {
+      "keep": 0,
+      "skip": 11,
+      "block": 25
+    },
+    "tokens_proposed": 137930,
+    "tokens_kept": 0,
+    "tokens_saved": 137930,
+    "save_ratio": 1.0,
+    "latency_ms_total": 105.91
+  }
+}

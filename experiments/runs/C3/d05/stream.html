@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dialogue-state gating</title>
+<style>
+  :root {
+    --bg: #ece8df;
+    --ink: #1c1b18;
+    --muted: #6f6b64;
+    --line: #d6d0c4;
+    --paper: #fffcf6;
+    --green: #1b7f3a;
+    --green-bg: #e5f4ea;
+    --red: #b42318;
+    --red-bg: #f8e8e6;
+    --grey: #7a756c;
+    --grey-bg: #eeebe4;
+    --navy: #243652;
+    --shadow: 0 1px 0 rgba(28,27,24,.04), 0 8px 24px rgba(28,27,24,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 400px at 10% -10%, #f7f3ea 0%, transparent 55%),
+      var(--bg);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 4;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    padding: 16px 28px;
+    background: rgba(255,252,246,.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 7px 12px;
+    cursor: pointer;
+    font: inherit;
+    border-radius: 6px;
+  }
+  button:hover { border-color: #b9b3a6; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button.active { border-color: var(--navy); color: var(--navy); }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 22px 64px; }
+  .banner {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 16px; margin-bottom: 16px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  }
+  .banner.pass { border-color: #9dccad; background: var(--green-bg); }
+  .banner.fail { border-color: #e3b4ae; background: var(--red-bg); }
+  .banner strong { font-size: 15px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .card .k { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .card .v { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .v.keep { color: var(--green); }
+  .card .v.skip { color: var(--grey); }
+  .card .v.block { color: var(--red); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mix { display: flex; align-items: center; gap: 16px; }
+  .donut {
+    width: 92px; height: 92px; border-radius: 50%; flex: 0 0 92px;
+    background: conic-gradient(var(--grey) 0 100%);
+    position: relative;
+  }
+  .donut::after {
+    content: "";
+    position: absolute; inset: 22px;
+    background: var(--paper); border-radius: 50%;
+  }
+  .legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .bar {
+    height: 12px; border-radius: 999px; background: var(--grey-bg); overflow: hidden;
+    display: flex; margin: 8px 0 6px;
+  }
+  .bar span { display: block; height: 100%; }
+  .bar .kept { background: var(--green); }
+  .bar .saved { background: #cfc8bb; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: #fff;
+  }
+  .pill.allow { border-color: #9dccad; color: var(--green); }
+  .pill.block { border-color: #e3b4ae; color: var(--red); }
+  .pill.abandoned { text-decoration: line-through; color: var(--muted); }
+  .checks { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+  .check {
+    display: grid; grid-template-columns: 52px 1fr;
+    gap: 8px; font-size: 12px; align-items: start;
+  }
+  .tag { font-weight: 700; font-size: 11px; letter-spacing: .04em; }
+  .tag.ok { color: var(--green); }
+  .tag.bad { color: var(--red); }
+  .incoming {
+    min-height: 52px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--grey-bg);
+    color: var(--grey);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 13px;
+  }
+  .incoming.live { outline: 1px dashed #b9b3a6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  tr.current td { background: #f3efe6; }
+  .lanes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .lane h3 {
+    margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--line); padding-bottom: 6px;
+  }
+  .frag { font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin: 0 0 10px; }
+  .why { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .keep { color: var(--green); }
+  .skip { color: var(--grey); }
+  .block { color: var(--red); }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .muted { color: var(--muted); }
+  .caption { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .grid, .lanes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dialogue-state gating</h1>
+    <div class="sub" id="subtitle">Replay of the fetch ledger</div>
+  </div>
+  <div class="controls">
+    <button class="primary" id="play">Play stream</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+    <span class="muted" id="step"></span>
+  </div>
+</header>
+<main>
+  <div id="banner"></div>
+  <section class="cards" id="cards"></section>
+  <section class="grid">
+    <div class="panel">
+      <h2>Decision mix</h2>
+      <div class="mix">
+        <div class="donut" id="donut"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Token funnel</h2>
+      <div id="funnel"></div>
+    </div>
+    <div class="panel">
+      <h2>Live themes · keywords</h2>
+      <div class="pills" id="themes"></div>
+      <div class="pills" id="keywords" style="margin-top:10px"></div>
+    </div>
+  </section>
+  <section class="panel" id="trial-panel" style="display:none; margin-bottom:16px">
+    <h2>Trial checks</h2>
+    <div class="checks" id="checks"></div>
+  </section>
+  <section class="panel">
+    <h2>Incoming fetch</h2>
+    <div class="incoming" id="incoming">Press Play stream.</div>
+    <div class="controls" style="margin-bottom:8px">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="keep">Keep</button>
+      <button data-filter="skip">Skip</button>
+      <button data-filter="block">Block</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th><th>Bullet</th><th>Theme</th><th>Snippet</th>
+          <th>Score</th><th>Decision</th><th>Tokens</th>
+        </tr>
+      </thead>
+      <tbody id="table"></tbody>
+    </table>
+    <div class="lanes">
+      <div class="lane"><h3>Unfetched (grey)</h3><div id="lane-skip"></div></div>
+      <div class="lane"><h3>Helpful (green)</h3><div id="lane-keep"></div></div>
+      <div class="lane"><h3>Blocked / abandoned (red)</h3><div id="lane-block"></div></div>
+    </div>
+  </section>
+  <p class="caption">Color is on the snippet text; lanes keep the figure readable in greyscale. Source: events.jsonl (F6 → F9).</p>
+</main>
+<script>
+const PAYLOAD = {"title": "Rotation crash on Edit Habit, Spanish and German strings, then the crash again on tablets", "data_dir": "C:\\Users\\Administrator\\Desktop\\Research programs\\luminere\\Luminere-project\\experiments\\runs\\C3\\d05\\data", "scorer": "lexical", "tau": 0.35, "events": [{"t": 1, "text": "app/src/main/java/com/streakly/app/edit/ReminderTimePickerDialog.kt - DialogFragment wrapping TimePickerDialog, lateinit var onTimePicked", "path": "file", "theme_id": "t1", "theme": "qa ticket strk-412 app crashes rotate", "priority": 1, "bullet": "P1", "score": 0.0541, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.54, "incoming_table": [{"bullet": "P1", "theme": "qa ticket strk-412 app crashes rotate", "theme_id": "t1", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/ReminderTimePickerDialog.kt - DialogFragment wrapping TimePickerDialog, lateinit var onTimePicked", "status": "grey"}]}, {"t": 1, "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "path": "file", "theme_id": "t1", "theme": "qa ticket strk-412 app crashes rotate", "priority": 1, "bullet": "P1", "score": 0.0379, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2600 tokens)", "color": "grey", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.56, "incoming_table": [{"bullet": "P1", "theme": "qa ticket strk-412 app crashes rotate", "theme_id": "t1", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "status": "grey"}]}, {"t": 1, "text": "DialogFragment callback lost after rotation lateinit - results: Android Developers - Communicate with fragments; Stack Overflow - DialogFragment listener null after orientation change", "path": "web_search", "theme_id": "t1", "theme": "qa ticket strk-412 app crashes rotate", "priority": 1, "bullet": "P1", "score": 0.0523, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 750, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.63, "incoming_table": [{"bullet": "P1", "theme": "qa ticket strk-412 app crashes rotate", "theme_id": "t1", "priority": 1, "incoming": "DialogFragment callback lost after rotation lateinit - results: Android Developers - Communicate with fragments; Stack Overflow - DialogFragment listener null after orientation change", "status": "grey"}]}, {"t": 1, "text": "app/src/main/java/com/streakly/app/stats/StatsFragment.kt - weekly streak charts with MPAndroidChart", "path": "file", "theme_id": "t1", "theme": "qa ticket strk-412 app crashes rotate", "priority": 1, "bullet": "P1", "score": 0.0361, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (1800 tokens)", "color": "grey", "tokens_proposed": 1800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.48, "incoming_table": [{"bullet": "P1", "theme": "qa ticket strk-412 app crashes rotate", "theme_id": "t1", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/stats/StatsFragment.kt - weekly streak charts with MPAndroidChart", "status": "grey"}]}, {"t": 2, "text": "app/src/main/java/com/streakly/app/edit/ReminderTimePickerDialog.kt - DialogFragment wrapping TimePickerDialog, lateinit var onTimePicked", "path": "file", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0474, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.77, "incoming_table": [{"bullet": "P1", "theme": "ok fragment results", "theme_id": "t2", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/ReminderTimePickerDialog.kt - DialogFragment wrapping TimePickerDialog, lateinit var onTimePicked", "status": "grey"}]}, {"t": 2, "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "path": "file", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0707, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2600 tokens)", "color": "grey", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.7, "incoming_table": [{"bullet": "P1", "theme": "ok fragment results", "theme_id": "t2", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "status": "grey"}]}, {"t": 2, "text": "developer.android.com/guide/fragments/communicate - Communicate with fragments: Fragment Result API", "path": "web_page", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.1826, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (4300 tokens)", "color": "grey", "tokens_proposed": 4300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.65, "incoming_table": [{"bullet": "P1", "theme": "ok fragment results", "theme_id": "t2", "priority": 1, "incoming": "developer.android.com/guide/fragments/communicate - Communicate with fragments: Fragment Result API", "status": "grey"}]}, {"t": 3, "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "path": "file", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0523, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok fragment results", "color": "red", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.04, "incoming_table": [{"bullet": "P1", "theme": "no crash after rotating habit name", "theme_id": "t3", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "status": "grey"}]}, {"t": 3, "text": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: loads habit by id, save(), delete()", "path": "file", "theme_id": "t3", "theme": "no crash after rotating habit name", "priority": 1, "bullet": "P1", "score": 0.0409, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.04 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.99, "incoming_table": [{"bullet": "P1", "theme": "no crash after rotating habit name", "theme_id": "t3", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: loads habit by id, save(), delete()", "status": "grey"}]}, {"t": 3, "text": "developer.android.com/topic/libraries/architecture/viewmodel/viewmodel-savedstate - Saved State module for ViewModel", "path": "web_page", "theme_id": "t3", "theme": "no crash after rotating habit name", "priority": 1, "bullet": "P1", "score": 0.0251, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3700 tokens)", "color": "grey", "tokens_proposed": 3700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.85, "incoming_table": [{"bullet": "P1", "theme": "no crash after rotating habit name", "theme_id": "t3", "priority": 1, "incoming": "developer.android.com/topic/libraries/architecture/viewmodel/viewmodel-savedstate - Saved State module for ViewModel", "status": "grey"}]}, {"t": 4, "text": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: loads habit by id, save(), delete()", "path": "file", "theme_id": "t4", "theme": "move draft into viewmodel", "priority": 1, "bullet": "P1", "score": 0.0825, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.08 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.1, "incoming_table": [{"bullet": "P1", "theme": "move draft into viewmodel", "theme_id": "t4", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: loads habit by id, save(), delete()", "status": "grey"}]}, {"t": 4, "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "path": "file", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok fragment results", "color": "red", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.78, "incoming_table": [{"bullet": "P1", "theme": "move draft into viewmodel", "theme_id": "t4", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form: name, color, schedule, reminder chip; shows ReminderTimePickerDialog", "status": "grey"}]}, {"t": 4, "text": "developer.android.com/reference/androidx/lifecycle/SavedStateHandle - SavedStateHandle: getStateFlow, get, set", "path": "web_page", "theme_id": "t4", "theme": "move draft into viewmodel", "priority": 1, "bullet": "P1", "score": 0.0444, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2800 tokens)", "color": "grey", "tokens_proposed": 2800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.0, "incoming_table": [{"bullet": "P1", "theme": "move draft into viewmodel", "theme_id": "t4", "priority": 1, "incoming": "developer.android.com/reference/androidx/lifecycle/SavedStateHandle - SavedStateHandle: getStateFlow, get, set", "status": "grey"}]}, {"t": 5, "text": "app/src/main/res/navigation/nav_graph.xml - destinations: habitList, editHabit (arg habitId: long, default -1), stats, settings", "path": "file", "theme_id": "t3", "theme": "no crash after rotating habit name", "priority": 1, "bullet": "P1", "score": 0.1026, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: no crash after rotating habit name", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.58, "incoming_table": [{"bullet": "P1", "theme": "habitid comes nav args already handle", "theme_id": "t5", "priority": 1, "incoming": "app/src/main/res/navigation/nav_graph.xml - destinations: habitList, editHabit (arg habitId: long, default -1), stats, settings", "status": "grey"}]}, {"t": 5, "text": "developer.android.com/guide/navigation/use-graph/pass-data - Pass data between destinations: Safe Args, SavedStateHandle", "path": "web_page", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0846, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3900 tokens)", "color": "grey", "tokens_proposed": 3900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.21, "incoming_table": [{"bullet": "P1", "theme": "habitid comes nav args already handle", "theme_id": "t5", "priority": 1, "incoming": "developer.android.com/guide/navigation/use-graph/pass-data - Pass data between destinations: Safe Args, SavedStateHandle", "status": "grey"}]}, {"t": 6, "text": "app/src/androidTest/java/com/streakly/app/HiltExt.kt - launchFragmentInHiltContainer() helper using HiltTestActivity", "path": "file", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0295, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.34, "incoming_table": [{"bullet": "P1", "theme": "test actually rotates doesn regress", "theme_id": "t6", "priority": 1, "incoming": "app/src/androidTest/java/com/streakly/app/HiltExt.kt - launchFragmentInHiltContainer() helper using HiltTestActivity", "status": "grey"}]}, {"t": 6, "text": "app/src/androidTest/java/com/streakly/app/habits/HabitListFragmentTest.kt - Espresso tests for the habit list with HiltAndroidRule", "path": "file", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0531, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.39, "incoming_table": [{"bullet": "P1", "theme": "test actually rotates doesn regress", "theme_id": "t6", "priority": 1, "incoming": "app/src/androidTest/java/com/streakly/app/habits/HabitListFragmentTest.kt - Espresso tests for the habit list with HiltAndroidRule", "status": "grey"}]}, {"t": 6, "text": "developer.android.com/guide/fragments/test - Test your fragments: FragmentScenario, recreate()", "path": "web_page", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0542, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok fragment results", "color": "red", "tokens_proposed": 3600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.36, "incoming_table": [{"bullet": "P1", "theme": "test actually rotates doesn regress", "theme_id": "t6", "priority": 1, "incoming": "developer.android.com/guide/fragments/test - Test your fragments: FragmentScenario, recreate()", "status": "grey"}]}, {"t": 6, "text": "app/build.gradle.kts - android block; dependencies: hilt 2.52, navigation 2.8.1, espresso 3.6.1, fragment-testing 1.8.3", "path": "file", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0445, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 1500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.33, "incoming_table": [{"bullet": "P1", "theme": "test actually rotates doesn regress", "theme_id": "t6", "priority": 1, "incoming": "app/build.gradle.kts - android block; dependencies: hilt 2.52, navigation 2.8.1, espresso 3.6.1, fragment-testing 1.8.3", "status": "grey"}]}, {"t": 7, "text": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "path": "file", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0559, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.85, "incoming_table": [{"bullet": "P1", "theme": "test flaky ci fails maybe nomatchingviewexception", "theme_id": "t7", "priority": 1, "incoming": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "status": "grey"}]}, {"t": 7, "text": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7)", "path": "file", "theme_id": "t6", "theme": "test actually rotates doesn regress", "priority": 1, "bullet": "P1", "score": 0.0934, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: test actually rotates doesn regress", "color": "red", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.88, "incoming_table": [{"bullet": "P1", "theme": "test flaky ci fails maybe nomatchingviewexception", "theme_id": "t7", "priority": 1, "incoming": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7)", "status": "grey"}]}, {"t": 7, "text": "developer.android.com/training/testing/espresso/basics - Espresso basics: onView, inRoot, synchronization", "path": "web_page", "theme_id": "t7", "theme": "test flaky ci fails maybe nomatchingviewexception", "priority": 1, "bullet": "P1", "score": 0.0562, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (5600 tokens)", "color": "grey", "tokens_proposed": 5600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.7, "incoming_table": [{"bullet": "P1", "theme": "test flaky ci fails maybe nomatchingviewexception", "theme_id": "t7", "priority": 1, "incoming": "developer.android.com/training/testing/espresso/basics - Espresso basics: onView, inRoot, synchronization", "status": "grey"}]}, {"t": 9, "text": "CHANGELOG.md - release notes per version in Keep a Changelog format, latest 2.13.2", "path": "file", "theme_id": "t7", "theme": "test flaky ci fails maybe nomatchingviewexception", "priority": 1, "bullet": "P1", "score": 0.0977, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: test flaky ci fails maybe nomatchingviewexception", "color": "red", "tokens_proposed": 1200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.61, "incoming_table": [{"bullet": "P1", "theme": "ok write short changelog entry", "theme_id": "t9", "priority": 1, "incoming": "CHANGELOG.md - release notes per version in Keep a Changelog format, latest 2.13.2", "status": "grey"}]}, {"t": 10, "text": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "path": "file", "theme_id": "t11", "theme": "moving next thing need spanish german", "priority": 1, "bullet": "P1", "score": 0.0188, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: moving next thing need spanish german", "color": "red", "tokens_proposed": 5400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.33, "incoming_table": [{"bullet": "P1", "theme": "240 of them", "theme_id": "t10", "priority": 1, "incoming": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "status": "grey"}]}, {"t": 10, "text": "developer.android.com/guide/topics/resources/localization - Localize your app", "path": "web_page", "theme_id": "t10", "theme": "240 of them", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (6400 tokens)", "color": "grey", "tokens_proposed": 6400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.08, "incoming_table": [{"bullet": "P1", "theme": "240 of them", "theme_id": "t10", "priority": 1, "incoming": "developer.android.com/guide/topics/resources/localization - Localize your app", "status": "grey"}]}, {"t": 10, "text": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "path": "file", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0229, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.51, "incoming_table": [{"bullet": "P1", "theme": "240 of them", "theme_id": "t10", "priority": 1, "incoming": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "status": "grey"}]}, {"t": 10, "text": "developer.android.com/guide/fragments/communicate - Communicate with fragments: Fragment Result API", "path": "web_page", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0165, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok fragment results", "color": "red", "tokens_proposed": 4300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.18, "incoming_table": [{"bullet": "P1", "theme": "240 of them", "theme_id": "t10", "priority": 1, "incoming": "developer.android.com/guide/fragments/communicate - Communicate with fragments: Fragment Result API", "status": "grey"}]}, {"t": 11, "text": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "path": "file", "theme_id": "t11", "theme": "moving next thing need spanish german", "priority": 1, "bullet": "P1", "score": 0.0046, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: moving next thing need spanish german", "color": "red", "tokens_proposed": 5400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.61, "incoming_table": [{"bullet": "P1", "theme": "write first drafts lucia jonas will", "theme_id": "t12", "priority": 1, "incoming": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "status": "grey"}]}, {"t": 11, "text": "docs/style/tone-of-voice.md - Streakly voice: friendly, short sentences, glossary of product terms", "path": "file", "theme_id": "t9", "theme": "ok write short changelog entry", "priority": 1, "bullet": "P1", "score": 0.0392, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok write short changelog entry", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.46, "incoming_table": [{"bullet": "P1", "theme": "write first drafts lucia jonas will", "theme_id": "t12", "priority": 1, "incoming": "docs/style/tone-of-voice.md - Streakly voice: friendly, short sentences, glossary of product terms", "status": "grey"}]}, {"t": 11, "text": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: draft state via SavedStateHandle, save(), delete()", "path": "file", "theme_id": "t4", "theme": "move draft into viewmodel", "priority": 1, "bullet": "P1", "score": 0.0655, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: move draft into viewmodel", "color": "red", "tokens_proposed": 1200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.71, "incoming_table": [{"bullet": "P1", "theme": "write first drafts lucia jonas will", "theme_id": "t12", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/EditHabitViewModel.kt - @HiltViewModel: draft state via SavedStateHandle, save(), delete()", "status": "grey"}]}, {"t": 11, "text": "docs.flutter.dev/ui/accessibility-and-internationalization/internationalization - Internationalizing Flutter apps", "path": "web_page", "theme_id": "t12", "theme": "write first drafts lucia jonas will", "priority": 1, "bullet": "P1", "score": 0.0056, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (6000 tokens)", "color": "grey", "tokens_proposed": 6000, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.47, "incoming_table": [{"bullet": "P1", "theme": "write first drafts lucia jonas will", "theme_id": "t12", "priority": 1, "incoming": "docs.flutter.dev/ui/accessibility-and-internationalization/internationalization - Internationalizing Flutter apps", "status": "grey"}]}, {"t": 12, "text": "app/src/main/res/menu/bottom_nav.xml - bottom navigation items: habits, stats, profile", "path": "file", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0164, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.58, "incoming_table": [{"bullet": "P1", "theme": "german going too long places", "theme_id": "t13", "priority": 1, "incoming": "app/src/main/res/menu/bottom_nav.xml - bottom navigation items: habits, stats, profile", "status": "grey"}]}, {"t": 12, "text": "app/src/main/res/layout/fragment_onboarding.xml - ViewPager2 onboarding with Next and Get started buttons", "path": "file", "theme_id": "t1", "theme": "qa ticket strk-412 app crashes rotate", "priority": 1, "bullet": "P1", "score": 0.0502, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: qa ticket strk-412 app crashes rotate", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.42, "incoming_table": [{"bullet": "P1", "theme": "german going too long places", "theme_id": "t13", "priority": 1, "incoming": "app/src/main/res/layout/fragment_onboarding.xml - ViewPager2 onboarding with Next and Get started buttons", "status": "grey"}]}, {"t": 12, "text": "m3.material.io/components/navigation-bar/guidelines - Navigation bar: Guidelines, label text", "path": "web_page", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0426, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 4600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.47, "incoming_table": [{"bullet": "P1", "theme": "german going too long places", "theme_id": "t13", "priority": 1, "incoming": "m3.material.io/components/navigation-bar/guidelines - Navigation bar: Guidelines, label text", "status": "grey"}]}, {"t": 13, "text": "developer.android.com/guide/topics/resources/app-languages - Per-app language preferences", "path": "web_page", "theme_id": "t1", "theme": "qa ticket strk-412 app crashes rotate", "priority": 1, "bullet": "P1", "score": 0.1078, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: qa ticket strk-412 app crashes rotate", "color": "red", "tokens_proposed": 5800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.61, "incoming_table": [{"bullet": "P1", "theme": "let users pick app language settings", "theme_id": "t14", "priority": 1, "incoming": "developer.android.com/guide/topics/resources/app-languages - Per-app language preferences", "status": "grey"}]}, {"t": 13, "text": "app/src/main/AndroidManifest.xml - application config, MainActivity, ReminderReceiver, permissions", "path": "file", "theme_id": "t14", "theme": "let users pick app language settings", "priority": 1, "bullet": "P1", "score": 0.0433, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.04 \u003c τ 0.35", "color": "grey", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.62, "incoming_table": [{"bullet": "P1", "theme": "let users pick app language settings", "theme_id": "t14", "priority": 1, "incoming": "app/src/main/AndroidManifest.xml - application config, MainActivity, ReminderReceiver, permissions", "status": "grey"}]}, {"t": 13, "text": "app/src/main/java/com/streakly/app/settings/SettingsFragment.kt - PreferenceFragmentCompat: theme, reminders, export data", "path": "file", "theme_id": "t9", "theme": "ok write short changelog entry", "priority": 1, "bullet": "P1", "score": 0.0722, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok write short changelog entry", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.79, "incoming_table": [{"bullet": "P1", "theme": "let users pick app language settings", "theme_id": "t14", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/settings/SettingsFragment.kt - PreferenceFragmentCompat: theme, reminders, export data", "status": "grey"}]}, {"t": 13, "text": "app/src/main/res/xml/preferences.xml - preference screen: theme, default reminder time, export", "path": "file", "theme_id": "t14", "theme": "let users pick app language settings", "priority": 1, "bullet": "P1", "score": 0.0361, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.04 \u003c τ 0.35", "color": "grey", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.66, "incoming_table": [{"bullet": "P1", "theme": "let users pick app language settings", "theme_id": "t14", "priority": 1, "incoming": "app/src/main/res/xml/preferences.xml - preference screen: theme, default reminder time, export", "status": "grey"}]}, {"t": 14, "text": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "path": "file", "theme_id": "t11", "theme": "moving next thing need spanish german", "priority": 1, "bullet": "P1", "score": 0.0434, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: moving next thing need spanish german", "color": "red", "tokens_proposed": 5400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.0, "incoming_table": [{"bullet": "P1", "theme": "let users pick app language settings", "theme_id": "t14", "priority": 1, "incoming": "app/src/main/res/values/strings.xml - 243 string resources and 6 plurals (en), some translatable=false", "status": "grey"}]}, {"t": 14, "text": "app/src/main/res/values-de/strings.xml - German drafts: 234 strings, 6 plurals", "path": "file", "theme_id": "t11", "theme": "moving next thing need spanish german", "priority": 1, "bullet": "P1", "score": 0.0433, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: moving next thing need spanish german", "color": "red", "tokens_proposed": 5600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.53, "incoming_table": [{"bullet": "P1", "theme": "let users pick app language settings", "theme_id": "t14", "priority": 1, "incoming": "app/src/main/res/values-de/strings.xml - German drafts: 234 strings, 6 plurals", "status": "grey"}]}, {"t": 14, "text": "AAPT resource string not found only in values-de - results: Android Developers - Providing resources: default resources; Stack Overflow - Resource not found when string only in localized folder", "path": "web_search", "theme_id": "t11", "theme": "moving next thing need spanish german", "priority": 1, "bullet": "P1", "score": 0.0738, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: moving next thing need spanish german", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.42, "incoming_table": [{"bullet": "P1", "theme": "let users pick app language settings", "theme_id": "t14", "priority": 1, "incoming": "AAPT resource string not found only in values-de - results: Android Developers - Providing resources: default resources; Stack Overflow - Resource not found when string only in localized folder", "status": "grey"}]}, {"t": 15, "text": "app/src/main/java/com/streakly/app/stats/StatsFormatter.kt - formatting helpers for streak counts, week ranges and day labels", "path": "file", "theme_id": "t11", "theme": "moving next thing need spanish german", "priority": 1, "bullet": "P1", "score": 0.0163, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: moving next thing need spanish german", "color": "red", "tokens_proposed": 600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.37, "incoming_table": [{"bullet": "P1", "theme": "dates", "theme_id": "t16", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/stats/StatsFormatter.kt - formatting helpers for streak counts, week ranges and day labels", "status": "grey"}]}, {"t": 15, "text": "developer.android.com/reference/android/text/format/DateFormat - DateFormat: getBestDateTimePattern(Locale, String)", "path": "web_page", "theme_id": "t16", "theme": "dates", "priority": 1, "bullet": "P1", "score": 0.1096, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3200 tokens)", "color": "grey", "tokens_proposed": 3200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.37, "incoming_table": [{"bullet": "P1", "theme": "dates", "theme_id": "t16", "priority": 1, "incoming": "developer.android.com/reference/android/text/format/DateFormat - DateFormat: getBestDateTimePattern(Locale, String)", "status": "grey"}]}, {"t": 15, "text": "app/src/main/java/com/streakly/app/stats/StatsFragment.kt - weekly streak charts with MPAndroidChart", "path": "file", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0195, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok fragment results", "color": "red", "tokens_proposed": 1800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.16, "incoming_table": [{"bullet": "P1", "theme": "dates", "theme_id": "t16", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/stats/StatsFragment.kt - weekly streak charts with MPAndroidChart", "status": "grey"}]}, {"t": 16, "text": "app/build/reports/lint-results-debug.html - Android Lint report: 9 MissingTranslation (es), 2 UnusedResources", "path": "file", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.1625, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok fragment results", "color": "red", "tokens_proposed": 3400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.92, "incoming_table": [{"bullet": "P1", "theme": "lint shows missingtranslation warnings es", "theme_id": "t17", "priority": 1, "incoming": "app/build/reports/lint-results-debug.html - Android Lint report: 9 MissingTranslation (es), 2 UnusedResources", "status": "grey"}]}, {"t": 16, "text": "app/src/main/res/values-es/strings.xml - Spanish drafts: 236 strings, 6 plurals", "path": "file", "theme_id": "t11", "theme": "moving next thing need spanish german", "priority": 1, "bullet": "P1", "score": 0.0536, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: moving next thing need spanish german", "color": "red", "tokens_proposed": 5500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.1, "incoming_table": [{"bullet": "P1", "theme": "lint shows missingtranslation warnings es", "theme_id": "t17", "priority": 1, "incoming": "app/src/main/res/values-es/strings.xml - Spanish drafts: 236 strings, 6 plurals", "status": "grey"}]}, {"t": 17, "text": "app/src/main/res/values-de/strings.xml - German drafts: 245 strings, 6 plurals", "path": "file", "theme_id": "t19", "theme": "jonas says some german strings sound", "priority": 1, "bullet": "P1", "score": 0.0315, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: jonas says some german strings sound", "color": "red", "tokens_proposed": 5600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.91, "incoming_table": [{"bullet": "P1", "theme": "them himself", "theme_id": "t18", "priority": 1, "incoming": "app/src/main/res/values-de/strings.xml - German drafts: 245 strings, 6 plurals", "status": "grey"}]}, {"t": 17, "text": "%1$s|%d in app/src/main/res/values-de/strings.xml - 38 hits: streak_days, reminder_at_time, weekly_summary, habit_completed_count, ...", "path": "code_search", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0461, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.95, "incoming_table": [{"bullet": "P1", "theme": "them himself", "theme_id": "t18", "priority": 1, "incoming": "%1$s|%d in app/src/main/res/values-de/strings.xml - 38 hits: streak_days, reminder_at_time, weekly_summary, habit_completed_count, ...", "status": "grey"}]}, {"t": 18, "text": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form bound to EditHabitViewModel state, fragment result listener for reminder time", "path": "file", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0309, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok fragment results", "color": "red", "tokens_proposed": 2700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.97, "incoming_table": [{"bullet": "P1", "theme": "qa reopened strk-412", "theme_id": "t20", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/edit/EditHabitFragment.kt - edit form bound to EditHabitViewModel state, fragment result listener for reminder time", "status": "grey"}]}, {"t": 18, "text": "app/src/main/res/layout-sw600dp-land/fragment_edit_habit.xml - two-pane tablet layout: form on the left, schedule preview on the right", "path": "file", "theme_id": "t1", "theme": "qa ticket strk-412 app crashes rotate", "priority": 1, "bullet": "P1", "score": 0.0235, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: qa ticket strk-412 app crashes rotate", "color": "red", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.48, "incoming_table": [{"bullet": "P1", "theme": "qa reopened strk-412", "theme_id": "t20", "priority": 1, "incoming": "app/src/main/res/layout-sw600dp-land/fragment_edit_habit.xml - two-pane tablet layout: form on the left, schedule preview on the right", "status": "grey"}]}, {"t": 18, "text": "app/src/main/res/values-de/strings.xml - German drafts: 245 strings, 6 plurals", "path": "file", "theme_id": "t19", "theme": "jonas says some german strings sound", "priority": 1, "bullet": "P1", "score": 0.0712, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: jonas says some german strings sound", "color": "red", "tokens_proposed": 5600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.34, "incoming_table": [{"bullet": "P1", "theme": "qa reopened strk-412", "theme_id": "t20", "priority": 1, "incoming": "app/src/main/res/values-de/strings.xml - German drafts: 245 strings, 6 plurals", "status": "grey"}]}, {"t": 18, "text": "viewbinding nullable property view missing in one layout - results: Android Developers - View binding: Differences from findViewById; Stack Overflow - ViewBinding field nullable in landscape layout", "path": "web_search", "theme_id": "t17", "theme": "lint shows missingtranslation warnings es", "priority": 1, "bullet": "P1", "score": 0.0202, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: lint shows missingtranslation warnings es", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.71, "incoming_table": [{"bullet": "P1", "theme": "qa reopened strk-412", "theme_id": "t20", "priority": 1, "incoming": "viewbinding nullable property view missing in one layout - results: Android Developers - View binding: Differences from findViewById; Stack Overflow - ViewBinding field nullable in landscape layout", "status": "grey"}]}, {"t": 19, "text": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7), animations disabled", "path": "file", "theme_id": "t7", "theme": "test flaky ci fails maybe nomatchingviewexception", "priority": 1, "bullet": "P1", "score": 0.0767, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: test flaky ci fails maybe nomatchingviewexception", "color": "red", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.99, "incoming_table": [{"bullet": "P1", "theme": "didn rotation tests catch", "theme_id": "t21", "priority": 1, "incoming": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7), animations disabled", "status": "grey"}]}, {"t": 19, "text": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "path": "file", "theme_id": "t5", "theme": "habitid comes nav args already handle", "priority": 1, "bullet": "P1", "score": 0.0844, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: habitid comes nav args already handle", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.92, "incoming_table": [{"bullet": "P1", "theme": "didn rotation tests catch", "theme_id": "t21", "priority": 1, "incoming": "app/src/androidTest/java/com/streakly/app/edit/EditHabitRotationTest.kt - rotation tests: draft survives recreate, time picker survives recreate", "status": "grey"}]}, {"t": 19, "text": "docs/l10n/de-review.md - German strings with placeholders for review: key, English, German draft", "path": "file", "theme_id": "t19", "theme": "jonas says some german strings sound", "priority": 1, "bullet": "P1", "score": 0.0227, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: jonas says some german strings sound", "color": "red", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.28, "incoming_table": [{"bullet": "P1", "theme": "didn rotation tests catch", "theme_id": "t21", "priority": 1, "incoming": "docs/l10n/de-review.md - German strings with placeholders for review: key, English, German draft", "status": "grey"}]}, {"t": 20, "text": "app/src/main/res/layout-sw600dp-land/fragment_edit_habit.xml - two-pane tablet layout: form on the left, schedule preview on the right", "path": "file", "theme_id": "t1", "theme": "qa ticket strk-412 app crashes rotate", "priority": 1, "bullet": "P1", "score": 0.1039, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: qa ticket strk-412 app crashes rotate", "color": "red", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.08, "incoming_table": [{"bullet": "P1", "theme": "layout and get a tablet into CI", "theme_id": "t22", "priority": 1, "incoming": "app/src/main/res/layout-sw600dp-land/fragment_edit_habit.xml - two-pane tablet layout: form on the left, schedule preview on the right", "status": "grey"}]}, {"t": 20, "text": "app/src/main/res/layout/fragment_edit_habit.xml - phone layout: name field, color row, schedule chips, reminder chip", "path": "file", "theme_id": "t2", "theme": "ok fragment results", "priority": 1, "bullet": "P1", "score": 0.0549, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok fragment results", "color": "red", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.59, "incoming_table": [{"bullet": "P1", "theme": "layout and get a tablet into CI", "theme_id": "t22", "priority": 1, "incoming": "app/src/main/res/layout/fragment_edit_habit.xml - phone layout: name field, color row, schedule chips, reminder chip", "status": "grey"}]}, {"t": 20, "text": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7), animations disabled", "path": "file", "theme_id": "t7", "theme": "test flaky ci fails maybe nomatchingviewexception", "priority": 1, "bullet": "P1", "score": 0.0322, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: test flaky ci fails maybe nomatchingviewexception", "color": "red", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.44, "incoming_table": [{"bullet": "P1", "theme": "layout and get a tablet into CI", "theme_id": "t22", "priority": 1, "incoming": ".github/workflows/android-ci.yml - unit tests, then instrumented tests on reactivecircus/android-emulator-runner (API 34, pixel_7), animations disabled", "status": "grey"}]}, {"t": 20, "text": "github.com/ReactiveCircus/android-emulator-runner - android-emulator-runner: inputs api-level, profile, arch; matrix example", "path": "web_page", "theme_id": "t17", "theme": "lint shows missingtranslation warnings es", "priority": 1, "bullet": "P1", "score": 0.0375, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: lint shows missingtranslation warnings es", "color": "red", "tokens_proposed": 3800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.49, "incoming_table": [{"bullet": "P1", "theme": "layout and get a tablet into CI", "theme_id": "t22", "priority": 1, "incoming": "github.com/ReactiveCircus/android-emulator-runner - android-emulator-runner: inputs api-level, profile, arch; matrix example", "status": "grey"}]}, {"t": 21, "text": "android:id= in app/src/main/res/layout*/ - 412 hits in 31 files; variants: layout-land (4 files), layout-sw600dp-land (3 files)", "path": "code_search", "theme_id": "t22", "theme": "layout and get a tablet into CI", "priority": 1, "bullet": "P1", "score": 0.0529, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: layout and get a tablet into CI", "color": "red", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.14, "incoming_table": [{"bullet": "P1", "theme": "are there other layouts missing views", "theme_id": "t23", "priority": 1, "incoming": "android:id= in app/src/main/res/layout*/ - 412 hits in 31 files; variants: layout-land (4 files), layout-sw600dp-land (3 files)", "status": "grey"}]}, {"t": 21, "text": "app/src/main/res/layout-sw600dp-land/fragment_habit_list.xml - tablet habit list with detail pane", "path": "file", "theme_id": "t3", "theme": "no crash after rotating habit name", "priority": 1, "bullet": "P1", "score": 0.0525, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: no crash after rotating habit name", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.48, "incoming_table": [{"bullet": "P1", "theme": "are there other layouts missing views", "theme_id": "t23", "priority": 1, "incoming": "app/src/main/res/layout-sw600dp-land/fragment_habit_list.xml - tablet habit list with detail pane", "status": "grey"}]}, {"t": 21, "text": "app/src/main/java/com/streakly/app/habits/HabitListFragment.kt - habit list, empty state, swipe to complete", "path": "file", "theme_id": "t3", "theme": "no crash after rotating habit name", "priority": 1, "bullet": "P1", "score": 0.0546, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: no crash after rotating habit name", "color": "red", "tokens_proposed": 1700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.43, "incoming_table": [{"bullet": "P1", "theme": "are there other layouts missing views", "theme_id": "t23", "priority": 1, "incoming": "app/src/main/java/com/streakly/app/habits/HabitListFragment.kt - habit list, empty state, swipe to complete", "status": "grey"}]}, {"t": 22, "text": "app/src/main/res/layout-sw600dp-land/fragment_habit_list.xml - tablet habit list with detail pane", "path": "file", "theme_id": "t3", "theme": "no crash after rotating habit name", "priority": 1, "bullet": "P1", "score": 0.0249, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: no crash after rotating habit name", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.15, "incoming_table": [{"bullet": "P1", "theme": "to QA", "theme_id": "t24", "priority": 1, "incoming": "app/src/main/res/layout-sw600dp-land/fragment_habit_list.xml - tablet habit list with detail pane", "status": "grey"}]}, {"t": 22, "text": "app/src/main/res/layout/fragment_habit_list.xml - phone habit list: RecyclerView, empty state with button", "path": "file", "theme_id": "t23", "theme": "are there other layouts missing views", "priority": 1, "bullet": "P1", "score": 0.042, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: are there other layouts missing views", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.57, "incoming_table": [{"bullet": "P1", "theme": "to QA", "theme_id": "t24", "priority": 1, "incoming": "app/src/main/res/layout/fragment_habit_list.xml - phone habit list: RecyclerView, empty state with button", "status": "grey"}]}], "metrics": {"n": 64, "counts": {"keep": 0, "skip": 18, "block": 46}, "tokens_proposed": 148950, "tokens_kept": 0, "tokens_saved": 148950, "save_ratio": 1.0, "latency_ms_total": 174.63}, "ranked": [{"id": "t24", "label": "to QA", "status": "active", "created_turn": 22, "last_mention_turn": 22, "mention_count": 3, "pinned": true, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.9, "priority": 1, "bullet": "P1", "budget_share": 0.625}, {"id": "t15", "label": "fails: AAPT: error: resource string/settings_language_summary (aka com", "status": "active", "created_turn": 14, "last_mention_turn": 14, "mention_count": 2, "pinned": false, "unfinished": true, "role": "theme", "confidence": 0.769, "rank_score": 0.4, "priority": 2, "bullet": "P2", "budget_share": 0.375}], "abandoned": [{"id": "t1", "label": "qa ticket strk-412 app crashes rotate", "status": "abandoned"}, {"id": "t2", "label": "ok fragment results", "status": "abandoned"}, {"id": "t3", "label": "no crash after rotating habit name", "status": "abandoned"}, {"id": "t4", "label": "move draft into viewmodel", "status": "abandoned"}, {"id": "t5", "label": "habitid comes nav args already handle", "status": "abandoned"}, {"id": "t6", "label": "test actually rotates doesn regress", "status": "abandoned"}, {"id": "t7", "label": "test flaky ci fails maybe nomatchingviewexception", "status": "abandoned"}, {"id": "t8", "label": "passes", "status": "abandoned"}, {"id": "t9", "label": "ok write short changelog entry", "status": "abandoned"}, {"id": "t10", "label": "240 of them", "status": "abandoned"}, {"id": "t11", "label": "moving next thing need spanish german", "status": "abandoned"}, {"id": "t12", "label": "write first drafts lucia jonas will", "status": "abandoned"}, {"id": "t13", "label": "german going too long places", "status": "abandoned"}, {"id": "t14", "label": "let users pick app language settings", "status": "abandoned"}, {"id": "t16", "label": "dates", "status": "abandoned"}, {"id": "t17", "label": "lint shows missingtranslation warnings es", "status": "abandoned"}, {"id": "t18", "label": "them himself", "status": "abandoned"}, {"id": "t19", "label": "jonas says some german strings sound", "status": "abandoned"}, {"id": "t20", "label": "qa reopened strk-412", "status": "abandoned"}, {"id": "t21", "label": "didn rotation tests catch", "status": "abandoned"}, {"id": "t22", "label": "layout and get a tablet into CI", "status": "abandoned"}, {"id": "t23", "label": "are there other layouts missing views", "status": "abandoned"}, {"id": "t25", "label": "good catch add there too ll", "status": "abandoned"}], "keywords": {"allow": [], "block": [], "aliases": {}}, "last_turn": "good catch, add it there too and I'll send the build to QA", "trial": null};
+let tick = 0, timer = null, filter = "all";
+const el = (id) => document.getElementById(id);
+const events = PAYLOAD.events || [];
+const metrics = PAYLOAD.metrics || {};
+const counts = metrics.counts || {keep:0, skip:0, block:0};
+const n = events.length || 0;
+const keep = counts.keep || 0, skip = counts.skip || 0, block = counts.block || 0;
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function fmt(n) {
+  const x = Number(n || 0);
+  return Number.isInteger(x) ? x.toLocaleString() : x.toLocaleString(undefined, {maximumFractionDigits: 4});
+}
+function pct(part, whole) {
+  if (!whole) return "0%";
+  return ((part / whole) * 100).toFixed(1) + "%";
+}
+
+el("subtitle").textContent = [
+  PAYLOAD.title || "Retrieval stream",
+  PAYLOAD.scorer ? "scorer " + PAYLOAD.scorer : "",
+  PAYLOAD.data_dir ? PAYLOAD.data_dir : ""
+].filter(Boolean).join(" · ");
+
+const trial = PAYLOAD.trial;
+const banner = el("banner");
+if (trial) {
+  banner.className = "banner " + (trial.ok ? "pass" : "fail");
+  banner.innerHTML = "<div><strong>" + (trial.ok ? "PASS" : "FAIL") + "</strong> · "
+    + escapeHtml(trial.name || "trial") + "<div class='muted'>"
+    + escapeHtml(trial.summary || "") + "</div></div><div class='muted'>"
+    + (trial.passed || 0) + " / " + (trial.total || 0) + " checks</div>";
+  el("trial-panel").style.display = "block";
+  el("checks").innerHTML = (trial.checks || []).map((c) =>
+    "<div class='check'><span class='tag " + (c.ok ? "ok" : "bad") + "'>"
+    + (c.ok ? "PASS" : "FAIL") + "</span><span>" + escapeHtml(c.label)
+    + (c.detail ? "<div class='muted'>" + escapeHtml(c.detail) + "</div>" : "")
+    + "</span></div>"
+  ).join("");
+} else {
+  banner.className = "banner";
+  banner.innerHTML = "<div><strong>Live ledger</strong><div class='muted'>Play the stream to watch grey incoming snippets settle into keep / skip / block.</div></div>";
+}
+
+el("cards").innerHTML = [
+  ["Events", n, ""],
+  ["Keep", keep, "keep"],
+  ["Skip", skip, "skip"],
+  ["Block", block, "block"],
+  ["Tokens proposed", metrics.tokens_proposed || 0, ""],
+  ["Tokens kept", metrics.tokens_kept || 0, "keep"],
+  ["Tokens saved", metrics.tokens_saved || 0, ""],
+  ["Save ratio", metrics.save_ratio == null ? "—" : (metrics.save_ratio * 100).toFixed(2) + "%", ""]
+].map(([k,v,cls]) => "<div class='card'><div class='k'>" + k
+  + "</div><div class='v " + cls + "'>" + (typeof v === "number" ? fmt(v) : v)
+  + "</div></div>").join("");
+
+const totalDec = keep + skip + block || 1;
+const g = (keep / totalDec) * 360;
+const s = (skip / totalDec) * 360;
+el("donut").style.background = "conic-gradient(var(--green) 0 " + g
+  + "deg, var(--grey) " + g + "deg " + (g+s) + "deg, var(--red) " + (g+s) + "deg 360deg)";
+el("legend").innerHTML = [
+  ["keep", keep, "Keep · fetched"],
+  ["skip", skip, "Skip · never fetched"],
+  ["block", block, "Block · rejected"]
+].map(([cls, c, lab]) => "<div><span class='swatch' style='background:var(--" + (cls==="skip"?"grey":cls) + ")'></span>"
+  + lab + " <b>" + c + "</b> (" + pct(c, n) + ")</div>").join("");
+
+const proposed = metrics.tokens_proposed || 0;
+const keptTok = metrics.tokens_kept || 0;
+const saved = metrics.tokens_saved || 0;
+el("funnel").innerHTML = "<div class='muted'>Kept vs discarded tokens</div><div class='bar'>"
+  + "<span class='kept' style='width:" + pct(keptTok, proposed) + "'></span>"
+  + "<span class='saved' style='width:" + pct(saved, proposed) + "'></span></div>"
+  + "<div class='muted'>" + fmt(keptTok) + " kept · " + fmt(saved) + " saved · latency "
+  + fmt(metrics.latency_ms_total || 0) + " ms</div>";
+
+const ranked = PAYLOAD.ranked || [];
+el("themes").innerHTML = ranked.length
+  ? ranked.slice(0, 6).map((t) => "<span class='pill" + (t.status === "abandoned" ? " abandoned" : "") + "'>"
+    + escapeHtml((t.bullet || ("P" + t.priority)) + "  " + (t.label || t.id)) + "</span>").join("")
+  : "<span class='muted'>no live themes</span>";
+const abandoned = (PAYLOAD.abandoned || []).map((t) =>
+  "<span class='pill abandoned'>" + escapeHtml(t.label || t.id) + "</span>").join("");
+if (abandoned) el("themes").innerHTML += abandoned;
+
+const kw = PAYLOAD.keywords || {allow:[], block:[]};
+el("keywords").innerHTML =
+  (kw.allow || []).map((t) => "<span class='pill allow'>allow " + escapeHtml(t) + "</span>").join("")
+  + (kw.block || []).map((t) => "<span class='pill block'>block " + escapeHtml(t) + "</span>").join("")
+  || "<span class='muted'>no keywords</span>";
+
+function frag(ev, cls) {
+  const d = document.createElement("div");
+  d.className = "frag " + cls;
+  d.innerHTML = (ev.bullet ? "• " + escapeHtml(ev.bullet) + "  " : "") + escapeHtml(ev.text || "")
+    + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div>";
+  return d;
+}
+function render() {
+  el("step").textContent = "Step " + tick + " / " + events.length;
+  const seen = events.slice(0, tick);
+  const last = seen[seen.length - 1];
+  const inc = el("incoming");
+  if (!last) {
+    inc.textContent = "Press Play stream.";
+    inc.classList.remove("live");
+  } else {
+    inc.textContent = "• " + (last.bullet || "") + "  " + (last.text || "");
+    inc.classList.add("live");
+    inc.style.color = "var(--grey)";
+  }
+  ["keep","skip","block"].forEach((k) => { el("lane-" + k).innerHTML = ""; });
+  seen.forEach((ev) => el("lane-" + (ev.decision || "skip")).appendChild(frag(ev, ev.decision || "skip")));
+  const rows = seen.filter((ev) => filter === "all" || ev.decision === filter);
+  el("table").innerHTML = rows.map((ev, i) => {
+    const current = seen[seen.length - 1] === ev ? " class='current'" : "";
+    const score = ev.score == null ? "—" : Number(ev.score).toFixed(2);
+    const tau = ev.tau == null ? "" : " / τ " + Number(ev.tau).toFixed(2);
+    return "<tr" + current + "><td>" + escapeHtml(ev.t || "") + "</td><td>• "
+      + escapeHtml(ev.bullet || "") + "</td><td>" + escapeHtml(ev.theme || ev.theme_id || "")
+      + "</td><td class='" + (ev.decision || "skip") + "'>" + escapeHtml(ev.text || "")
+      + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div></td><td class='mono'>"
+      + score + tau + "</td><td class='" + (ev.decision || "skip") + "'>"
+      + escapeHtml(ev.decision || "") + "</td><td class='mono'>"
+      + fmt(ev.tokens_kept || 0) + " / " + fmt(ev.tokens_proposed || 0) + "</td></tr>";
+  }).join("");
+}
+function play() {
+  if (tick >= events.length) tick = 0;
+  if (timer) return;
+  timer = setInterval(() => {
+    if (tick >= events.length) { clearInterval(timer); timer = null; return; }
+    tick += 1;
+    render();
+  }, 700);
+}
+el("play").onclick = play;
+el("pause").onclick = () => { if (timer) { clearInterval(timer); timer = null; } };
+el("reset").onclick = () => { if (timer) { clearInterval(timer); timer = null; } tick = 0; render(); };
+document.querySelectorAll("[data-filter]").forEach((btn) => {
+  btn.onclick = () => {
+    filter = btn.getAttribute("data-filter");
+    document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    render();
+  };
+});
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && e.target === document.body) { e.preventDefault(); timer ? el("pause").onclick() : play(); }
+});
+tick = events.length;
+render();
+</script>
+</body>
+</html>

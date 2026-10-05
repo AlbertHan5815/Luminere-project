@@ -1,0 +1,424 @@
+{
+  "turn": 22,
+  "nodes": [
+    {
+      "id": "t1",
+      "label": "tests/integration/test_bookings_api.py",
+      "status": "abandoned",
+      "created_turn": 1,
+      "last_mention_turn": 2,
+      "mention_count": 2,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.7542
+    },
+    {
+      "id": "t2",
+      "label": "resp.json",
+      "status": "active",
+      "created_turn": 1,
+      "last_mention_turn": 1,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t3",
+      "label": "huh yeah red runs are nightly",
+      "status": "abandoned",
+      "created_turn": 2,
+      "last_mention_turn": 3,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t4",
+      "label": "ok actual fix",
+      "status": "abandoned",
+      "created_turn": 3,
+      "last_mention_turn": 4,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t5",
+      "label": "go ahead patch list_bookings_for_day test",
+      "status": "abandoned",
+      "created_turn": 4,
+      "last_mention_turn": 5,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t6",
+      "label": "nice",
+      "status": "abandoned",
+      "created_turn": 5,
+      "last_mention_turn": 6,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t7",
+      "label": "does hold winter too",
+      "status": "abandoned",
+      "created_turn": 6,
+      "last_mention_turn": 7,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t8",
+      "label": "while re here write migration timestamptz",
+      "status": "abandoned",
+      "created_turn": 7,
+      "last_mention_turn": 8,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t9",
+      "label": "alembic upgrade head works local db",
+      "status": "abandoned",
+      "created_turn": 8,
+      "last_mention_turn": 9,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t10",
+      "label": "write pr description test fix template",
+      "status": "abandoned",
+      "created_turn": 9,
+      "last_mention_turn": 10,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t11",
+      "label": "ok up review",
+      "status": "abandoned",
+      "created_turn": 10,
+      "last_mention_turn": 11,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t12",
+      "label": "columns id clinic practitioner patient name",
+      "status": "abandoned",
+      "created_turn": 11,
+      "last_mention_turn": 12,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t13",
+      "label": "big get",
+      "status": "abandoned",
+      "created_turn": 12,
+      "last_mention_turn": 13,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t14",
+      "label": "ok write",
+      "status": "abandoned",
+      "created_turn": 13,
+      "last_mention_turn": 14,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t15",
+      "label": "tests",
+      "status": "abandoned",
+      "created_turn": 14,
+      "last_mention_turn": 15,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t16",
+      "label": "admins opened excel every name umlaut",
+      "status": "abandoned",
+      "created_turn": 15,
+      "last_mention_turn": 16,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t17",
+      "label": "status",
+      "status": "abandoned",
+      "created_turn": 16,
+      "last_mention_turn": 17,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t18",
+      "label": "yes labels",
+      "status": "abandoned",
+      "created_turn": 17,
+      "last_mention_turn": 18,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t19",
+      "label": "app/bookings/service.py",
+      "status": "abandoned",
+      "created_turn": 18,
+      "last_mention_turn": 19,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t20",
+      "label": "ugh nightly red again",
+      "status": "abandoned",
+      "created_turn": 18,
+      "last_mention_turn": 18,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t21",
+      "label": "all of them",
+      "status": "abandoned",
+      "created_turn": 19,
+      "last_mention_turn": 20,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t22",
+      "label": "are there more these lurking",
+      "status": "abandoned",
+      "created_turn": 19,
+      "last_mention_turn": 19,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t23",
+      "label": "ci catch naive datetimes don third",
+      "status": "abandoned",
+      "created_turn": 20,
+      "last_mention_turn": 21,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t24",
+      "label": "test_reminders.py",
+      "status": "abandoned",
+      "created_turn": 21,
+      "last_mention_turn": 22,
+      "mention_count": 4,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t25",
+      "label": "ruff reports dtz errors all under",
+      "status": "abandoned",
+      "created_turn": 21,
+      "last_mention_turn": 21,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t26",
+      "label": "nightly green",
+      "status": "active",
+      "created_turn": 22,
+      "last_mention_turn": 22,
+      "mention_count": 3,
+      "pinned": true,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.4
+    }
+  ],
+  "edges": [
+    {
+      "from": "t1",
+      "to": "t3",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t3",
+      "to": "t4",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t4",
+      "to": "t5",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t5",
+      "to": "t6",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t6",
+      "to": "t7",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t7",
+      "to": "t8",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t8",
+      "to": "t9",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t9",
+      "to": "t10",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t10",
+      "to": "t11",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t11",
+      "to": "t12",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t12",
+      "to": "t13",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t13",
+      "to": "t14",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t14",
+      "to": "t15",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t15",
+      "to": "t16",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t16",
+      "to": "t17",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t17",
+      "to": "t18",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t18",
+      "to": "t19",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t19",
+      "to": "t21",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t21",
+      "to": "t23",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t23",
+      "to": "t24",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t24",
+      "to": "t26",
+      "rel": "replaced_by"
+    }
+  ]
+}

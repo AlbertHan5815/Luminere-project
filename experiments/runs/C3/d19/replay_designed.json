@@ -1,0 +1,125 @@
+{
+  "id": "d19",
+  "category": "quick_ask",
+  "condition": "C3_designed",
+  "rounds": 21,
+  "tokens_proposed": 101660,
+  "tokens_kept": 0,
+  "tool_calls": 0,
+  "n_irrelevant_fetched": 0,
+  "n_stale_fetched": 0,
+  "n_banned_fetched": 0,
+  "needed_recall": 0.0,
+  "rounds_answerable": 0.09523809523809523,
+  "mean_context_tokens": 3188.285714285714,
+  "max_context_tokens": 3799,
+  "mean_stale_in_context": 0.0,
+  "mean_response_ms": 2737.804619033599,
+  "mean_gate_ms": 9.268904747884898,
+  "billed_input_tokens": 66954,
+  "billed_output_tokens": 3780,
+  "cost_usd": 0.25756199999999996,
+  "stale_clear_rounds_mean": 0.0,
+  "stale_never_cleared": 0,
+  "shift_eval": {
+    "declared": [
+      5,
+      10,
+      14,
+      19
+    ],
+    "detected": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "true_positives": [
+      5,
+      10,
+      14,
+      19
+    ],
+    "false_positives": [
+      2,
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      18,
+      20,
+      21
+    ],
+    "missed": [],
+    "lag_rounds": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "confusion": {
+    "needed": {
+      "keep": 0,
+      "skip": 11,
+      "block": 12
+    },
+    "useful": {
+      "keep": 0,
+      "skip": 5,
+      "block": 6
+    },
+    "irrelevant": {
+      "keep": 0,
+      "skip": 1,
+      "block": 1
+    },
+    "stale": {
+      "keep": 0,
+      "skip": 4,
+      "block": 4
+    },
+    "banned": {
+      "keep": 0,
+      "skip": 0,
+      "block": 2
+    }
+  },
+  "skill_metrics": {
+    "n": 46,
+    "counts": {
+      "keep": 0,
+      "skip": 21,
+      "block": 25
+    },
+    "tokens_proposed": 101660,
+    "tokens_kept": 0,
+    "tokens_saved": 101660,
+    "save_ratio": 1.0,
+    "latency_ms_total": 103.6
+  }
+}

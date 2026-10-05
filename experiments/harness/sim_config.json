@@ -1,0 +1,30 @@
+{
+  "description": "Cost and latency model for the simulated C0 versus C3 experiment. No LLM is called. Gate decisions and in-process gate times are measured from the skill at commit aca8a85. End-to-end response time and billed tokens are modeled from these constants.",
+  "skill_commit": "aca8a854894795c3f5589ce98b41b27d82cc7d0a",
+  "scorer": "lexical",
+  "tau_lexical": 0.35,
+  "rank_weights": [0.4, 0.3, 0.2, 0.1],
+  "context_window_tokens": 128000,
+  "c0_output_cap_tokens": 8000,
+  "system_prompt_tokens": 2500,
+  "request_overhead_ms": 80,
+  "prefill_tokens_per_s": 8000,
+  "decode_tokens_per_s": 80,
+  "decode_tokens_per_round": 180,
+  "tool_latency_ms": {
+    "file": 40,
+    "code_search": 120,
+    "web_search": 400,
+    "web_page": 600,
+    "doc": 250,
+    "memory": 20
+  },
+  "prompt_cache_hit_rate": 0.0,
+  "prices_usd_per_million": {
+    "input": 3.0,
+    "output": 15.0
+  },
+  "bootstrap_draws": 10000,
+  "bootstrap_seed": 0,
+  "cli_calibration_dialogues": ["d01", "d16"]
+}

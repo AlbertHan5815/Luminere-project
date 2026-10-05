@@ -1,0 +1,400 @@
+{
+  "turn": 22,
+  "nodes": [
+    {
+      "id": "t1",
+      "label": "what the rubric actually wants",
+      "status": "abandoned",
+      "created_turn": 1,
+      "last_mention_turn": 2,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t2",
+      "label": "hola",
+      "status": "active",
+      "created_turn": 1,
+      "last_mention_turn": 1,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t3",
+      "label": "ok remind when even subjunctive keep",
+      "status": "abandoned",
+      "created_turn": 2,
+      "last_mention_turn": 3,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t4",
+      "label": "form irregulars like ir ser",
+      "status": "abandoned",
+      "created_turn": 3,
+      "last_mention_turn": 4,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t5",
+      "label": "ok vocab",
+      "status": "abandoned",
+      "created_turn": 4,
+      "last_mention_turn": 5,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t6",
+      "label": "in convo with 3 subjunctives so i can see how it flows",
+      "status": "abandoned",
+      "created_turn": 5,
+      "last_mention_turn": 6,
+      "mention_count": 4,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4826
+    },
+    {
+      "id": "t7",
+      "label": "creo que sea right",
+      "status": "abandoned",
+      "created_turn": 6,
+      "last_mention_turn": 7,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t8",
+      "label": "other ones like that",
+      "status": "abandoned",
+      "created_turn": 7,
+      "last_mention_turn": 8,
+      "mention_count": 4,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.75
+    },
+    {
+      "id": "t9",
+      "label": "practice time",
+      "status": "abandoned",
+      "created_turn": 8,
+      "last_mention_turn": 9,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t10",
+      "label": "ugh ok",
+      "status": "abandoned",
+      "created_turn": 9,
+      "last_mention_turn": 10,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t11",
+      "label": "thursday",
+      "status": "abandoned",
+      "created_turn": 10,
+      "last_mention_turn": 11,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t12",
+      "label": "french rev essay due th have",
+      "status": "abandoned",
+      "created_turn": 11,
+      "last_mention_turn": 12,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t13",
+      "label": "money side",
+      "status": "abandoned",
+      "created_turn": 12,
+      "last_mention_turn": 13,
+      "mention_count": 4,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5214
+    },
+    {
+      "id": "t14",
+      "label": "also prof said no wikipedia even",
+      "status": "abandoned",
+      "created_turn": 13,
+      "last_mention_turn": 14,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t15",
+      "label": "estates thing",
+      "status": "abandoned",
+      "created_turn": 14,
+      "last_mention_turn": 15,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t16",
+      "label": "sieyes really enlightenment ideas tho more",
+      "status": "abandoned",
+      "created_turn": 14,
+      "last_mention_turn": 14,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t17",
+      "label": "ok like framing",
+      "status": "abandoned",
+      "created_turn": 15,
+      "last_mention_turn": 16,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t18",
+      "label": "footnote doyle chicago its one chapter",
+      "status": "abandoned",
+      "created_turn": 16,
+      "last_mention_turn": 17,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t19",
+      "label": "ok heres thesis french revolution was",
+      "status": "abandoned",
+      "created_turn": 17,
+      "last_mention_turn": 18,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t20",
+      "label": "omg yes",
+      "status": "abandoned",
+      "created_turn": 18,
+      "last_mention_turn": 19,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t21",
+      "label": "bread thing",
+      "status": "abandoned",
+      "created_turn": 19,
+      "last_mention_turn": 20,
+      "mention_count": 4,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.6874
+    },
+    {
+      "id": "t22",
+      "label": "should bring up american revolution off",
+      "status": "abandoned",
+      "created_turn": 20,
+      "last_mention_turn": 21,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t23",
+      "label": "need bibliography too are footnotes enough",
+      "status": "abandoned",
+      "created_turn": 21,
+      "last_mention_turn": 22,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t24",
+      "label": "ok thank much ill send draft",
+      "status": "active",
+      "created_turn": 22,
+      "last_mention_turn": 22,
+      "mention_count": 3,
+      "pinned": true,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.5
+    }
+  ],
+  "edges": [
+    {
+      "from": "t1",
+      "to": "t3",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t3",
+      "to": "t4",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t4",
+      "to": "t5",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t5",
+      "to": "t6",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t6",
+      "to": "t7",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t7",
+      "to": "t8",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t8",
+      "to": "t9",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t9",
+      "to": "t10",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t10",
+      "to": "t11",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t11",
+      "to": "t12",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t12",
+      "to": "t13",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t13",
+      "to": "t14",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t14",
+      "to": "t15",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t15",
+      "to": "t17",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t17",
+      "to": "t18",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t18",
+      "to": "t19",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t19",
+      "to": "t20",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t20",
+      "to": "t21",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t21",
+      "to": "t22",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t22",
+      "to": "t23",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t23",
+      "to": "t24",
+      "rel": "replaced_by"
+    }
+  ]
+}

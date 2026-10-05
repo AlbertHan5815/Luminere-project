@@ -1,0 +1,412 @@
+{
+  "turn": 22,
+  "nodes": [
+    {
+      "id": "t1",
+      "label": "resume.md",
+      "status": "abandoned",
+      "created_turn": 1,
+      "last_mention_turn": 2,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t2",
+      "label": "numbers",
+      "status": "abandoned",
+      "created_turn": 2,
+      "last_mention_turn": 3,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t3",
+      "label": "ok lets credit union bullets first",
+      "status": "abandoned",
+      "created_turn": 2,
+      "last_mention_turn": 2,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t4",
+      "label": "love those",
+      "status": "abandoned",
+      "created_turn": 3,
+      "last_mention_turn": 4,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t5",
+      "label": "keywords will ats look",
+      "status": "abandoned",
+      "created_turn": 4,
+      "last_mention_turn": 5,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t6",
+      "label": "problem don really know power bi",
+      "status": "abandoned",
+      "created_turn": 5,
+      "last_mention_turn": 6,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t7",
+      "label": "ok put way",
+      "status": "abandoned",
+      "created_turn": 6,
+      "last_mention_turn": 7,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t8",
+      "label": "summary top even worth keeping",
+      "status": "abandoned",
+      "created_turn": 7,
+      "last_mention_turn": 8,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t9",
+      "label": "add github linkedin header github",
+      "status": "abandoned",
+      "created_turn": 8,
+      "last_mention_turn": 9,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t10",
+      "label": "cover letter",
+      "status": "abandoned",
+      "created_turn": 9,
+      "last_mention_turn": 10,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t11",
+      "label": "ok resume good enough let cover",
+      "status": "abandoned",
+      "created_turn": 9,
+      "last_mention_turn": 9,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4769
+    },
+    {
+      "id": "t12",
+      "label": "who address",
+      "status": "abandoned",
+      "created_turn": 10,
+      "last_mention_turn": 11,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t13",
+      "label": "new opening paragraph pls",
+      "status": "abandoned",
+      "created_turn": 11,
+      "last_mention_turn": 12,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t14",
+      "label": "next paragraph credit union stuff",
+      "status": "abandoned",
+      "created_turn": 12,
+      "last_mention_turn": 13,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t15",
+      "label": "hmm last bit",
+      "status": "abandoned",
+      "created_turn": 13,
+      "last_mention_turn": 14,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t16",
+      "label": "template font garamond career center says",
+      "status": "abandoned",
+      "created_turn": 14,
+      "last_mention_turn": 15,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t17",
+      "label": "tone",
+      "status": "abandoned",
+      "created_turn": 15,
+      "last_mention_turn": 16,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t18",
+      "label": "read all back tone",
+      "status": "abandoned",
+      "created_turn": 15,
+      "last_mention_turn": 15,
+      "mention_count": 1,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5411
+    },
+    {
+      "id": "t19",
+      "label": "they want pdf docx",
+      "status": "abandoned",
+      "created_turn": 16,
+      "last_mention_turn": 17,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t20",
+      "label": "perfect saved pdf",
+      "status": "abandoned",
+      "created_turn": 17,
+      "last_mention_turn": 18,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t21",
+      "label": "ugh",
+      "status": "abandoned",
+      "created_turn": 18,
+      "last_mention_turn": 19,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t22",
+      "label": "cut coursework make library one bullet",
+      "status": "abandoned",
+      "created_turn": 19,
+      "last_mention_turn": 20,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.5
+    },
+    {
+      "id": "t23",
+      "label": "consistency pass dates tenses periods end",
+      "status": "abandoned",
+      "created_turn": 20,
+      "last_mention_turn": 21,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t24",
+      "label": "after all cutting does still hit",
+      "status": "abandoned",
+      "created_turn": 21,
+      "last_mention_turn": 22,
+      "mention_count": 3,
+      "pinned": false,
+      "unfinished": false,
+      "role": "theme",
+      "confidence": 0.4
+    },
+    {
+      "id": "t25",
+      "label": "exporting final one",
+      "status": "active",
+      "created_turn": 22,
+      "last_mention_turn": 22,
+      "mention_count": 3,
+      "pinned": true,
+      "unfinished": true,
+      "role": "theme",
+      "confidence": 0.4
+    }
+  ],
+  "edges": [
+    {
+      "from": "t1",
+      "to": "t2",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t2",
+      "to": "t4",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t4",
+      "to": "t5",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t5",
+      "to": "t6",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t6",
+      "to": "t7",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t7",
+      "to": "t8",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t8",
+      "to": "t9",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t9",
+      "to": "t10",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t10",
+      "to": "t12",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t12",
+      "to": "t13",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t13",
+      "to": "t14",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t14",
+      "to": "t15",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t15",
+      "to": "t16",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t16",
+      "to": "t17",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t17",
+      "to": "t19",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t19",
+      "to": "t20",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t20",
+      "to": "t21",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t21",
+      "to": "t22",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t22",
+      "to": "t23",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t23",
+      "to": "t24",
+      "rel": "replaced_by"
+    },
+    {
+      "from": "t24",
+      "to": "t25",
+      "rel": "replaced_by"
+    }
+  ]
+}

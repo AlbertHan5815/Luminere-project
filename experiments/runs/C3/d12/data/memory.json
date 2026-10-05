@@ -1,0 +1,55 @@
+{
+  "working": {
+    "theme_ids": [
+      "t24",
+      "t1"
+    ],
+    "green_fragments": [],
+    "budget_total": 4000,
+    "budget_used": {
+      "1": 0,
+      "2": 0,
+      "3": 0
+    }
+  },
+  "session": {
+    "abandoned_theme_ids": [
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8",
+      "t9",
+      "t10",
+      "t11",
+      "t12",
+      "t13",
+      "t14",
+      "t16",
+      "t15",
+      "t17",
+      "t18",
+      "t20",
+      "t19",
+      "t21",
+      "t22",
+      "t23"
+    ]
+  },
+  "last_p1_id": "t24",
+  "last_turn_text": "perfect, thats everything. thank you!!",
+  "scorer": "lexical",
+  "tau": {
+    "lexical": 0.35,
+    "embedding": 0.4
+  },
+  "clarify_tau": 0.28,
+  "rank_weights": {
+    "recency": 0.4,
+    "emphasis": 0.3,
+    "unfinished": 0.2,
+    "allow": 0.1
+  }
+}

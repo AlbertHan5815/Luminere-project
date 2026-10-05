@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dialogue-state gating</title>
+<style>
+  :root {
+    --bg: #ece8df;
+    --ink: #1c1b18;
+    --muted: #6f6b64;
+    --line: #d6d0c4;
+    --paper: #fffcf6;
+    --green: #1b7f3a;
+    --green-bg: #e5f4ea;
+    --red: #b42318;
+    --red-bg: #f8e8e6;
+    --grey: #7a756c;
+    --grey-bg: #eeebe4;
+    --navy: #243652;
+    --shadow: 0 1px 0 rgba(28,27,24,.04), 0 8px 24px rgba(28,27,24,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 400px at 10% -10%, #f7f3ea 0%, transparent 55%),
+      var(--bg);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 4;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    padding: 16px 28px;
+    background: rgba(255,252,246,.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 7px 12px;
+    cursor: pointer;
+    font: inherit;
+    border-radius: 6px;
+  }
+  button:hover { border-color: #b9b3a6; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button.active { border-color: var(--navy); color: var(--navy); }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 22px 64px; }
+  .banner {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 16px; margin-bottom: 16px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  }
+  .banner.pass { border-color: #9dccad; background: var(--green-bg); }
+  .banner.fail { border-color: #e3b4ae; background: var(--red-bg); }
+  .banner strong { font-size: 15px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .card .k { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .card .v { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .v.keep { color: var(--green); }
+  .card .v.skip { color: var(--grey); }
+  .card .v.block { color: var(--red); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mix { display: flex; align-items: center; gap: 16px; }
+  .donut {
+    width: 92px; height: 92px; border-radius: 50%; flex: 0 0 92px;
+    background: conic-gradient(var(--grey) 0 100%);
+    position: relative;
+  }
+  .donut::after {
+    content: "";
+    position: absolute; inset: 22px;
+    background: var(--paper); border-radius: 50%;
+  }
+  .legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .bar {
+    height: 12px; border-radius: 999px; background: var(--grey-bg); overflow: hidden;
+    display: flex; margin: 8px 0 6px;
+  }
+  .bar span { display: block; height: 100%; }
+  .bar .kept { background: var(--green); }
+  .bar .saved { background: #cfc8bb; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: #fff;
+  }
+  .pill.allow { border-color: #9dccad; color: var(--green); }
+  .pill.block { border-color: #e3b4ae; color: var(--red); }
+  .pill.abandoned { text-decoration: line-through; color: var(--muted); }
+  .checks { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+  .check {
+    display: grid; grid-template-columns: 52px 1fr;
+    gap: 8px; font-size: 12px; align-items: start;
+  }
+  .tag { font-weight: 700; font-size: 11px; letter-spacing: .04em; }
+  .tag.ok { color: var(--green); }
+  .tag.bad { color: var(--red); }
+  .incoming {
+    min-height: 52px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--grey-bg);
+    color: var(--grey);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 13px;
+  }
+  .incoming.live { outline: 1px dashed #b9b3a6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  tr.current td { background: #f3efe6; }
+  .lanes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .lane h3 {
+    margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--line); padding-bottom: 6px;
+  }
+  .frag { font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin: 0 0 10px; }
+  .why { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .keep { color: var(--green); }
+  .skip { color: var(--grey); }
+  .block { color: var(--red); }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .muted { color: var(--muted); }
+  .caption { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .grid, .lanes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dialogue-state gating</h1>
+    <div class="sub" id="subtitle">Replay of the fetch ledger</div>
+  </div>
+  <div class="controls">
+    <button class="primary" id="play">Play stream</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+    <span class="muted" id="step"></span>
+  </div>
+</header>
+<main>
+  <div id="banner"></div>
+  <section class="cards" id="cards"></section>
+  <section class="grid">
+    <div class="panel">
+      <h2>Decision mix</h2>
+      <div class="mix">
+        <div class="donut" id="donut"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Token funnel</h2>
+      <div id="funnel"></div>
+    </div>
+    <div class="panel">
+      <h2>Live themes · keywords</h2>
+      <div class="pills" id="themes"></div>
+      <div class="pills" id="keywords" style="margin-top:10px"></div>
+    </div>
+  </section>
+  <section class="panel" id="trial-panel" style="display:none; margin-bottom:16px">
+    <h2>Trial checks</h2>
+    <div class="checks" id="checks"></div>
+  </section>
+  <section class="panel">
+    <h2>Incoming fetch</h2>
+    <div class="incoming" id="incoming">Press Play stream.</div>
+    <div class="controls" style="margin-bottom:8px">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="keep">Keep</button>
+      <button data-filter="skip">Skip</button>
+      <button data-filter="block">Block</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th><th>Bullet</th><th>Theme</th><th>Snippet</th>
+          <th>Score</th><th>Decision</th><th>Tokens</th>
+        </tr>
+      </thead>
+      <tbody id="table"></tbody>
+    </table>
+    <div class="lanes">
+      <div class="lane"><h3>Unfetched (grey)</h3><div id="lane-skip"></div></div>
+      <div class="lane"><h3>Helpful (green)</h3><div id="lane-keep"></div></div>
+      <div class="lane"><h3>Blocked / abandoned (red)</h3><div id="lane-block"></div></div>
+    </div>
+  </section>
+  <p class="caption">Color is on the snippet text; lanes keep the figure readable in greyscale. Source: events.jsonl (F6 → F9).</p>
+</main>
+<script>
+const PAYLOAD = {"title": "gRPC deadline errors, a slimmer inventory image, then an on-call runbook", "data_dir": "C:\\Users\\Administrator\\Desktop\\Research programs\\luminere\\Luminere-project\\experiments\\runs\\C3\\d03\\data", "scorer": "lexical", "tau": 0.35, "events": [{"t": 1, "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "path": "file", "theme_id": "t2", "theme": "orders keeps logging rpc error code", "priority": 2, "bullet": "P2", "score": 0.031, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.69, "incoming_table": [{"bullet": "P2", "theme": "orders keeps logging rpc error code", "theme_id": "t2", "priority": 2, "incoming": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "status": "grey"}]}, {"t": 1, "text": "services/inventory/internal/server/reserve.go - ReserveStock handler: begin tx, SELECT ... FOR UPDATE on stock rows, insert reservation", "path": "file", "theme_id": "t2", "theme": "orders keeps logging rpc error code", "priority": 2, "bullet": "P2", "score": 0.019, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.77, "incoming_table": [{"bullet": "P2", "theme": "orders keeps logging rpc error code", "theme_id": "t2", "priority": 2, "incoming": "services/inventory/internal/server/reserve.go - ReserveStock handler: begin tx, SELECT ... FOR UPDATE on stock rows, insert reservation", "status": "grey"}]}, {"t": 1, "text": "proto/inventory/v1/inventory.proto - InventoryService: ReserveStock, ReleaseStock, GetStock and their messages", "path": "file", "theme_id": "t1", "theme": "0.4% of calls", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.00 \u003c τ 0.35", "color": "grey", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.66, "incoming_table": [{"bullet": "P1", "theme": "0.4% of calls", "theme_id": "t1", "priority": 1, "incoming": "proto/inventory/v1/inventory.proto - InventoryService: ReserveStock, ReleaseStock, GetStock and their messages", "status": "grey"}]}, {"t": 1, "text": "grpc go context deadline exceeded intermittent - results: gRPC Docs - Deadlines; grpc-go issue #1229 Intermittent DeadlineExceeded; Stack Overflow - gRPC Go deadline exceeded randomly", "path": "web_search", "theme_id": "t2", "theme": "orders keeps logging rpc error code", "priority": 2, "bullet": "P2", "score": 0.0186, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.78, "incoming_table": [{"bullet": "P2", "theme": "orders keeps logging rpc error code", "theme_id": "t2", "priority": 2, "incoming": "grpc go context deadline exceeded intermittent - results: gRPC Docs - Deadlines; grpc-go issue #1229 Intermittent DeadlineExceeded; Stack Overflow - gRPC Go deadline exceeded randomly", "status": "grey"}]}, {"t": 2, "text": "deploy/k8s/inventory/cronjob-stock-sync.yaml - CronJob stock-sync, schedule '0 * * * *', runs the inventory-sync binary", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0137, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.11, "incoming_table": [{"bullet": "P1", "theme": "2 minutes at :00 every hour", "theme_id": "t3", "priority": 1, "incoming": "deploy/k8s/inventory/cronjob-stock-sync.yaml - CronJob stock-sync, schedule '0 * * * *', runs the inventory-sync binary", "status": "grey"}]}, {"t": 2, "text": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0286, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.06, "incoming_table": [{"bullet": "P1", "theme": "2 minutes at :00 every hour", "theme_id": "t3", "priority": 1, "incoming": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "status": "grey"}]}, {"t": 2, "text": "postgresql.org/docs/15/explicit-locking.html - 13.3. Explicit Locking: Row-Level Locks", "path": "web_page", "theme_id": "t3", "theme": "2 minutes at :00 every hour", "priority": 1, "bullet": "P1", "score": 0.0478, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (7600 tokens)", "color": "grey", "tokens_proposed": 7600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.01, "incoming_table": [{"bullet": "P1", "theme": "2 minutes at :00 every hour", "theme_id": "t3", "priority": 1, "incoming": "postgresql.org/docs/15/explicit-locking.html - 13.3. Explicit Locking: Row-Level Locks", "status": "grey"}]}, {"t": 3, "text": "istio.io/latest/docs/tasks/traffic-management/request-timeouts/ - Istio / Request Timeouts", "path": "web_page", "theme_id": "t5", "theme": "sidecar timeouts or retries", "priority": 1, "bullet": "P1", "score": 0.1172, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "blocked keyword: Istio", "color": "red", "tokens_proposed": 2300, "tokens_kept": 0, "allow_hits": [], "block_hits": [{"kind": "block", "term": "Istio", "matched": "istio", "start": 0, "end": 5}, {"kind": "block", "term": "Istio", "matched": "Istio", "start": 66, "end": 71}], "latency_ms": 1.36, "incoming_table": [{"bullet": "P1", "theme": "sidecar timeouts or retries", "theme_id": "t5", "priority": 1, "incoming": "istio.io/latest/docs/tasks/traffic-management/request-timeouts/ - Istio / Request Timeouts", "status": "grey"}]}, {"t": 3, "text": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.012, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.4, "incoming_table": [{"bullet": "P1", "theme": "sidecar timeouts or retries", "theme_id": "t5", "priority": 1, "incoming": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "status": "grey"}]}, {"t": 4, "text": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.007, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.6, "incoming_table": [{"bullet": "P1", "theme": "ok batching", "theme_id": "t7", "priority": 1, "incoming": "services/inventory/cmd/inventory-sync/sync.go - syncAll(): pulls ERP stock levels, UPDATE stock in a single transaction", "status": "grey"}]}, {"t": 4, "text": "services/inventory/internal/server/reserve.go - ReserveStock handler: begin tx, SELECT ... FOR UPDATE on stock rows, insert reservation", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.019, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.65, "incoming_table": [{"bullet": "P1", "theme": "ok batching", "theme_id": "t7", "priority": 1, "incoming": "services/inventory/internal/server/reserve.go - ReserveStock handler: begin tx, SELECT ... FOR UPDATE on stock rows, insert reservation", "status": "grey"}]}, {"t": 4, "text": "pkg.go.dev/github.com/jackc/pgx/v5 - pgx v5: Tx, Batch, CopyFrom, pgconn errors", "path": "web_page", "theme_id": "t7", "theme": "ok batching", "priority": 1, "bullet": "P1", "score": 0.0725, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (6800 tokens)", "color": "grey", "tokens_proposed": 6800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.3, "incoming_table": [{"bullet": "P1", "theme": "ok batching", "theme_id": "t7", "priority": 1, "incoming": "pkg.go.dev/github.com/jackc/pgx/v5 - pgx v5: Tx, Batch, CopyFrom, pgconn errors", "status": "grey"}]}, {"t": 5, "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.1084, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.13, "incoming_table": [{"bullet": "P1", "theme": "client side", "theme_id": "t8", "priority": 1, "incoming": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "status": "grey"}]}, {"t": 5, "text": "services/orders/internal/server/create_order.go - CreateOrder handler: validate cart, ReserveStock per line, write order", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.047, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.75, "incoming_table": [{"bullet": "P1", "theme": "client side", "theme_id": "t8", "priority": 1, "incoming": "services/orders/internal/server/create_order.go - CreateOrder handler: validate cart, ReserveStock per line, write order", "status": "grey"}]}, {"t": 5, "text": "github.com/grpc/grpc-go/blob/master/examples/features/retry/README.md - Retry: enabling retries via service config", "path": "web_page", "theme_id": "t3", "theme": "2 minutes at :00 every hour", "priority": 1, "bullet": "P1", "score": 0.0032, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: 2 minutes at :00 every hour", "color": "red", "tokens_proposed": 1600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.75, "incoming_table": [{"bullet": "P1", "theme": "client side", "theme_id": "t8", "priority": 1, "incoming": "github.com/grpc/grpc-go/blob/master/examples/features/retry/README.md - Retry: enabling retries via service config", "status": "grey"}]}, {"t": 5, "text": "grpc.io/docs/guides/retry/ - Retry | gRPC", "path": "web_page", "theme_id": "t3", "theme": "2 minutes at :00 every hour", "priority": 1, "bullet": "P1", "score": 0.0211, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: 2 minutes at :00 every hour", "color": "red", "tokens_proposed": 3900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.24, "incoming_table": [{"bullet": "P1", "theme": "client side", "theme_id": "t8", "priority": 1, "incoming": "grpc.io/docs/guides/retry/ - Retry | gRPC", "status": "grey"}]}, {"t": 6, "text": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, signal handling", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0369, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.0, "incoming_table": [{"bullet": "P1", "theme": "deployed both", "theme_id": "t9", "priority": 1, "incoming": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, signal handling", "status": "grey"}]}, {"t": 6, "text": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, exec grpc_health_probe probes, resources", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.1128, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.82, "incoming_table": [{"bullet": "P1", "theme": "deployed both", "theme_id": "t9", "priority": 1, "incoming": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, exec grpc_health_probe probes, resources", "status": "grey"}]}, {"t": 6, "text": "istio.io/latest/docs/ops/common-problems/network-issues/ - Istio / Traffic Management Problems", "path": "web_page", "theme_id": "t2", "theme": "orders keeps logging rpc error code", "priority": 2, "bullet": "P2", "score": 0.0063, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "blocked keyword: Istio", "color": "red", "tokens_proposed": 4100, "tokens_kept": 0, "allow_hits": [], "block_hits": [{"kind": "block", "term": "Istio", "matched": "istio", "start": 0, "end": 5}, {"kind": "block", "term": "Istio", "matched": "Istio", "start": 59, "end": 64}], "latency_ms": 1.65, "incoming_table": [{"bullet": "P2", "theme": "orders keeps logging rpc error code", "theme_id": "t2", "priority": 2, "incoming": "istio.io/latest/docs/ops/common-problems/network-issues/ - Istio / Traffic Management Problems", "status": "grey"}]}, {"t": 6, "text": "kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/ - Container Lifecycle Hooks", "path": "web_page", "theme_id": "t2", "theme": "orders keeps logging rpc error code", "priority": 2, "bullet": "P2", "score": 0.0148, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2900 tokens)", "color": "grey", "tokens_proposed": 2900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.82, "incoming_table": [{"bullet": "P2", "theme": "orders keeps logging rpc error code", "theme_id": "t2", "priority": 2, "incoming": "kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/ - Container Lifecycle Hooks", "status": "grey"}]}, {"t": 7, "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.1, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.47, "incoming_table": [{"bullet": "P1", "theme": "grpc and k8s services", "theme_id": "t10", "priority": 1, "incoming": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "status": "grey"}]}, {"t": 7, "text": "deploy/k8s/inventory/service.yaml - Service inventory (ClusterIP), port 9090 named grpc", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.13, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.89, "incoming_table": [{"bullet": "P1", "theme": "grpc and k8s services", "theme_id": "t10", "priority": 1, "incoming": "deploy/k8s/inventory/service.yaml - Service inventory (ClusterIP), port 9090 named grpc", "status": "grey"}]}, {"t": 7, "text": "kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/ - gRPC Load Balancing on Kubernetes without Tears", "path": "web_page", "theme_id": "t10", "theme": "grpc and k8s services", "priority": 1, "bullet": "P1", "score": 0.0598, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3500 tokens)", "color": "grey", "tokens_proposed": 3500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.55, "incoming_table": [{"bullet": "P1", "theme": "grpc and k8s services", "theme_id": "t10", "priority": 1, "incoming": "kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/ - gRPC Load Balancing on Kubernetes without Tears", "status": "grey"}]}, {"t": 8, "text": "deploy/k8s/inventory/service.yaml - Service inventory (ClusterIP), port 9090 named grpc", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.13, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.51, "incoming_table": [{"bullet": "P1", "theme": "grpc and k8s services", "theme_id": "t10", "priority": 1, "incoming": "deploy/k8s/inventory/service.yaml - Service inventory (ClusterIP), port 9090 named grpc", "status": "grey"}]}, {"t": 8, "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.1, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.46, "incoming_table": [{"bullet": "P1", "theme": "grpc and k8s services", "theme_id": "t10", "priority": 1, "incoming": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "status": "grey"}]}, {"t": 8, "text": "pkg.go.dev/google.golang.org/grpc/keepalive - package keepalive: ClientParameters, ServerParameters", "path": "web_page", "theme_id": "t10", "theme": "grpc and k8s services", "priority": 1, "bullet": "P1", "score": 0.0889, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.09 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.63, "incoming_table": [{"bullet": "P1", "theme": "grpc and k8s services", "theme_id": "t10", "priority": 1, "incoming": "pkg.go.dev/google.golang.org/grpc/keepalive - package keepalive: ClientParameters, ServerParameters", "status": "grey"}]}, {"t": 8, "text": "github.com/grpc/grpc/blob/master/doc/service_config.md - Service Config in gRPC", "path": "web_page", "theme_id": "t10", "theme": "grpc and k8s services", "priority": 1, "bullet": "P1", "score": 0.1466, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3800 tokens)", "color": "grey", "tokens_proposed": 3800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.96, "incoming_table": [{"bullet": "P1", "theme": "grpc and k8s services", "theme_id": "t10", "priority": 1, "incoming": "github.com/grpc/grpc/blob/master/doc/service_config.md - Service Config in gRPC", "status": "grey"}]}, {"t": 9, "text": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, GracefulStop on SIGTERM", "path": "file", "theme_id": "t10", "theme": "grpc and k8s services", "priority": 1, "bullet": "P1", "score": 0.0551, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grpc and k8s services", "color": "red", "tokens_proposed": 1250, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.76, "incoming_table": [{"bullet": "P1", "theme": "other side", "theme_id": "t13", "priority": 1, "incoming": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, GracefulStop on SIGTERM", "status": "grey"}]}, {"t": 9, "text": "pkg.go.dev/google.golang.org/grpc/keepalive - package keepalive: ClientParameters, ServerParameters, EnforcementPolicy", "path": "web_page", "theme_id": "t10", "theme": "grpc and k8s services", "priority": 1, "bullet": "P1", "score": 0.0384, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grpc and k8s services", "color": "red", "tokens_proposed": 1500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.53, "incoming_table": [{"bullet": "P1", "theme": "other side", "theme_id": "t13", "priority": 1, "incoming": "pkg.go.dev/google.golang.org/grpc/keepalive - package keepalive: ClientParameters, ServerParameters, EnforcementPolicy", "status": "grey"}]}, {"t": 11, "text": "services/inventory/Dockerfile - FROM golang:1.23, COPY . ., go build, CMD ./inventory", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0329, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 250, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.5, "incoming_table": [{"bullet": "P1", "theme": "ok parking grpc stuff", "theme_id": "t15", "priority": 1, "incoming": "services/inventory/Dockerfile - FROM golang:1.23, COPY . ., go build, CMD ./inventory", "status": "grey"}]}, {"t": 11, "text": "docs.docker.com/build/building/multi-stage/ - Multi-stage builds", "path": "web_page", "theme_id": "t15", "theme": "ok parking grpc stuff", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2700 tokens)", "color": "grey", "tokens_proposed": 2700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.39, "incoming_table": [{"bullet": "P1", "theme": "ok parking grpc stuff", "theme_id": "t15", "priority": 1, "incoming": "docs.docker.com/build/building/multi-stage/ - Multi-stage builds", "status": "grey"}]}, {"t": 11, "text": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0493, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 1150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.13, "incoming_table": [{"bullet": "P1", "theme": "ok parking grpc stuff", "theme_id": "t15", "priority": 1, "incoming": "services/orders/internal/inventoryclient/client.go - gRPC client for inventory.v1.InventoryService: ReserveStock, ReleaseStock", "status": "grey"}]}, {"t": 11, "text": "grpc.io/docs/guides/retry/ - Retry | gRPC", "path": "web_page", "theme_id": "t3", "theme": "2 minutes at :00 every hour", "priority": 1, "bullet": "P1", "score": 0.0813, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: 2 minutes at :00 every hour", "color": "red", "tokens_proposed": 3900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.86, "incoming_table": [{"bullet": "P1", "theme": "ok parking grpc stuff", "theme_id": "t15", "priority": 1, "incoming": "grpc.io/docs/guides/retry/ - Retry | gRPC", "status": "grey"}]}, {"t": 12, "text": "services/inventory/go.mod - module inventory: grpc v1.67.1, pgx/v5 v5.7.1, confluent-kafka-go/v2 v2.5.0, otel v1.30.0", "path": "file", "theme_id": "t10", "theme": "grpc and k8s services", "priority": 1, "bullet": "P1", "score": 0.0525, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grpc and k8s services", "color": "red", "tokens_proposed": 600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.24, "incoming_table": [{"bullet": "P1", "theme": "ok multi-stage", "theme_id": "t16", "priority": 1, "incoming": "services/inventory/go.mod - module inventory: grpc v1.67.1, pgx/v5 v5.7.1, confluent-kafka-go/v2 v2.5.0, otel v1.30.0", "status": "grey"}]}, {"t": 12, "text": "github.com/GoogleContainerTools/distroless - Distroless container images: static, base, cc variants", "path": "web_page", "theme_id": "t12", "theme": "headless service plus round robin", "priority": 2, "bullet": "P2", "score": 0.0232, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3300 tokens)", "color": "grey", "tokens_proposed": 3300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.93, "incoming_table": [{"bullet": "P2", "theme": "headless service plus round robin", "theme_id": "t12", "priority": 2, "incoming": "github.com/GoogleContainerTools/distroless - Distroless container images: static, base, cc variants", "status": "grey"}]}, {"t": 12, "text": "github.com/confluentinc/confluent-kafka-go - confluent-kafka-go: bundled librdkafka, static builds with -tags musl", "path": "web_page", "theme_id": "t8", "theme": "client side", "priority": 1, "bullet": "P1", "score": 0.0275, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: client side", "color": "red", "tokens_proposed": 4500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.12, "incoming_table": [{"bullet": "P1", "theme": "ok multi-stage", "theme_id": "t16", "priority": 1, "incoming": "github.com/confluentinc/confluent-kafka-go - confluent-kafka-go: bundled librdkafka, static builds with -tags musl", "status": "grey"}]}, {"t": 12, "text": "deploy/k8s/inventory/service-headless.yaml - headless Service inventory-headless, clusterIP None, port 9090", "path": "file", "theme_id": "t10", "theme": "grpc and k8s services", "priority": 1, "bullet": "P1", "score": 0.0834, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grpc and k8s services", "color": "red", "tokens_proposed": 200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.26, "incoming_table": [{"bullet": "P1", "theme": "ok multi-stage", "theme_id": "t16", "priority": 1, "incoming": "deploy/k8s/inventory/service-headless.yaml - headless Service inventory-headless, clusterIP None, port 9090", "status": "grey"}]}, {"t": 13, "text": "services/inventory/Dockerfile - FROM golang:1.23, COPY . ., go build, CMD ./inventory", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0391, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 250, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.77, "incoming_table": [{"bullet": "P1", "theme": "fine base", "theme_id": "t17", "priority": 1, "incoming": "services/inventory/Dockerfile - FROM golang:1.23, COPY . ., go build, CMD ./inventory", "status": "grey"}]}, {"t": 13, "text": "docs.docker.com/build/concepts/context/ - Build context: .dockerignore files", "path": "web_page", "theme_id": "t17", "theme": "fine base", "priority": 1, "bullet": "P1", "score": 0.0177, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2400 tokens)", "color": "grey", "tokens_proposed": 2400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.6, "incoming_table": [{"bullet": "P1", "theme": "fine base", "theme_id": "t17", "priority": 1, "incoming": "docs.docker.com/build/concepts/context/ - Build context: .dockerignore files", "status": "grey"}]}, {"t": 13, "text": "go.dev/doc/go1.23 - Go 1.23 Release Notes", "path": "web_page", "theme_id": "t17", "theme": "fine base", "priority": 1, "bullet": "P1", "score": 0.0334, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (7200 tokens)", "color": "grey", "tokens_proposed": 7200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.38, "incoming_table": [{"bullet": "P1", "theme": "fine base", "theme_id": "t17", "priority": 1, "incoming": "go.dev/doc/go1.23 - Go 1.23 Release Notes", "status": "grey"}]}, {"t": 14, "text": "docs.docker.com/build/cache/optimize/ - Optimize cache usage in builds: cache mounts", "path": "web_page", "theme_id": "t2", "theme": "orders keeps logging rpc error code", "priority": 3, "bullet": "P3", "score": 0.0079, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3100 tokens)", "color": "grey", "tokens_proposed": 3100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.94, "incoming_table": [{"bullet": "P3", "theme": "orders keeps logging rpc error code", "theme_id": "t2", "priority": 3, "incoming": "docs.docker.com/build/cache/optimize/ - Optimize cache usage in builds: cache mounts", "status": "grey"}]}, {"t": 14, "text": ".github/workflows/inventory-image.yml - build and push the inventory image with docker/build-push-action@v6", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0042, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.26, "incoming_table": [{"bullet": "P1", "theme": "faster too", "theme_id": "t18", "priority": 1, "incoming": ".github/workflows/inventory-image.yml - build and push the inventory image with docker/build-push-action@v6", "status": "grey"}]}, {"t": 14, "text": "docs.docker.com/build/cache/backends/gha/ - GitHub Actions cache backend", "path": "web_page", "theme_id": "t17", "theme": "fine base", "priority": 1, "bullet": "P1", "score": 0.0095, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: fine base", "color": "red", "tokens_proposed": 1900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.0, "incoming_table": [{"bullet": "P1", "theme": "faster too", "theme_id": "t18", "priority": 1, "incoming": "docs.docker.com/build/cache/backends/gha/ - GitHub Actions cache backend", "status": "grey"}]}, {"t": 15, "text": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, exec grpc_health_probe probes, preStop sleep 5", "path": "file", "theme_id": "t9", "theme": "deployed both", "priority": 1, "bullet": "P1", "score": 0.1332, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: deployed both", "color": "red", "tokens_proposed": 750, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.66, "incoming_table": [{"bullet": "P1", "theme": "probes are going break deployment", "theme_id": "t19", "priority": 1, "incoming": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, exec grpc_health_probe probes, preStop sleep 5", "status": "grey"}]}, {"t": 15, "text": "kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/ - Configure Liveness, Readiness and Startup Probes", "path": "web_page", "theme_id": "t6", "theme": "lines up", "priority": 1, "bullet": "P1", "score": 0.0595, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: lines up", "color": "red", "tokens_proposed": 7400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.14, "incoming_table": [{"bullet": "P1", "theme": "probes are going break deployment", "theme_id": "t19", "priority": 1, "incoming": "kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/ - Configure Liveness, Readiness and Startup Probes", "status": "grey"}]}, {"t": 15, "text": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, GracefulStop on SIGTERM", "path": "file", "theme_id": "t10", "theme": "grpc and k8s services", "priority": 1, "bullet": "P1", "score": 0.0551, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grpc and k8s services", "color": "red", "tokens_proposed": 1250, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.88, "incoming_table": [{"bullet": "P1", "theme": "probes are going break deployment", "theme_id": "t19", "priority": 1, "incoming": "services/inventory/cmd/inventory/main.go - server setup: pgxpool, grpc.NewServer, health service, GracefulStop on SIGTERM", "status": "grey"}]}, {"t": 17, "text": "docs/runbooks/TEMPLATE.md - runbook template: Summary, Impact, Diagnosis, Mitigation, Escalation, References", "path": "file", "theme_id": "t2", "theme": "orders keeps logging rpc error code", "priority": 3, "bullet": "P3", "score": 0.0214, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.95, "incoming_table": [{"bullet": "P3", "theme": "orders keeps logging rpc error code", "theme_id": "t2", "priority": 3, "incoming": "docs/runbooks/TEMPLATE.md - runbook template: Summary, Impact, Diagnosis, Mitigation, Escalation, References", "status": "grey"}]}, {"t": 17, "text": "deploy/prometheus/rules/inventory.rules.yaml - alert rules: InventoryReserveStockDeadline, InventoryPodRestarts, InventoryDBPoolSaturated", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.167, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 650, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.88, "incoming_table": [{"bullet": "P1", "theme": "InventoryReserveStockDeadline alerts and asking what to do", "theme_id": "t22", "priority": 1, "incoming": "deploy/prometheus/rules/inventory.rules.yaml - alert rules: InventoryReserveStockDeadline, InventoryPodRestarts, InventoryDBPoolSaturated", "status": "grey"}]}, {"t": 17, "text": "earlier chat: ReserveStock deadline causes - stock-sync single transaction at :00, Stop() instead of GracefulStop(), ClusterIP connection pinning", "path": "memory", "theme_id": "t11", "theme": "also orders even spreading load across", "priority": 1, "bullet": "P1", "score": 0.0954, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: also orders even spreading load across", "color": "red", "tokens_proposed": 140, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.65, "incoming_table": [{"bullet": "P1", "theme": "InventoryReserveStockDeadline alerts and asking what to do", "theme_id": "t22", "priority": 1, "incoming": "earlier chat: ReserveStock deadline causes - stock-sync single transaction at :00, Stop() instead of GracefulStop(), ClusterIP connection pinning", "status": "grey"}]}, {"t": 17, "text": "services/inventory/Dockerfile - multi-stage: golang:1.23-bookworm build, distroless/base-debian12:nonroot runtime", "path": "file", "theme_id": "t16", "theme": "ok multi-stage", "priority": 1, "bullet": "P1", "score": 0.0302, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok multi-stage", "color": "red", "tokens_proposed": 350, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.35, "incoming_table": [{"bullet": "P1", "theme": "InventoryReserveStockDeadline alerts and asking what to do", "theme_id": "t22", "priority": 1, "incoming": "services/inventory/Dockerfile - multi-stage: golang:1.23-bookworm build, distroless/base-debian12:nonroot runtime", "status": "grey"}]}, {"t": 17, "text": "github.com/GoogleContainerTools/distroless - Distroless container images: static, base, cc variants", "path": "web_page", "theme_id": "t17", "theme": "fine base", "priority": 1, "bullet": "P1", "score": 0.0247, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: fine base", "color": "red", "tokens_proposed": 3300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.66, "incoming_table": [{"bullet": "P1", "theme": "InventoryReserveStockDeadline alerts and asking what to do", "theme_id": "t22", "priority": 1, "incoming": "github.com/GoogleContainerTools/distroless - Distroless container images: static, base, cc variants", "status": "grey"}]}, {"t": 18, "text": "docs/runbooks/orders-high-error-rate.md - runbook for OrdersHighErrorRate: First 5 minutes checklist, Grafana links, escalation", "path": "file", "theme_id": "t23", "theme": "same layout orders-high-error-rate", "priority": 1, "bullet": "P1", "score": 0.1684, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.17 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.65, "incoming_table": [{"bullet": "P1", "theme": "same layout orders-high-error-rate", "theme_id": "t23", "priority": 1, "incoming": "docs/runbooks/orders-high-error-rate.md - runbook for OrdersHighErrorRate: First 5 minutes checklist, Grafana links, escalation", "status": "grey"}]}, {"t": 18, "text": "deploy/grafana/dashboards/inventory.json - panels: ReserveStock latency p50/p99, pg lock waits, pod restarts, Kafka lag", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0535, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 5200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.67, "incoming_table": [{"bullet": "P1", "theme": "same layout orders-high-error-rate", "theme_id": "t23", "priority": 1, "incoming": "deploy/grafana/dashboards/inventory.json - panels: ReserveStock latency p50/p99, pg lock waits, pod restarts, Kafka lag", "status": "grey"}]}, {"t": 18, "text": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, native gRPC probes, preStop sleep 5", "path": "file", "theme_id": "t19", "theme": "probes are going break deployment", "priority": 1, "bullet": "P1", "score": 0.0427, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: probes are going break deployment", "color": "red", "tokens_proposed": 750, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.28, "incoming_table": [{"bullet": "P1", "theme": "same layout orders-high-error-rate", "theme_id": "t23", "priority": 1, "incoming": "deploy/k8s/inventory/deployment.yaml - Deployment inventory: 3 replicas, native gRPC probes, preStop sleep 5", "status": "grey"}]}, {"t": 18, "text": "docs/runbooks/payments-webhook-backlog.md - runbook for PaymentsWebhookBacklog: queue depth, replay script", "path": "file", "theme_id": "t23", "theme": "same layout orders-high-error-rate", "priority": 1, "bullet": "P1", "score": 0.0284, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.97, "incoming_table": [{"bullet": "P1", "theme": "same layout orders-high-error-rate", "theme_id": "t23", "priority": 1, "incoming": "docs/runbooks/payments-webhook-backlog.md - runbook for PaymentsWebhookBacklog: queue depth, replay script", "status": "grey"}]}, {"t": 19, "text": "postgresql.org/docs/15/functions-info.html - 9.26. System Information Functions and Operators: pg_blocking_pids", "path": "web_page", "theme_id": "t22", "theme": "InventoryReserveStockDeadline alerts and asking what to do", "priority": 1, "bullet": "P1", "score": 0.0709, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: InventoryReserveStockDeadline alerts and asking what to do", "color": "red", "tokens_proposed": 6200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.35, "incoming_table": [{"bullet": "P1", "theme": "lock waits and who's blocking", "theme_id": "t24", "priority": 1, "incoming": "postgresql.org/docs/15/functions-info.html - 9.26. System Information Functions and Operators: pg_blocking_pids", "status": "grey"}]}, {"t": 19, "text": "deploy/k8s/inventory/postgres-statefulset.yaml - StatefulSet inventory-db, postgres:15.8, PVC 50Gi", "path": "file", "theme_id": "t4", "theme": "grafana inventory reservestock p99 jumps", "priority": 1, "bullet": "P1", "score": 0.0073, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: grafana inventory reservestock p99 jumps", "color": "red", "tokens_proposed": 500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.28, "incoming_table": [{"bullet": "P1", "theme": "lock waits and who's blocking", "theme_id": "t24", "priority": 1, "incoming": "deploy/k8s/inventory/postgres-statefulset.yaml - StatefulSet inventory-db, postgres:15.8, PVC 50Gi", "status": "grey"}]}, {"t": 19, "text": "postgresql.org/docs/15/monitoring-stats.html - 28.2. The Cumulative Statistics System: pg_stat_activity", "path": "web_page", "theme_id": "t3", "theme": "2 minutes at :00 every hour", "priority": 1, "bullet": "P1", "score": 0.0112, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: 2 minutes at :00 every hour", "color": "red", "tokens_proposed": 8800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.36, "incoming_table": [{"bullet": "P1", "theme": "lock waits and who's blocking", "theme_id": "t24", "priority": 1, "incoming": "postgresql.org/docs/15/monitoring-stats.html - 28.2. The Cumulative Statistics System: pg_stat_activity", "status": "grey"}]}, {"t": 19, "text": "grpc deadline exceeded kubernetes runbook - results: Istio Docs - Understanding gRPC timeouts; Google SRE Workbook - Alerting on SLOs; Medium - Debugging gRPC deadlines in Kubernetes", "path": "web_search", "theme_id": "t2", "theme": "orders keeps logging rpc error code", "priority": 2, "bullet": "P2", "score": 0.0489, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "blocked keyword: Istio", "color": "red", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [{"kind": "block", "term": "Istio", "matched": "Istio", "start": 53, "end": 58}], "latency_ms": 7.19, "incoming_table": [{"bullet": "P2", "theme": "orders keeps logging rpc error code", "theme_id": "t2", "priority": 2, "incoming": "grpc deadline exceeded kubernetes runbook - results: Istio Docs - Understanding gRPC timeouts; Google SRE Workbook - Alerting on SLOs; Medium - Debugging gRPC deadlines in Kubernetes", "status": "grey"}]}, {"t": 20, "text": "docs/oncall/escalation-policy.md - PagerDuty escalation tiers, team schedules, DBA rotation contact", "path": "file", "theme_id": "t26", "theme": "hmm escalation", "priority": 1, "bullet": "P1", "score": 0.1582, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.16 \u003c τ 0.35", "color": "grey", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.74, "incoming_table": [{"bullet": "P1", "theme": "hmm escalation", "theme_id": "t26", "priority": 1, "incoming": "docs/oncall/escalation-policy.md - PagerDuty escalation tiers, team schedules, DBA rotation contact", "status": "grey"}]}, {"t": 21, "text": "deploy/prometheus/rules/inventory.rules.yaml - alert rules: InventoryReserveStockDeadline, InventoryPodRestarts, InventoryDBPoolSaturated", "path": "file", "theme_id": "t22", "theme": "InventoryReserveStockDeadline alerts and asking what to do", "priority": 1, "bullet": "P1", "score": 0.0625, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: InventoryReserveStockDeadline alerts and asking what to do", "color": "red", "tokens_proposed": 650, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.53, "incoming_table": [{"bullet": "P1", "theme": "link runbook alert itself shows up", "theme_id": "t27", "priority": 1, "incoming": "deploy/prometheus/rules/inventory.rules.yaml - alert rules: InventoryReserveStockDeadline, InventoryPodRestarts, InventoryDBPoolSaturated", "status": "grey"}]}, {"t": 21, "text": "deploy/alertmanager/templates/pagerduty.tmpl - PagerDuty notification template: summary, details, runbook_url link", "path": "file", "theme_id": "t9", "theme": "deployed both", "priority": 1, "bullet": "P1", "score": 0.0857, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: deployed both", "color": "red", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.27, "incoming_table": [{"bullet": "P1", "theme": "link runbook alert itself shows up", "theme_id": "t27", "priority": 1, "incoming": "deploy/alertmanager/templates/pagerduty.tmpl - PagerDuty notification template: summary, details, runbook_url link", "status": "grey"}]}, {"t": 21, "text": "prometheus.io/docs/prometheus/latest/configuration/alerting_rules/ - Alerting rules: annotations and templating", "path": "web_page", "theme_id": "t26", "theme": "hmm escalation", "priority": 1, "bullet": "P1", "score": 0.0831, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: hmm escalation", "color": "red", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.34, "incoming_table": [{"bullet": "P1", "theme": "link runbook alert itself shows up", "theme_id": "t27", "priority": 1, "incoming": "prometheus.io/docs/prometheus/latest/configuration/alerting_rules/ - Alerting rules: annotations and templating", "status": "grey"}]}], "metrics": {"n": 63, "counts": {"keep": 0, "skip": 19, "block": 44}, "tokens_proposed": 134040, "tokens_kept": 0, "tokens_saved": 134040, "save_ratio": 1.0, "latency_ms_total": 184.49}, "ranked": [{"id": "t28", "label": "great merged", "status": "active", "created_turn": 22, "last_mention_turn": 22, "mention_count": 3, "pinned": true, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.9, "priority": 1, "bullet": "P1", "budget_share": 0.5}, {"id": "t2", "label": "orders keeps logging rpc error code", "status": "active", "created_turn": 1, "last_mention_turn": 18, "mention_count": 2, "pinned": false, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.56, "priority": 2, "bullet": "P2", "budget_share": 0.3}, {"id": "t12", "label": "headless service plus round robin", "status": "active", "created_turn": 8, "last_mention_turn": 8, "mention_count": 1, "pinned": false, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.26, "priority": 3, "bullet": "P3", "budget_share": 0.2}], "abandoned": [{"id": "t1", "label": "0.4% of calls", "status": "abandoned"}, {"id": "t3", "label": "2 minutes at :00 every hour", "status": "abandoned"}, {"id": "t4", "label": "grafana inventory reservestock p99 jumps", "status": "abandoned"}, {"id": "t5", "label": "sidecar timeouts or retries", "status": "abandoned"}, {"id": "t6", "label": "lines up", "status": "abandoned"}, {"id": "t7", "label": "ok batching", "status": "abandoned"}, {"id": "t8", "label": "client side", "status": "abandoned"}, {"id": "t9", "label": "deployed both", "status": "abandoned"}, {"id": "t10", "label": "grpc and k8s services", "status": "abandoned"}, {"id": "t11", "label": "also orders even spreading load across", "status": "abandoned"}, {"id": "t13", "label": "other side", "status": "abandoned"}, {"id": "t14", "label": "shipped", "status": "abandoned"}, {"id": "t15", "label": "ok parking grpc stuff", "status": "abandoned"}, {"id": "t16", "label": "ok multi-stage", "status": "abandoned"}, {"id": "t17", "label": "fine base", "status": "abandoned"}, {"id": "t18", "label": "faster too", "status": "abandoned"}, {"id": "t19", "label": "probes are going break deployment", "status": "abandoned"}, {"id": "t20", "label": "is 1m20s with a warm cache", "status": "abandoned"}, {"id": "t21", "label": "built deployed staging mb down", "status": "abandoned"}, {"id": "t22", "label": "InventoryReserveStockDeadline alerts and asking what to do", "status": "abandoned"}, {"id": "t23", "label": "same layout orders-high-error-rate", "status": "abandoned"}, {"id": "t24", "label": "lock waits and who's blocking", "status": "abandoned"}, {"id": "t25", "label": "add actual commands on-call should run", "status": "abandoned"}, {"id": "t26", "label": "hmm escalation", "status": "abandoned"}, {"id": "t27", "label": "link runbook alert itself shows up", "status": "abandoned"}], "keywords": {"allow": [], "block": ["Istio"], "aliases": {}}, "last_turn": "great, merged. thanks", "trial": null};
+let tick = 0, timer = null, filter = "all";
+const el = (id) => document.getElementById(id);
+const events = PAYLOAD.events || [];
+const metrics = PAYLOAD.metrics || {};
+const counts = metrics.counts || {keep:0, skip:0, block:0};
+const n = events.length || 0;
+const keep = counts.keep || 0, skip = counts.skip || 0, block = counts.block || 0;
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function fmt(n) {
+  const x = Number(n || 0);
+  return Number.isInteger(x) ? x.toLocaleString() : x.toLocaleString(undefined, {maximumFractionDigits: 4});
+}
+function pct(part, whole) {
+  if (!whole) return "0%";
+  return ((part / whole) * 100).toFixed(1) + "%";
+}
+
+el("subtitle").textContent = [
+  PAYLOAD.title || "Retrieval stream",
+  PAYLOAD.scorer ? "scorer " + PAYLOAD.scorer : "",
+  PAYLOAD.data_dir ? PAYLOAD.data_dir : ""
+].filter(Boolean).join(" · ");
+
+const trial = PAYLOAD.trial;
+const banner = el("banner");
+if (trial) {
+  banner.className = "banner " + (trial.ok ? "pass" : "fail");
+  banner.innerHTML = "<div><strong>" + (trial.ok ? "PASS" : "FAIL") + "</strong> · "
+    + escapeHtml(trial.name || "trial") + "<div class='muted'>"
+    + escapeHtml(trial.summary || "") + "</div></div><div class='muted'>"
+    + (trial.passed || 0) + " / " + (trial.total || 0) + " checks</div>";
+  el("trial-panel").style.display = "block";
+  el("checks").innerHTML = (trial.checks || []).map((c) =>
+    "<div class='check'><span class='tag " + (c.ok ? "ok" : "bad") + "'>"
+    + (c.ok ? "PASS" : "FAIL") + "</span><span>" + escapeHtml(c.label)
+    + (c.detail ? "<div class='muted'>" + escapeHtml(c.detail) + "</div>" : "")
+    + "</span></div>"
+  ).join("");
+} else {
+  banner.className = "banner";
+  banner.innerHTML = "<div><strong>Live ledger</strong><div class='muted'>Play the stream to watch grey incoming snippets settle into keep / skip / block.</div></div>";
+}
+
+el("cards").innerHTML = [
+  ["Events", n, ""],
+  ["Keep", keep, "keep"],
+  ["Skip", skip, "skip"],
+  ["Block", block, "block"],
+  ["Tokens proposed", metrics.tokens_proposed || 0, ""],
+  ["Tokens kept", metrics.tokens_kept || 0, "keep"],
+  ["Tokens saved", metrics.tokens_saved || 0, ""],
+  ["Save ratio", metrics.save_ratio == null ? "—" : (metrics.save_ratio * 100).toFixed(2) + "%", ""]
+].map(([k,v,cls]) => "<div class='card'><div class='k'>" + k
+  + "</div><div class='v " + cls + "'>" + (typeof v === "number" ? fmt(v) : v)
+  + "</div></div>").join("");
+
+const totalDec = keep + skip + block || 1;
+const g = (keep / totalDec) * 360;
+const s = (skip / totalDec) * 360;
+el("donut").style.background = "conic-gradient(var(--green) 0 " + g
+  + "deg, var(--grey) " + g + "deg " + (g+s) + "deg, var(--red) " + (g+s) + "deg 360deg)";
+el("legend").innerHTML = [
+  ["keep", keep, "Keep · fetched"],
+  ["skip", skip, "Skip · never fetched"],
+  ["block", block, "Block · rejected"]
+].map(([cls, c, lab]) => "<div><span class='swatch' style='background:var(--" + (cls==="skip"?"grey":cls) + ")'></span>"
+  + lab + " <b>" + c + "</b> (" + pct(c, n) + ")</div>").join("");
+
+const proposed = metrics.tokens_proposed || 0;
+const keptTok = metrics.tokens_kept || 0;
+const saved = metrics.tokens_saved || 0;
+el("funnel").innerHTML = "<div class='muted'>Kept vs discarded tokens</div><div class='bar'>"
+  + "<span class='kept' style='width:" + pct(keptTok, proposed) + "'></span>"
+  + "<span class='saved' style='width:" + pct(saved, proposed) + "'></span></div>"
+  + "<div class='muted'>" + fmt(keptTok) + " kept · " + fmt(saved) + " saved · latency "
+  + fmt(metrics.latency_ms_total || 0) + " ms</div>";
+
+const ranked = PAYLOAD.ranked || [];
+el("themes").innerHTML = ranked.length
+  ? ranked.slice(0, 6).map((t) => "<span class='pill" + (t.status === "abandoned" ? " abandoned" : "") + "'>"
+    + escapeHtml((t.bullet || ("P" + t.priority)) + "  " + (t.label || t.id)) + "</span>").join("")
+  : "<span class='muted'>no live themes</span>";
+const abandoned = (PAYLOAD.abandoned || []).map((t) =>
+  "<span class='pill abandoned'>" + escapeHtml(t.label || t.id) + "</span>").join("");
+if (abandoned) el("themes").innerHTML += abandoned;
+
+const kw = PAYLOAD.keywords || {allow:[], block:[]};
+el("keywords").innerHTML =
+  (kw.allow || []).map((t) => "<span class='pill allow'>allow " + escapeHtml(t) + "</span>").join("")
+  + (kw.block || []).map((t) => "<span class='pill block'>block " + escapeHtml(t) + "</span>").join("")
+  || "<span class='muted'>no keywords</span>";
+
+function frag(ev, cls) {
+  const d = document.createElement("div");
+  d.className = "frag " + cls;
+  d.innerHTML = (ev.bullet ? "• " + escapeHtml(ev.bullet) + "  " : "") + escapeHtml(ev.text || "")
+    + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div>";
+  return d;
+}
+function render() {
+  el("step").textContent = "Step " + tick + " / " + events.length;
+  const seen = events.slice(0, tick);
+  const last = seen[seen.length - 1];
+  const inc = el("incoming");
+  if (!last) {
+    inc.textContent = "Press Play stream.";
+    inc.classList.remove("live");
+  } else {
+    inc.textContent = "• " + (last.bullet || "") + "  " + (last.text || "");
+    inc.classList.add("live");
+    inc.style.color = "var(--grey)";
+  }
+  ["keep","skip","block"].forEach((k) => { el("lane-" + k).innerHTML = ""; });
+  seen.forEach((ev) => el("lane-" + (ev.decision || "skip")).appendChild(frag(ev, ev.decision || "skip")));
+  const rows = seen.filter((ev) => filter === "all" || ev.decision === filter);
+  el("table").innerHTML = rows.map((ev, i) => {
+    const current = seen[seen.length - 1] === ev ? " class='current'" : "";
+    const score = ev.score == null ? "—" : Number(ev.score).toFixed(2);
+    const tau = ev.tau == null ? "" : " / τ " + Number(ev.tau).toFixed(2);
+    return "<tr" + current + "><td>" + escapeHtml(ev.t || "") + "</td><td>• "
+      + escapeHtml(ev.bullet || "") + "</td><td>" + escapeHtml(ev.theme || ev.theme_id || "")
+      + "</td><td class='" + (ev.decision || "skip") + "'>" + escapeHtml(ev.text || "")
+      + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div></td><td class='mono'>"
+      + score + tau + "</td><td class='" + (ev.decision || "skip") + "'>"
+      + escapeHtml(ev.decision || "") + "</td><td class='mono'>"
+      + fmt(ev.tokens_kept || 0) + " / " + fmt(ev.tokens_proposed || 0) + "</td></tr>";
+  }).join("");
+}
+function play() {
+  if (tick >= events.length) tick = 0;
+  if (timer) return;
+  timer = setInterval(() => {
+    if (tick >= events.length) { clearInterval(timer); timer = null; return; }
+    tick += 1;
+    render();
+  }, 700);
+}
+el("play").onclick = play;
+el("pause").onclick = () => { if (timer) { clearInterval(timer); timer = null; } };
+el("reset").onclick = () => { if (timer) { clearInterval(timer); timer = null; } tick = 0; render(); };
+document.querySelectorAll("[data-filter]").forEach((btn) => {
+  btn.onclick = () => {
+    filter = btn.getAttribute("data-filter");
+    document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    render();
+  };
+});
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && e.target === document.body) { e.preventDefault(); timer ? el("pause").onclick() : play(); }
+});
+tick = events.length;
+render();
+</script>
+</body>
+</html>

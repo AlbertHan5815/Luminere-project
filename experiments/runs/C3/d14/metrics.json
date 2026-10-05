@@ -1,0 +1,13 @@
+{
+  "n": 41,
+  "counts": {
+    "keep": 0,
+    "skip": 22,
+    "block": 19
+  },
+  "tokens_proposed": 83900,
+  "tokens_kept": 0,
+  "tokens_saved": 83900,
+  "save_ratio": 1.0,
+  "latency_ms_total": 118.18
+}

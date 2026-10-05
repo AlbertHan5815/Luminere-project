@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dialogue-state gating</title>
+<style>
+  :root {
+    --bg: #ece8df;
+    --ink: #1c1b18;
+    --muted: #6f6b64;
+    --line: #d6d0c4;
+    --paper: #fffcf6;
+    --green: #1b7f3a;
+    --green-bg: #e5f4ea;
+    --red: #b42318;
+    --red-bg: #f8e8e6;
+    --grey: #7a756c;
+    --grey-bg: #eeebe4;
+    --navy: #243652;
+    --shadow: 0 1px 0 rgba(28,27,24,.04), 0 8px 24px rgba(28,27,24,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 400px at 10% -10%, #f7f3ea 0%, transparent 55%),
+      var(--bg);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 4;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    padding: 16px 28px;
+    background: rgba(255,252,246,.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 7px 12px;
+    cursor: pointer;
+    font: inherit;
+    border-radius: 6px;
+  }
+  button:hover { border-color: #b9b3a6; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button.active { border-color: var(--navy); color: var(--navy); }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 22px 64px; }
+  .banner {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 16px; margin-bottom: 16px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  }
+  .banner.pass { border-color: #9dccad; background: var(--green-bg); }
+  .banner.fail { border-color: #e3b4ae; background: var(--red-bg); }
+  .banner strong { font-size: 15px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .card .k { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .card .v { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .v.keep { color: var(--green); }
+  .card .v.skip { color: var(--grey); }
+  .card .v.block { color: var(--red); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mix { display: flex; align-items: center; gap: 16px; }
+  .donut {
+    width: 92px; height: 92px; border-radius: 50%; flex: 0 0 92px;
+    background: conic-gradient(var(--grey) 0 100%);
+    position: relative;
+  }
+  .donut::after {
+    content: "";
+    position: absolute; inset: 22px;
+    background: var(--paper); border-radius: 50%;
+  }
+  .legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .bar {
+    height: 12px; border-radius: 999px; background: var(--grey-bg); overflow: hidden;
+    display: flex; margin: 8px 0 6px;
+  }
+  .bar span { display: block; height: 100%; }
+  .bar .kept { background: var(--green); }
+  .bar .saved { background: #cfc8bb; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: #fff;
+  }
+  .pill.allow { border-color: #9dccad; color: var(--green); }
+  .pill.block { border-color: #e3b4ae; color: var(--red); }
+  .pill.abandoned { text-decoration: line-through; color: var(--muted); }
+  .checks { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+  .check {
+    display: grid; grid-template-columns: 52px 1fr;
+    gap: 8px; font-size: 12px; align-items: start;
+  }
+  .tag { font-weight: 700; font-size: 11px; letter-spacing: .04em; }
+  .tag.ok { color: var(--green); }
+  .tag.bad { color: var(--red); }
+  .incoming {
+    min-height: 52px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--grey-bg);
+    color: var(--grey);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 13px;
+  }
+  .incoming.live { outline: 1px dashed #b9b3a6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  tr.current td { background: #f3efe6; }
+  .lanes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .lane h3 {
+    margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--line); padding-bottom: 6px;
+  }
+  .frag { font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin: 0 0 10px; }
+  .why { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .keep { color: var(--green); }
+  .skip { color: var(--grey); }
+  .block { color: var(--red); }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .muted { color: var(--muted); }
+  .caption { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .grid, .lanes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dialogue-state gating</h1>
+    <div class="sub" id="subtitle">Replay of the fetch ledger</div>
+  </div>
+  <div class="controls">
+    <button class="primary" id="play">Play stream</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+    <span class="muted" id="step"></span>
+  </div>
+</header>
+<main>
+  <div id="banner"></div>
+  <section class="cards" id="cards"></section>
+  <section class="grid">
+    <div class="panel">
+      <h2>Decision mix</h2>
+      <div class="mix">
+        <div class="donut" id="donut"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Token funnel</h2>
+      <div id="funnel"></div>
+    </div>
+    <div class="panel">
+      <h2>Live themes · keywords</h2>
+      <div class="pills" id="themes"></div>
+      <div class="pills" id="keywords" style="margin-top:10px"></div>
+    </div>
+  </section>
+  <section class="panel" id="trial-panel" style="display:none; margin-bottom:16px">
+    <h2>Trial checks</h2>
+    <div class="checks" id="checks"></div>
+  </section>
+  <section class="panel">
+    <h2>Incoming fetch</h2>
+    <div class="incoming" id="incoming">Press Play stream.</div>
+    <div class="controls" style="margin-bottom:8px">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="keep">Keep</button>
+      <button data-filter="skip">Skip</button>
+      <button data-filter="block">Block</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th><th>Bullet</th><th>Theme</th><th>Snippet</th>
+          <th>Score</th><th>Decision</th><th>Tokens</th>
+        </tr>
+      </thead>
+      <tbody id="table"></tbody>
+    </table>
+    <div class="lanes">
+      <div class="lane"><h3>Unfetched (grey)</h3><div id="lane-skip"></div></div>
+      <div class="lane"><h3>Helpful (green)</h3><div id="lane-keep"></div></div>
+      <div class="lane"><h3>Blocked / abandoned (red)</h3><div id="lane-block"></div></div>
+    </div>
+  </section>
+  <p class="caption">Color is on the snippet text; lanes keep the figure readable in greyscale. Source: events.jsonl (F6 → F9).</p>
+</main>
+<script>
+const PAYLOAD = {"title": "Stats homework on t-tests in R, coding interview drills, and a scholarship personal statement", "data_dir": "C:\\Users\\Administrator\\Desktop\\Research programs\\luminere\\Luminere-project\\experiments\\runs\\C3\\d14\\data", "scorer": "lexical", "tau": 0.35, "events": [{"t": 1, "text": "stat2100/hw5/caffeine.csv - 40 rows: subject, group (caffeine/placebo), reaction_ms", "path": "file", "theme_id": "t1", "theme": "stats hw5 killing", "priority": 1, "bullet": "P1", "score": 0.0591, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.06 \u003c τ 0.35", "color": "grey", "tokens_proposed": 450, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.74, "incoming_table": [{"bullet": "P1", "theme": "stats hw5 killing", "theme_id": "t1", "priority": 1, "incoming": "stat2100/hw5/caffeine.csv - 40 rows: subject, group (caffeine/placebo), reaction_ms", "status": "grey"}]}, {"t": 1, "text": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "path": "file", "theme_id": "t1", "theme": "stats hw5 killing", "priority": 1, "bullet": "P1", "score": 0.049, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.75, "incoming_table": [{"bullet": "P1", "theme": "stats hw5 killing", "theme_id": "t1", "priority": 1, "incoming": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "status": "grey"}]}, {"t": 1, "text": "rdocumentation.org/packages/stats/versions/3.6.2/topics/t.test - 't.test: Student's t-Test' (R documentation)", "path": "web_page", "theme_id": "t1", "theme": "stats hw5 killing", "priority": 1, "bullet": "P1", "score": 0.0585, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2200 tokens)", "color": "grey", "tokens_proposed": 2200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.78, "incoming_table": [{"bullet": "P1", "theme": "stats hw5 killing", "theme_id": "t1", "priority": 1, "incoming": "rdocumentation.org/packages/stats/versions/3.6.2/topics/t.test - 't.test: Student's t-Test' (R documentation)", "status": "grey"}]}, {"t": 2, "text": "stat2100/notes/week6_hypothesis_tests.md - lecture notes: null and alternative hypotheses, p-value interpretation template, common wording mistakes", "path": "file", "theme_id": "t1", "theme": "stats hw5 killing", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: stats hw5 killing", "color": "red", "tokens_proposed": 950, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.99, "incoming_table": [{"bullet": "P1", "theme": "ok got", "theme_id": "t2", "priority": 1, "incoming": "stat2100/notes/week6_hypothesis_tests.md - lecture notes: null and alternative hypotheses, p-value interpretation template, common wording mistakes", "status": "grey"}]}, {"t": 2, "text": "statology.org/p-value-interpretation - 'How to Interpret a P-Value (With Examples)'", "path": "web_page", "theme_id": "t1", "theme": "stats hw5 killing", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: stats hw5 killing", "color": "red", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.84, "incoming_table": [{"bullet": "P1", "theme": "ok got", "theme_id": "t2", "priority": 1, "incoming": "statology.org/p-value-interpretation - 'How to Interpret a P-Value (With Examples)'", "status": "grey"}]}, {"t": 3, "text": "stat2100/notes/week6_hypothesis_tests.md - lecture notes: null and alternative hypotheses, p-value interpretation template, common wording mistakes", "path": "file", "theme_id": "t1", "theme": "stats hw5 killing", "priority": 1, "bullet": "P1", "score": 0.0248, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: stats hw5 killing", "color": "red", "tokens_proposed": 950, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.19, "incoming_table": [{"bullet": "P1", "theme": "wait one sided two sided says", "theme_id": "t3", "priority": 1, "incoming": "stat2100/notes/week6_hypothesis_tests.md - lecture notes: null and alternative hypotheses, p-value interpretation template, common wording mistakes", "status": "grey"}]}, {"t": 4, "text": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "path": "file", "theme_id": "t4", "theme": "ok q2 confidence interval", "priority": 1, "bullet": "P1", "score": 0.1109, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.11 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.39, "incoming_table": [{"bullet": "P1", "theme": "ok q2 confidence interval", "theme_id": "t4", "priority": 1, "incoming": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "status": "grey"}]}, {"t": 4, "text": "stat2100/notes/week7_confidence_intervals.md - lecture notes: t intervals, interpreting 95% confidence, link between intervals and tests", "path": "file", "theme_id": "t4", "theme": "ok q2 confidence interval", "priority": 1, "bullet": "P1", "score": 0.1643, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.16 \u003c τ 0.35", "color": "grey", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.4, "incoming_table": [{"bullet": "P1", "theme": "ok q2 confidence interval", "theme_id": "t4", "priority": 1, "incoming": "stat2100/notes/week7_confidence_intervals.md - lecture notes: t intervals, interpreting 95% confidence, link between intervals and tests", "status": "grey"}]}, {"t": 4, "text": "OpenIntro Statistics (4th ed.), Chapter 7 Inference for numerical data, 7.3 Difference of two means", "path": "doc", "theme_id": "t4", "theme": "ok q2 confidence interval", "priority": 1, "bullet": "P1", "score": 0.0929, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (24000 tokens)", "color": "grey", "tokens_proposed": 24000, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.26, "incoming_table": [{"bullet": "P1", "theme": "ok q2 confidence interval", "theme_id": "t4", "priority": 1, "incoming": "OpenIntro Statistics (4th ed.), Chapter 7 Inference for numerical data, 7.3 Difference of two means", "status": "grey"}]}, {"t": 4, "text": "mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/caffeine/art-20049372 - 'Caffeine: How much is too much?'", "path": "web_page", "theme_id": "t4", "theme": "ok q2 confidence interval", "priority": 1, "bullet": "P1", "score": 0.0081, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (2100 tokens)", "color": "grey", "tokens_proposed": 2100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.33, "incoming_table": [{"bullet": "P1", "theme": "ok q2 confidence interval", "theme_id": "t4", "priority": 1, "incoming": "mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/caffeine/art-20049372 - 'Caffeine: How much is too much?'", "status": "grey"}]}, {"t": 5, "text": "stat2100/notes/week7_confidence_intervals.md - lecture notes: t intervals, interpreting 95% confidence, link between intervals and tests", "path": "file", "theme_id": "t4", "theme": "ok q2 confidence interval", "priority": 1, "bullet": "P1", "score": 0.0341, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok q2 confidence interval", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.58, "incoming_table": [{"bullet": "P1", "theme": "doesnt include same value thing", "theme_id": "t5", "priority": 1, "incoming": "stat2100/notes/week7_confidence_intervals.md - lecture notes: t intervals, interpreting 95% confidence, link between intervals and tests", "status": "grey"}]}, {"t": 6, "text": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "path": "file", "theme_id": "t4", "theme": "ok q2 confidence interval", "priority": 1, "bullet": "P1", "score": 0.0746, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok q2 confidence interval", "color": "red", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.98, "incoming_table": [{"bullet": "P1", "theme": "assumptions", "theme_id": "t6", "priority": 1, "incoming": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "status": "grey"}]}, {"t": 6, "text": "search 'qq plot by group ggplot2': tidyverse 'stat_qq: A quantile-quantile plot'; Stack Overflow 'QQ plot for each group with facet_wrap'; STHDA 'QQ-plots: Quantile-Quantile plots'", "path": "web_search", "theme_id": "t6", "theme": "assumptions", "priority": 1, "bullet": "P1", "score": 0.0374, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.04 \u003c τ 0.35", "color": "grey", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.45, "incoming_table": [{"bullet": "P1", "theme": "assumptions", "theme_id": "t6", "priority": 1, "incoming": "search 'qq plot by group ggplot2': tidyverse 'stat_qq: A quantile-quantile plot'; Stack Overflow 'QQ plot for each group with facet_wrap'; STHDA 'QQ-plots: Quantile-Quantile plots'", "status": "grey"}]}, {"t": 8, "text": "career/brightline_recruiter_email.txt - recruiter email: 45-min technical phone screen on CoderPad, language of choice, topics: arrays, hashing, two pointers", "path": "file", "theme_id": "t9", "theme": "ok totally different thing", "priority": 1, "bullet": "P1", "score": 0.0297, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.62, "incoming_table": [{"bullet": "P1", "theme": "ok totally different thing", "theme_id": "t9", "priority": 1, "incoming": "career/brightline_recruiter_email.txt - recruiter email: 45-min technical phone screen on CoderPad, language of choice, topics: arrays, hashing, two pointers", "status": "grey"}]}, {"t": 8, "text": "gobrightline.com/schedules - Brightline trains: Miami to Orlando schedules and fares", "path": "web_page", "theme_id": "t9", "theme": "ok totally different thing", "priority": 1, "bullet": "P1", "score": 0.0251, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (1900 tokens)", "color": "grey", "tokens_proposed": 1900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.97, "incoming_table": [{"bullet": "P1", "theme": "ok totally different thing", "theme_id": "t9", "priority": 1, "incoming": "gobrightline.com/schedules - Brightline trains: Miami to Orlando schedules and fares", "status": "grey"}]}, {"t": 8, "text": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "path": "file", "theme_id": "t4", "theme": "ok q2 confidence interval", "priority": 1, "bullet": "P1", "score": 0.0035, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok q2 confidence interval", "color": "red", "tokens_proposed": 1300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.49, "incoming_table": [{"bullet": "P1", "theme": "ok totally different thing", "theme_id": "t9", "priority": 1, "incoming": "stat2100/hw5/hw5_instructions.pdf - STAT 2100 Homework 5: questions 1-6 on t-tests and confidence intervals, submit knitted R Markdown", "status": "grey"}]}, {"t": 9, "text": "leetcode.com/problems/two-sum - '1. Two Sum' (problem statement, constraints, examples)", "path": "web_page", "theme_id": "t10", "theme": "ok two sum", "priority": 1, "bullet": "P1", "score": 0.1182, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.12 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.14, "incoming_table": [{"bullet": "P1", "theme": "ok two sum", "theme_id": "t10", "priority": 1, "incoming": "leetcode.com/problems/two-sum - '1. Two Sum' (problem statement, constraints, examples)", "status": "grey"}]}, {"t": 9, "text": "earlier chat: HW5 Welch t-test t = -2.47, p = 0.018; CI flipped to (4.9, 48.2) ms", "path": "memory", "theme_id": "t10", "theme": "ok two sum", "priority": 1, "bullet": "P1", "score": 0.0122, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 120, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.32, "incoming_table": [{"bullet": "P1", "theme": "ok two sum", "theme_id": "t10", "priority": 1, "incoming": "earlier chat: HW5 Welch t-test t = -2.47, p = 0.018; CI flipped to (4.9, 48.2) ms", "status": "grey"}]}, {"t": 10, "text": "interview_prep/leetcode/0001_two_sum.py - hash-map solution attempt, 14 lines", "path": "file", "theme_id": "t11", "theme": "look attempt fails target", "priority": 1, "bullet": "P1", "score": 0.0591, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.06 \u003c τ 0.35", "color": "grey", "tokens_proposed": 260, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.29, "incoming_table": [{"bullet": "P1", "theme": "look attempt fails target", "theme_id": "t11", "priority": 1, "incoming": "interview_prep/leetcode/0001_two_sum.py - hash-map solution attempt, 14 lines", "status": "grey"}]}, {"t": 11, "text": "interview_prep/notes/patterns.md - cheat sheet: hash map, two pointers, sliding window, prefix sums, with example problems", "path": "file", "theme_id": "t12", "theme": "ok two pointers", "priority": 1, "bullet": "P1", "score": 0.1033, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.10 \u003c τ 0.35", "color": "grey", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.82, "incoming_table": [{"bullet": "P1", "theme": "ok two pointers", "theme_id": "t12", "priority": 1, "incoming": "interview_prep/notes/patterns.md - cheat sheet: hash map, two pointers, sliding window, prefix sums, with example problems", "status": "grey"}]}, {"t": 11, "text": "leetcode.com/explore/learn/card/array-and-string - 'Array and String: Two-pointer Technique' (LeetCode Explore)", "path": "web_page", "theme_id": "t12", "theme": "ok two pointers", "priority": 1, "bullet": "P1", "score": 0.0408, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3200 tokens)", "color": "grey", "tokens_proposed": 3200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.74, "incoming_table": [{"bullet": "P1", "theme": "ok two pointers", "theme_id": "t12", "priority": 1, "incoming": "leetcode.com/explore/learn/card/array-and-string - 'Array and String: Two-pointer Technique' (LeetCode Explore)", "status": "grey"}]}, {"t": 11, "text": "interview_prep/books/cracking_the_coding_interview_6e.pdf - Chapter 1 Arrays and Strings (hash tables, ArrayList, StringBuilder, interview questions)", "path": "doc", "theme_id": "t5", "theme": "doesnt include same value thing", "priority": 1, "bullet": "P1", "score": 0.0915, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: doesnt include same value thing", "color": "red", "tokens_proposed": 13000, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.24, "incoming_table": [{"bullet": "P1", "theme": "ok two pointers", "theme_id": "t12", "priority": 1, "incoming": "interview_prep/books/cracking_the_coding_interview_6e.pdf - Chapter 1 Arrays and Strings (hash tables, ArrayList, StringBuilder, interview questions)", "status": "grey"}]}, {"t": 12, "text": "leetcode.com/problems/container-with-most-water - '11. Container With Most Water' (problem statement, constraints, examples)", "path": "web_page", "theme_id": "t13", "theme": "give container most water", "priority": 1, "bullet": "P1", "score": 0.1625, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.16 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.18, "incoming_table": [{"bullet": "P1", "theme": "give container most water", "theme_id": "t13", "priority": 1, "incoming": "leetcode.com/problems/container-with-most-water - '11. Container With Most Water' (problem statement, constraints, examples)", "status": "grey"}]}, {"t": 13, "text": "interview_prep/leetcode/0011_container.py - two-pointer solution, 18 lines", "path": "file", "theme_id": "t14", "theme": "ok wrote its interview_prep leetcode container", "priority": 1, "bullet": "P1", "score": 0.195, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.20 \u003c τ 0.35", "color": "grey", "tokens_proposed": 280, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.61, "incoming_table": [{"bullet": "P1", "theme": "ok wrote its interview_prep leetcode container", "theme_id": "t14", "priority": 1, "incoming": "interview_prep/leetcode/0011_container.py - two-pointer solution, 18 lines", "status": "grey"}]}, {"t": 14, "text": "career/brightline_recruiter_email.txt - recruiter email: 45-min technical phone screen on CoderPad, language of choice, topics: arrays, hashing, two pointers", "path": "file", "theme_id": "t12", "theme": "ok two pointers", "priority": 1, "bullet": "P1", "score": 0.0121, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok two pointers", "color": "red", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.92, "incoming_table": [{"bullet": "P1", "theme": "fixed", "theme_id": "t15", "priority": 1, "incoming": "career/brightline_recruiter_email.txt - recruiter email: 45-min technical phone screen on CoderPad, language of choice, topics: arrays, hashing, two pointers", "status": "grey"}]}, {"t": 14, "text": "techinterviewhandbook.org/coding-interview-techniques - 'Coding interview techniques and best practices' (Tech Interview Handbook)", "path": "web_page", "theme_id": "t14", "theme": "ok wrote its interview_prep leetcode container", "priority": 1, "bullet": "P1", "score": 0.0501, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok wrote its interview_prep leetcode container", "color": "red", "tokens_proposed": 4200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.59, "incoming_table": [{"bullet": "P1", "theme": "fixed", "theme_id": "t15", "priority": 1, "incoming": "techinterviewhandbook.org/coding-interview-techniques - 'Coding interview techniques and best practices' (Tech Interview Handbook)", "status": "grey"}]}, {"t": 15, "text": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "path": "file", "theme_id": "t14", "theme": "ok wrote its interview_prep leetcode container", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok wrote its interview_prep leetcode container", "color": "red", "tokens_proposed": 220, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.5, "incoming_table": [{"bullet": "P1", "theme": "ok else", "theme_id": "t16", "priority": 1, "incoming": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "status": "grey"}]}, {"t": 16, "text": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "path": "file", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.0767, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.08 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.41, "incoming_table": [{"bullet": "P1", "theme": "hartwell scholarship essay due th have", "theme_id": "t17", "priority": 1, "incoming": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "status": "grey"}]}, {"t": 16, "text": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "path": "file", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.1548, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.15 \u003c τ 0.35", "color": "grey", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.8, "incoming_table": [{"bullet": "P1", "theme": "hartwell scholarship essay due th have", "theme_id": "t17", "priority": 1, "incoming": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "status": "grey"}]}, {"t": 16, "text": "search 'hartwell scholarship': The Hartwell Foundation 'Individual Biomedical Research Award'; The Hartwell Foundation 'Fellowships'", "path": "web_search", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.1389, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.14 \u003c τ 0.35", "color": "grey", "tokens_proposed": 400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.18, "incoming_table": [{"bullet": "P1", "theme": "hartwell scholarship essay due th have", "theme_id": "t17", "priority": 1, "incoming": "search 'hartwell scholarship': The Hartwell Foundation 'Individual Biomedical Research Award'; The Hartwell Foundation 'Fellowships'", "status": "grey"}]}, {"t": 16, "text": "interview_prep/leetcode/0011_container.py - two-pointer solution, 18 lines", "path": "file", "theme_id": "t14", "theme": "ok wrote its interview_prep leetcode container", "priority": 1, "bullet": "P1", "score": 0.0315, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok wrote its interview_prep leetcode container", "color": "red", "tokens_proposed": 280, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.4, "incoming_table": [{"bullet": "P1", "theme": "hartwell scholarship essay due th have", "theme_id": "t17", "priority": 1, "incoming": "interview_prep/leetcode/0011_container.py - two-pointer solution, 18 lines", "status": "grey"}]}, {"t": 17, "text": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "path": "file", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.0102, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: hartwell scholarship essay due th have", "color": "red", "tokens_proposed": 1400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.23, "incoming_table": [{"bullet": "P1", "theme": "restaurant part literally who am", "theme_id": "t18", "priority": 1, "incoming": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "status": "grey"}]}, {"t": 17, "text": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "path": "file", "theme_id": "t14", "theme": "ok wrote its interview_prep leetcode container", "priority": 1, "bullet": "P1", "score": 0.024, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok wrote its interview_prep leetcode container", "color": "red", "tokens_proposed": 220, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.29, "incoming_table": [{"bullet": "P1", "theme": "restaurant part literally who am", "theme_id": "t18", "priority": 1, "incoming": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "status": "grey"}]}, {"t": 18, "text": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "path": "file", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: hartwell scholarship essay due th have", "color": "red", "tokens_proposed": 1400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.85, "incoming_table": [{"bullet": "P1", "theme": "ok next ending", "theme_id": "t19", "priority": 1, "incoming": "scholarships/hartwell_statement_v2.docx - personal statement draft, 912 words", "status": "grey"}]}, {"t": 18, "text": "collegeessayguy.com/blog/how-to-end-a-college-essay - 'How to End a College Essay'", "path": "web_page", "theme_id": "t19", "theme": "ok next ending", "priority": 1, "bullet": "P1", "score": 0.0028, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (5200 tokens)", "color": "grey", "tokens_proposed": 5200, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.88, "incoming_table": [{"bullet": "P1", "theme": "ok next ending", "theme_id": "t19", "priority": 1, "incoming": "collegeessayguy.com/blog/how-to-end-a-college-essay - 'How to End a College Essay'", "status": "grey"}]}, {"t": 19, "text": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "path": "file", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.0328, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: hartwell scholarship essay due th have", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 10.15, "incoming_table": [{"bullet": "P1", "theme": "ok mention gpa dropped semester does", "theme_id": "t20", "priority": 1, "incoming": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "status": "grey"}]}, {"t": 20, "text": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "path": "file", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: hartwell scholarship essay due th have", "color": "red", "tokens_proposed": 900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.43, "incoming_table": [{"bullet": "P1", "theme": "ok got", "theme_id": "t21", "priority": 1, "incoming": "scholarships/hartwell_application_guidelines.pdf - Hartwell STEM Scholarship: essay prompt, 500-word limit, scoring criteria, additional context box", "status": "grey"}]}, {"t": 20, "text": "scholarships/hartwell_statement_v3.docx - personal statement draft, 512 words", "path": "file", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.0252, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: hartwell scholarship essay due th have", "color": "red", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.92, "incoming_table": [{"bullet": "P1", "theme": "ok got", "theme_id": "t21", "priority": 1, "incoming": "scholarships/hartwell_statement_v3.docx - personal statement draft, 512 words", "status": "grey"}]}, {"t": 21, "text": "leetcode.com/problems/3sum - '15. 3Sum' (problem statement, constraints, examples)", "path": "web_page", "theme_id": "t22", "theme": "ok one more before bed give", "priority": 1, "bullet": "P1", "score": 0.0024, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.00 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.4, "incoming_table": [{"bullet": "P1", "theme": "ok one more before bed give", "theme_id": "t22", "priority": 1, "incoming": "leetcode.com/problems/3sum - '15. 3Sum' (problem statement, constraints, examples)", "status": "grey"}]}, {"t": 21, "text": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "path": "file", "theme_id": "t14", "theme": "ok wrote its interview_prep leetcode container", "priority": 1, "bullet": "P1", "score": 0.0155, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok wrote its interview_prep leetcode container", "color": "red", "tokens_proposed": 220, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 6.13, "incoming_table": [{"bullet": "P1", "theme": "ok one more before bed give", "theme_id": "t22", "priority": 1, "incoming": "interview_prep/progress.md - checklist: done 1, 11, 125, 217; to do 15, 49, 128, 3", "status": "grey"}]}, {"t": 21, "text": "scholarships/hartwell_statement_v3.docx - personal statement draft, 512 words", "path": "file", "theme_id": "t17", "theme": "hartwell scholarship essay due th have", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: hartwell scholarship essay due th have", "color": "red", "tokens_proposed": 800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 6.0, "incoming_table": [{"bullet": "P1", "theme": "ok one more before bed give", "theme_id": "t22", "priority": 1, "incoming": "scholarships/hartwell_statement_v3.docx - personal statement draft, 512 words", "status": "grey"}]}], "metrics": {"n": 41, "counts": {"keep": 0, "skip": 22, "block": 19}, "tokens_proposed": 83900, "tokens_kept": 0, "tokens_saved": 83900, "save_ratio": 1.0, "latency_ms_total": 118.18}, "ranked": [{"id": "t23", "label": "perfect", "status": "active", "created_turn": 22, "last_mention_turn": 22, "mention_count": 3, "pinned": true, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.9, "priority": 1, "bullet": "P1", "budget_share": 1.0}], "abandoned": [{"id": "t1", "label": "stats hw5 killing", "status": "abandoned"}, {"id": "t2", "label": "ok got", "status": "abandoned"}, {"id": "t3", "label": "wait one sided two sided says", "status": "abandoned"}, {"id": "t4", "label": "ok q2 confidence interval", "status": "abandoned"}, {"id": "t5", "label": "doesnt include same value thing", "status": "abandoned"}, {"id": "t6", "label": "assumptions", "status": "abandoned"}, {"id": "t7", "label": "last one q5 says assumptions", "status": "abandoned"}, {"id": "t8", "label": "done", "status": "abandoned"}, {"id": "t9", "label": "ok totally different thing", "status": "abandoned"}, {"id": "t10", "label": "ok two sum", "status": "abandoned"}, {"id": "t11", "label": "look attempt fails target", "status": "abandoned"}, {"id": "t12", "label": "ok two pointers", "status": "abandoned"}, {"id": "t13", "label": "give container most water", "status": "abandoned"}, {"id": "t14", "label": "ok wrote its interview_prep leetcode container", "status": "abandoned"}, {"id": "t15", "label": "fixed", "status": "abandoned"}, {"id": "t16", "label": "ok else", "status": "abandoned"}, {"id": "t17", "label": "hartwell scholarship essay due th have", "status": "abandoned"}, {"id": "t18", "label": "restaurant part literally who am", "status": "abandoned"}, {"id": "t19", "label": "ok next ending", "status": "abandoned"}, {"id": "t20", "label": "ok mention gpa dropped semester does", "status": "abandoned"}, {"id": "t21", "label": "ok got", "status": "abandoned"}, {"id": "t22", "label": "ok one more before bed give", "status": "abandoned"}], "keywords": {"allow": [], "block": [], "aliases": {}}, "last_turn": "perfect. thanks for everything today, seriously", "trial": null};
+let tick = 0, timer = null, filter = "all";
+const el = (id) => document.getElementById(id);
+const events = PAYLOAD.events || [];
+const metrics = PAYLOAD.metrics || {};
+const counts = metrics.counts || {keep:0, skip:0, block:0};
+const n = events.length || 0;
+const keep = counts.keep || 0, skip = counts.skip || 0, block = counts.block || 0;
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function fmt(n) {
+  const x = Number(n || 0);
+  return Number.isInteger(x) ? x.toLocaleString() : x.toLocaleString(undefined, {maximumFractionDigits: 4});
+}
+function pct(part, whole) {
+  if (!whole) return "0%";
+  return ((part / whole) * 100).toFixed(1) + "%";
+}
+
+el("subtitle").textContent = [
+  PAYLOAD.title || "Retrieval stream",
+  PAYLOAD.scorer ? "scorer " + PAYLOAD.scorer : "",
+  PAYLOAD.data_dir ? PAYLOAD.data_dir : ""
+].filter(Boolean).join(" · ");
+
+const trial = PAYLOAD.trial;
+const banner = el("banner");
+if (trial) {
+  banner.className = "banner " + (trial.ok ? "pass" : "fail");
+  banner.innerHTML = "<div><strong>" + (trial.ok ? "PASS" : "FAIL") + "</strong> · "
+    + escapeHtml(trial.name || "trial") + "<div class='muted'>"
+    + escapeHtml(trial.summary || "") + "</div></div><div class='muted'>"
+    + (trial.passed || 0) + " / " + (trial.total || 0) + " checks</div>";
+  el("trial-panel").style.display = "block";
+  el("checks").innerHTML = (trial.checks || []).map((c) =>
+    "<div class='check'><span class='tag " + (c.ok ? "ok" : "bad") + "'>"
+    + (c.ok ? "PASS" : "FAIL") + "</span><span>" + escapeHtml(c.label)
+    + (c.detail ? "<div class='muted'>" + escapeHtml(c.detail) + "</div>" : "")
+    + "</span></div>"
+  ).join("");
+} else {
+  banner.className = "banner";
+  banner.innerHTML = "<div><strong>Live ledger</strong><div class='muted'>Play the stream to watch grey incoming snippets settle into keep / skip / block.</div></div>";
+}
+
+el("cards").innerHTML = [
+  ["Events", n, ""],
+  ["Keep", keep, "keep"],
+  ["Skip", skip, "skip"],
+  ["Block", block, "block"],
+  ["Tokens proposed", metrics.tokens_proposed || 0, ""],
+  ["Tokens kept", metrics.tokens_kept || 0, "keep"],
+  ["Tokens saved", metrics.tokens_saved || 0, ""],
+  ["Save ratio", metrics.save_ratio == null ? "—" : (metrics.save_ratio * 100).toFixed(2) + "%", ""]
+].map(([k,v,cls]) => "<div class='card'><div class='k'>" + k
+  + "</div><div class='v " + cls + "'>" + (typeof v === "number" ? fmt(v) : v)
+  + "</div></div>").join("");
+
+const totalDec = keep + skip + block || 1;
+const g = (keep / totalDec) * 360;
+const s = (skip / totalDec) * 360;
+el("donut").style.background = "conic-gradient(var(--green) 0 " + g
+  + "deg, var(--grey) " + g + "deg " + (g+s) + "deg, var(--red) " + (g+s) + "deg 360deg)";
+el("legend").innerHTML = [
+  ["keep", keep, "Keep · fetched"],
+  ["skip", skip, "Skip · never fetched"],
+  ["block", block, "Block · rejected"]
+].map(([cls, c, lab]) => "<div><span class='swatch' style='background:var(--" + (cls==="skip"?"grey":cls) + ")'></span>"
+  + lab + " <b>" + c + "</b> (" + pct(c, n) + ")</div>").join("");
+
+const proposed = metrics.tokens_proposed || 0;
+const keptTok = metrics.tokens_kept || 0;
+const saved = metrics.tokens_saved || 0;
+el("funnel").innerHTML = "<div class='muted'>Kept vs discarded tokens</div><div class='bar'>"
+  + "<span class='kept' style='width:" + pct(keptTok, proposed) + "'></span>"
+  + "<span class='saved' style='width:" + pct(saved, proposed) + "'></span></div>"
+  + "<div class='muted'>" + fmt(keptTok) + " kept · " + fmt(saved) + " saved · latency "
+  + fmt(metrics.latency_ms_total || 0) + " ms</div>";
+
+const ranked = PAYLOAD.ranked || [];
+el("themes").innerHTML = ranked.length
+  ? ranked.slice(0, 6).map((t) => "<span class='pill" + (t.status === "abandoned" ? " abandoned" : "") + "'>"
+    + escapeHtml((t.bullet || ("P" + t.priority)) + "  " + (t.label || t.id)) + "</span>").join("")
+  : "<span class='muted'>no live themes</span>";
+const abandoned = (PAYLOAD.abandoned || []).map((t) =>
+  "<span class='pill abandoned'>" + escapeHtml(t.label || t.id) + "</span>").join("");
+if (abandoned) el("themes").innerHTML += abandoned;
+
+const kw = PAYLOAD.keywords || {allow:[], block:[]};
+el("keywords").innerHTML =
+  (kw.allow || []).map((t) => "<span class='pill allow'>allow " + escapeHtml(t) + "</span>").join("")
+  + (kw.block || []).map((t) => "<span class='pill block'>block " + escapeHtml(t) + "</span>").join("")
+  || "<span class='muted'>no keywords</span>";
+
+function frag(ev, cls) {
+  const d = document.createElement("div");
+  d.className = "frag " + cls;
+  d.innerHTML = (ev.bullet ? "• " + escapeHtml(ev.bullet) + "  " : "") + escapeHtml(ev.text || "")
+    + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div>";
+  return d;
+}
+function render() {
+  el("step").textContent = "Step " + tick + " / " + events.length;
+  const seen = events.slice(0, tick);
+  const last = seen[seen.length - 1];
+  const inc = el("incoming");
+  if (!last) {
+    inc.textContent = "Press Play stream.";
+    inc.classList.remove("live");
+  } else {
+    inc.textContent = "• " + (last.bullet || "") + "  " + (last.text || "");
+    inc.classList.add("live");
+    inc.style.color = "var(--grey)";
+  }
+  ["keep","skip","block"].forEach((k) => { el("lane-" + k).innerHTML = ""; });
+  seen.forEach((ev) => el("lane-" + (ev.decision || "skip")).appendChild(frag(ev, ev.decision || "skip")));
+  const rows = seen.filter((ev) => filter === "all" || ev.decision === filter);
+  el("table").innerHTML = rows.map((ev, i) => {
+    const current = seen[seen.length - 1] === ev ? " class='current'" : "";
+    const score = ev.score == null ? "—" : Number(ev.score).toFixed(2);
+    const tau = ev.tau == null ? "" : " / τ " + Number(ev.tau).toFixed(2);
+    return "<tr" + current + "><td>" + escapeHtml(ev.t || "") + "</td><td>• "
+      + escapeHtml(ev.bullet || "") + "</td><td>" + escapeHtml(ev.theme || ev.theme_id || "")
+      + "</td><td class='" + (ev.decision || "skip") + "'>" + escapeHtml(ev.text || "")
+      + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div></td><td class='mono'>"
+      + score + tau + "</td><td class='" + (ev.decision || "skip") + "'>"
+      + escapeHtml(ev.decision || "") + "</td><td class='mono'>"
+      + fmt(ev.tokens_kept || 0) + " / " + fmt(ev.tokens_proposed || 0) + "</td></tr>";
+  }).join("");
+}
+function play() {
+  if (tick >= events.length) tick = 0;
+  if (timer) return;
+  timer = setInterval(() => {
+    if (tick >= events.length) { clearInterval(timer); timer = null; return; }
+    tick += 1;
+    render();
+  }, 700);
+}
+el("play").onclick = play;
+el("pause").onclick = () => { if (timer) { clearInterval(timer); timer = null; } };
+el("reset").onclick = () => { if (timer) { clearInterval(timer); timer = null; } tick = 0; render(); };
+document.querySelectorAll("[data-filter]").forEach((btn) => {
+  btn.onclick = () => {
+    filter = btn.getAttribute("data-filter");
+    document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    render();
+  };
+});
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && e.target === document.body) { e.preventDefault(); timer ? el("pause").onclick() : play(); }
+});
+tick = events.length;
+render();
+</script>
+</body>
+</html>

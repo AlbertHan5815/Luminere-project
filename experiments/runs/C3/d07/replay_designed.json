@@ -1,0 +1,119 @@
+{
+  "id": "d07",
+  "category": "file_editing",
+  "condition": "C3_designed",
+  "rounds": 22,
+  "tokens_proposed": 139440,
+  "tokens_kept": 0,
+  "tool_calls": 0,
+  "n_irrelevant_fetched": 0,
+  "n_stale_fetched": 0,
+  "n_banned_fetched": 0,
+  "needed_recall": 0.0,
+  "rounds_answerable": 0.09090909090909091,
+  "mean_context_tokens": 3603.409090909091,
+  "max_context_tokens": 4465,
+  "mean_stale_in_context": 0.0,
+  "mean_response_ms": 2790.1572363785554,
+  "mean_gate_ms": 9.731100014918907,
+  "billed_input_tokens": 79275,
+  "billed_output_tokens": 3960,
+  "cost_usd": 0.297225,
+  "stale_clear_rounds_mean": 0.0,
+  "stale_never_cleared": 0,
+  "shift_eval": {
+    "declared": [
+      13
+    ],
+    "detected": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "true_positives": [
+      13
+    ],
+    "false_positives": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      11,
+      12,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "missed": [],
+    "lag_rounds": [
+      0
+    ]
+  },
+  "confusion": {
+    "needed": {
+      "keep": 0,
+      "skip": 10,
+      "block": 21
+    },
+    "useful": {
+      "keep": 0,
+      "skip": 10,
+      "block": 6
+    },
+    "irrelevant": {
+      "keep": 0,
+      "skip": 0,
+      "block": 2
+    },
+    "stale": {
+      "keep": 0,
+      "skip": 0,
+      "block": 2
+    },
+    "banned": {
+      "keep": 0,
+      "skip": 0,
+      "block": 2
+    }
+  },
+  "skill_metrics": {
+    "n": 53,
+    "counts": {
+      "keep": 0,
+      "skip": 20,
+      "block": 33
+    },
+    "tokens_proposed": 139440,
+    "tokens_kept": 0,
+    "tokens_saved": 139440,
+    "save_ratio": 1.0,
+    "latency_ms_total": 132.26
+  }
+}

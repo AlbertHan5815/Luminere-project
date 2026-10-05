@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dialogue-state gating</title>
+<style>
+  :root {
+    --bg: #ece8df;
+    --ink: #1c1b18;
+    --muted: #6f6b64;
+    --line: #d6d0c4;
+    --paper: #fffcf6;
+    --green: #1b7f3a;
+    --green-bg: #e5f4ea;
+    --red: #b42318;
+    --red-bg: #f8e8e6;
+    --grey: #7a756c;
+    --grey-bg: #eeebe4;
+    --navy: #243652;
+    --shadow: 0 1px 0 rgba(28,27,24,.04), 0 8px 24px rgba(28,27,24,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 400px at 10% -10%, #f7f3ea 0%, transparent 55%),
+      var(--bg);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 4;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    padding: 16px 28px;
+    background: rgba(255,252,246,.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 7px 12px;
+    cursor: pointer;
+    font: inherit;
+    border-radius: 6px;
+  }
+  button:hover { border-color: #b9b3a6; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button.active { border-color: var(--navy); color: var(--navy); }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 22px 64px; }
+  .banner {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 16px; margin-bottom: 16px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  }
+  .banner.pass { border-color: #9dccad; background: var(--green-bg); }
+  .banner.fail { border-color: #e3b4ae; background: var(--red-bg); }
+  .banner strong { font-size: 15px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .card .k { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .card .v { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .v.keep { color: var(--green); }
+  .card .v.skip { color: var(--grey); }
+  .card .v.block { color: var(--red); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mix { display: flex; align-items: center; gap: 16px; }
+  .donut {
+    width: 92px; height: 92px; border-radius: 50%; flex: 0 0 92px;
+    background: conic-gradient(var(--grey) 0 100%);
+    position: relative;
+  }
+  .donut::after {
+    content: "";
+    position: absolute; inset: 22px;
+    background: var(--paper); border-radius: 50%;
+  }
+  .legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .bar {
+    height: 12px; border-radius: 999px; background: var(--grey-bg); overflow: hidden;
+    display: flex; margin: 8px 0 6px;
+  }
+  .bar span { display: block; height: 100%; }
+  .bar .kept { background: var(--green); }
+  .bar .saved { background: #cfc8bb; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: #fff;
+  }
+  .pill.allow { border-color: #9dccad; color: var(--green); }
+  .pill.block { border-color: #e3b4ae; color: var(--red); }
+  .pill.abandoned { text-decoration: line-through; color: var(--muted); }
+  .checks { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+  .check {
+    display: grid; grid-template-columns: 52px 1fr;
+    gap: 8px; font-size: 12px; align-items: start;
+  }
+  .tag { font-weight: 700; font-size: 11px; letter-spacing: .04em; }
+  .tag.ok { color: var(--green); }
+  .tag.bad { color: var(--red); }
+  .incoming {
+    min-height: 52px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--grey-bg);
+    color: var(--grey);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 13px;
+  }
+  .incoming.live { outline: 1px dashed #b9b3a6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  tr.current td { background: #f3efe6; }
+  .lanes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .lane h3 {
+    margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--line); padding-bottom: 6px;
+  }
+  .frag { font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin: 0 0 10px; }
+  .why { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .keep { color: var(--green); }
+  .skip { color: var(--grey); }
+  .block { color: var(--red); }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .muted { color: var(--muted); }
+  .caption { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .grid, .lanes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dialogue-state gating</h1>
+    <div class="sub" id="subtitle">Replay of the fetch ledger</div>
+  </div>
+  <div class="controls">
+    <button class="primary" id="play">Play stream</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+    <span class="muted" id="step"></span>
+  </div>
+</header>
+<main>
+  <div id="banner"></div>
+  <section class="cards" id="cards"></section>
+  <section class="grid">
+    <div class="panel">
+      <h2>Decision mix</h2>
+      <div class="mix">
+        <div class="donut" id="donut"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Token funnel</h2>
+      <div id="funnel"></div>
+    </div>
+    <div class="panel">
+      <h2>Live themes · keywords</h2>
+      <div class="pills" id="themes"></div>
+      <div class="pills" id="keywords" style="margin-top:10px"></div>
+    </div>
+  </section>
+  <section class="panel" id="trial-panel" style="display:none; margin-bottom:16px">
+    <h2>Trial checks</h2>
+    <div class="checks" id="checks"></div>
+  </section>
+  <section class="panel">
+    <h2>Incoming fetch</h2>
+    <div class="incoming" id="incoming">Press Play stream.</div>
+    <div class="controls" style="margin-bottom:8px">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="keep">Keep</button>
+      <button data-filter="skip">Skip</button>
+      <button data-filter="block">Block</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th><th>Bullet</th><th>Theme</th><th>Snippet</th>
+          <th>Score</th><th>Decision</th><th>Tokens</th>
+        </tr>
+      </thead>
+      <tbody id="table"></tbody>
+    </table>
+    <div class="lanes">
+      <div class="lane"><h3>Unfetched (grey)</h3><div id="lane-skip"></div></div>
+      <div class="lane"><h3>Helpful (green)</h3><div id="lane-keep"></div></div>
+      <div class="lane"><h3>Blocked / abandoned (red)</h3><div id="lane-block"></div></div>
+    </div>
+  </section>
+  <p class="caption">Color is on the snippet text; lanes keep the figure readable in greyscale. Source: events.jsonl (F6 → F9).</p>
+</main>
+<script>
+const PAYLOAD = {"title": "Junior data analyst resume, a cover letter draft, then fitting the resume on one page", "data_dir": "C:\\Users\\Administrator\\Desktop\\Research programs\\luminere\\Luminere-project\\experiments\\runs\\C3\\d06\\data", "scorer": "lexical", "tau": 0.35, "events": [{"t": 1, "text": "resume.md - Markdown resume (58 lines): header, Summary, Experience (Northfield Credit Union data intern, OSU library assistant), Projects, Skills, Education", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.1152, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.12 \u003c τ 0.35", "color": "grey", "tokens_proposed": 640, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.57, "incoming_table": [{"bullet": "P1", "theme": "resume.md", "theme_id": "t1", "priority": 1, "incoming": "resume.md - Markdown resume (58 lines): header, Summary, Experience (Northfield Credit Union data intern, OSU library assistant), Projects, Skills, Education", "status": "grey"}]}, {"t": 1, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0189, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.49, "incoming_table": [{"bullet": "P1", "theme": "resume.md", "theme_id": "t1", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 1, "text": "web search: data analyst resume bullet examples - results: 'Data Analyst Resume Examples for 2026 (Resume Worded)', 'How to Write Resume Bullet Points (Indeed)', '120 Resume Action Verbs'", "path": "web_search", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.1246, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.12 \u003c τ 0.35", "color": "grey", "tokens_proposed": 720, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.61, "incoming_table": [{"bullet": "P1", "theme": "resume.md", "theme_id": "t1", "priority": 1, "incoming": "web search: data analyst resume bullet examples - results: 'Data Analyst Resume Examples for 2026 (Resume Worded)', 'How to Write Resume Bullet Points (Indeed)', '120 Resume Action Verbs'", "status": "grey"}]}, {"t": 2, "text": "resume.md - Experience: 'Data Intern, Northfield Credit Union (Jun-Aug 2025)' with 3 duty-style bullets", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0082, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 640, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.77, "incoming_table": [{"bullet": "P1", "theme": "numbers", "theme_id": "t2", "priority": 1, "incoming": "resume.md - Experience: 'Data Intern, Northfield Credit Union (Jun-Aug 2025)' with 3 duty-style bullets", "status": "grey"}]}, {"t": 2, "text": "earlier chat (Aug 2025): internship wrap-up notes - delinquency report prep 2 days -> ~3 hours; dashboard used by 4 branch managers; deduped ~18k member records", "path": "memory", "theme_id": "t2", "theme": "numbers", "priority": 1, "bullet": "P1", "score": 0.0433, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.04 \u003c τ 0.35", "color": "grey", "tokens_proposed": 160, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.04, "incoming_table": [{"bullet": "P1", "theme": "numbers", "theme_id": "t2", "priority": 1, "incoming": "earlier chat (Aug 2025): internship wrap-up notes - delinquency report prep 2 days -> ~3 hours; dashboard used by 4 branch managers; deduped ~18k member records", "status": "grey"}]}, {"t": 2, "text": "https://www.themuse.com/advice/how-to-quantify-your-resume-bullets-when-you-dont-work-with-numbers - 'How to Quantify Your Resume Bullets' (The Muse)", "path": "web_page", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0271, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 2300, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.97, "incoming_table": [{"bullet": "P1", "theme": "numbers", "theme_id": "t2", "priority": 1, "incoming": "https://www.themuse.com/advice/how-to-quantify-your-resume-bullets-when-you-dont-work-with-numbers - 'How to Quantify Your Resume Bullets' (The Muse)", "status": "grey"}]}, {"t": 3, "text": "resume.md - Projects: 'NYC Taxi Fare Analysis (course project)', 'Airline Delay Prediction (Kaggle)', 2 bullets each", "path": "file", "theme_id": "t3", "theme": "ok lets credit union bullets first", "priority": 1, "bullet": "P1", "score": 0.0308, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok lets credit union bullets first", "color": "red", "tokens_proposed": 640, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 0.96, "incoming_table": [{"bullet": "P1", "theme": "love those", "theme_id": "t4", "priority": 1, "incoming": "resume.md - Projects: 'NYC Taxi Fare Analysis (course project)', 'Airline Delay Prediction (Kaggle)', 2 bullets each", "status": "grey"}]}, {"t": 3, "text": "projects/nyc-taxi/README.md - NYC TLC 2023 yellow-cab trips (11.8M rows): notebook overview, findings on airport trips, fare revenue and tipping", "path": "file", "theme_id": "t4", "theme": "love those", "priority": 1, "bullet": "P1", "score": 0.0214, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 950, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.19, "incoming_table": [{"bullet": "P1", "theme": "love those", "theme_id": "t4", "priority": 1, "incoming": "projects/nyc-taxi/README.md - NYC TLC 2023 yellow-cab trips (11.8M rows): notebook overview, findings on airport trips, fare revenue and tipping", "status": "grey"}]}, {"t": 3, "text": "https://www.kaggle.com/code/priyasharan/flight-delay-xgboost - 'Flight Delay Prediction with XGBoost' (Kaggle notebook, BTS on-time data 2019-2023, validation AUC 0.81)", "path": "web_page", "theme_id": "t4", "theme": "love those", "priority": 1, "bullet": "P1", "score": 0.0251, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3600 tokens)", "color": "grey", "tokens_proposed": 3600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.25, "incoming_table": [{"bullet": "P1", "theme": "love those", "theme_id": "t4", "priority": 1, "incoming": "https://www.kaggle.com/code/priyasharan/flight-delay-xgboost - 'Flight Delay Prediction with XGBoost' (Kaggle notebook, BTS on-time data 2019-2023, validation AUC 0.81)", "status": "grey"}]}, {"t": 4, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t5", "theme": "keywords will ats look", "priority": 1, "bullet": "P1", "score": 0.0239, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.28, "incoming_table": [{"bullet": "P1", "theme": "keywords will ats look", "theme_id": "t5", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 4, "text": "web search: Workday ATS resume parsing - results: 'Workday ATS: How It Reads Your Resume (Jobscan)', 'Does Workday accept PDF resumes?', 'ATS-friendly resume format guide'", "path": "web_search", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0657, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 780, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.45, "incoming_table": [{"bullet": "P1", "theme": "keywords will ats look", "theme_id": "t5", "priority": 1, "incoming": "web search: Workday ATS resume parsing - results: 'Workday ATS: How It Reads Your Resume (Jobscan)', 'Does Workday accept PDF resumes?', 'ATS-friendly resume format guide'", "status": "grey"}]}, {"t": 4, "text": "https://www.jobscan.co/blog/workday-applicant-tracking-system/ - 'Workday ATS: Tips to Get Your Resume Past It' (Jobscan blog)", "path": "web_page", "theme_id": "t5", "theme": "keywords will ats look", "priority": 1, "bullet": "P1", "score": 0.0552, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (3100 tokens)", "color": "grey", "tokens_proposed": 3100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.25, "incoming_table": [{"bullet": "P1", "theme": "keywords will ats look", "theme_id": "t5", "priority": 1, "incoming": "https://www.jobscan.co/blog/workday-applicant-tracking-system/ - 'Workday ATS: Tips to Get Your Resume Past It' (Jobscan blog)", "status": "grey"}]}, {"t": 4, "text": "web search: Hollis & Reed Workday - results: 'Workday - Sign In (wd5.myworkday.com/hollisreed)', 'Hollis & Reed employee benefits portal', 'Driver timesheet help'", "path": "web_search", "theme_id": "t5", "theme": "keywords will ats look", "priority": 1, "bullet": "P1", "score": 0.0267, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 450, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.46, "incoming_table": [{"bullet": "P1", "theme": "keywords will ats look", "theme_id": "t5", "priority": 1, "incoming": "web search: Hollis & Reed Workday - results: 'Workday - Sign In (wd5.myworkday.com/hollisreed)', 'Hollis & Reed employee benefits portal', 'Driver timesheet help'", "status": "grey"}]}, {"t": 5, "text": "earlier chat (Feb 2026): finished the first two Microsoft Learn PL-300 modules; built a practice sales report in Power BI Desktop", "path": "memory", "theme_id": "t3", "theme": "ok lets credit union bullets first", "priority": 1, "bullet": "P1", "score": 0.0626, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok lets credit union bullets first", "color": "red", "tokens_proposed": 110, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.33, "incoming_table": [{"bullet": "P1", "theme": "problem don really know power bi", "theme_id": "t6", "priority": 1, "incoming": "earlier chat (Feb 2026): finished the first two Microsoft Learn PL-300 modules; built a practice sales report in Power BI Desktop", "status": "grey"}]}, {"t": 5, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t6", "theme": "problem don really know power bi", "priority": 1, "bullet": "P1", "score": 0.02, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.54, "incoming_table": [{"bullet": "P1", "theme": "problem don really know power bi", "theme_id": "t6", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 6, "text": "resume.md - Skills: one line of 19 comma-separated tools and soft skills", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0142, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 640, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.34, "incoming_table": [{"bullet": "P1", "theme": "ok put way", "theme_id": "t7", "priority": 1, "incoming": "resume.md - Skills: one line of 19 comma-separated tools and soft skills", "status": "grey"}]}, {"t": 6, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t7", "theme": "ok put way", "priority": 1, "bullet": "P1", "score": 0.042, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.04 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.83, "incoming_table": [{"bullet": "P1", "theme": "ok put way", "theme_id": "t7", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 6, "text": "https://www.indeed.com/career-advice/resumes-cover-letters/how-to-list-skills-on-resume - 'How To List Skills on a Resume (With Examples)' (Indeed)", "path": "web_page", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 2600, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.77, "incoming_table": [{"bullet": "P1", "theme": "ok put way", "theme_id": "t7", "priority": 1, "incoming": "https://www.indeed.com/career-advice/resumes-cover-letters/how-to-list-skills-on-resume - 'How To List Skills on a Resume (With Examples)' (Indeed)", "status": "grey"}]}, {"t": 7, "text": "resume.md - Summary: 3-line paragraph beginning 'Hard-working team player passionate about data'", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0493, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 640, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.71, "incoming_table": [{"bullet": "P1", "theme": "summary top even worth keeping", "theme_id": "t8", "priority": 1, "incoming": "resume.md - Summary: 3-line paragraph beginning 'Hard-working team player passionate about data'", "status": "grey"}]}, {"t": 7, "text": "web search: is a resume summary necessary 2026 - results: 'Resume Summary vs. Objective (Harvard FAS Mignone Center)', 'Do recruiters read resume summaries?', 'Entry-level resume summary examples'", "path": "web_search", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0676, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 760, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.3, "incoming_table": [{"bullet": "P1", "theme": "summary top even worth keeping", "theme_id": "t8", "priority": 1, "incoming": "web search: is a resume summary necessary 2026 - results: 'Resume Summary vs. Objective (Harvard FAS Mignone Center)', 'Do recruiters read resume summaries?', 'Entry-level resume summary examples'", "status": "grey"}]}, {"t": 8, "text": "resume.md - header block: name, Columbus OH, phone, email (no profile links yet)", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0444, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 640, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.63, "incoming_table": [{"bullet": "P1", "theme": "add github linkedin header github", "theme_id": "t9", "priority": 1, "incoming": "resume.md - header block: name, Columbus OH, phone, email (no profile links yet)", "status": "grey"}]}, {"t": 8, "text": "Pandoc User's Guide 3.x - sections 'Links' (automatic links) and 'Variables for LaTeX' (colorlinks, linkcolor, urlcolor)", "path": "doc", "theme_id": "t6", "theme": "problem don really know power bi", "priority": 1, "bullet": "P1", "score": 0.0517, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: problem don really know power bi", "color": "red", "tokens_proposed": 7400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 1.94, "incoming_table": [{"bullet": "P1", "theme": "add github linkedin header github", "theme_id": "t9", "priority": 1, "incoming": "Pandoc User's Guide 3.x - sections 'Links' (automatic links) and 'Variables for LaTeX' (colorlinks, linkcolor, urlcolor)", "status": "grey"}]}, {"t": 9, "text": "cover_letter.docx - 1 page, 4 paragraphs from 'OSU Career Services Cover Letter Template v2'; name and address in a header text box", "path": "file", "theme_id": "t11", "theme": "ok resume good enough let cover", "priority": 1, "bullet": "P1", "score": 0.175, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok resume good enough let cover", "color": "red", "tokens_proposed": 480, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.74, "incoming_table": [{"bullet": "P1", "theme": "cover letter", "theme_id": "t10", "priority": 1, "incoming": "cover_letter.docx - 1 page, 4 paragraphs from 'OSU Career Services Cover Letter Template v2'; name and address in a header text box", "status": "grey"}]}, {"t": 9, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t10", "theme": "cover letter", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.00 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.64, "incoming_table": [{"bullet": "P1", "theme": "cover letter", "theme_id": "t10", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 9, "text": "https://www.jobscan.co/blog/workday-applicant-tracking-system/ - 'Workday ATS: Tips to Get Your Resume Past It' (Jobscan blog)", "path": "web_page", "theme_id": "t11", "theme": "ok resume good enough let cover", "priority": 1, "bullet": "P1", "score": 0.0216, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok resume good enough let cover", "color": "red", "tokens_proposed": 3100, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.29, "incoming_table": [{"bullet": "P1", "theme": "cover letter", "theme_id": "t10", "priority": 1, "incoming": "https://www.jobscan.co/blog/workday-applicant-tracking-system/ - 'Workday ATS: Tips to Get Your Resume Past It' (Jobscan blog)", "status": "grey"}]}, {"t": 10, "text": "web search: Hollis & Reed Logistics analytics manager Columbus - results: 'Dana Whitfield - Analytics Manager - Hollis & Reed Logistics | LinkedIn', 'Hollis & Reed - Leadership', 'Hollis & Reed Careers'", "path": "web_search", "theme_id": "t6", "theme": "problem don really know power bi", "priority": 1, "bullet": "P1", "score": 0.033, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: problem don really know power bi", "color": "red", "tokens_proposed": 620, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.47, "incoming_table": [{"bullet": "P1", "theme": "who address", "theme_id": "t12", "priority": 1, "incoming": "web search: Hollis & Reed Logistics analytics manager Columbus - results: 'Dana Whitfield - Analytics Manager - Hollis & Reed Logistics | LinkedIn', 'Hollis & Reed - Leadership', 'Hollis & Reed Careers'", "status": "grey"}]}, {"t": 10, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t12", "theme": "who address", "priority": 1, "bullet": "P1", "score": 0.0537, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.05 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.02, "incoming_table": [{"bullet": "P1", "theme": "who address", "theme_id": "t12", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 10, "text": "web search: is a resume summary necessary 2026 - results: 'Resume Summary vs. Objective (Harvard FAS Mignone Center)', 'Do recruiters read resume summaries?', 'Entry-level resume summary examples'", "path": "web_search", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0447, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 760, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.45, "incoming_table": [{"bullet": "P1", "theme": "who address", "theme_id": "t12", "priority": 1, "incoming": "web search: is a resume summary necessary 2026 - results: 'Resume Summary vs. Objective (Harvard FAS Mignone Center)', 'Do recruiters read resume summaries?', 'Entry-level resume summary examples'", "status": "grey"}]}, {"t": 11, "text": "web search: Hollis & Reed route optimization 2024 - results: 'Hollis & Reed Completes Dynamic Routing Rollout' (press release), 'Midwest carrier cuts empty miles 9% with routing software' (FreightWaves)", "path": "web_search", "theme_id": "t6", "theme": "problem don really know power bi", "priority": 1, "bullet": "P1", "score": 0.0339, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: problem don really know power bi", "color": "red", "tokens_proposed": 680, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.59, "incoming_table": [{"bullet": "P1", "theme": "new opening paragraph pls", "theme_id": "t13", "priority": 1, "incoming": "web search: Hollis & Reed route optimization 2024 - results: 'Hollis & Reed Completes Dynamic Routing Rollout' (press release), 'Midwest carrier cuts empty miles 9% with routing software' (FreightWaves)", "status": "grey"}]}, {"t": 11, "text": "https://www.hollisreed.com/news/2024-dynamic-routing-rollout - 'Hollis & Reed Completes Dynamic Routing Rollout Across Midwest Fleet'", "path": "web_page", "theme_id": "t13", "theme": "new opening paragraph pls", "priority": 1, "bullet": "P1", "score": 0.0283, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1500, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.15, "incoming_table": [{"bullet": "P1", "theme": "new opening paragraph pls", "theme_id": "t13", "priority": 1, "incoming": "https://www.hollisreed.com/news/2024-dynamic-routing-rollout - 'Hollis & Reed Completes Dynamic Routing Rollout Across Midwest Fleet'", "status": "grey"}]}, {"t": 11, "text": "cover_letter.docx - working draft, 1 page; opening paragraph still the template's 'I am writing to apply...'", "path": "file", "theme_id": "t10", "theme": "cover letter", "priority": 1, "bullet": "P1", "score": 0.1219, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cover letter", "color": "red", "tokens_proposed": 480, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.51, "incoming_table": [{"bullet": "P1", "theme": "new opening paragraph pls", "theme_id": "t13", "priority": 1, "incoming": "cover_letter.docx - working draft, 1 page; opening paragraph still the template's 'I am writing to apply...'", "status": "grey"}]}, {"t": 11, "text": "resume.md - Markdown resume (64 lines): header with links, Summary, Experience, Projects, Skills (3 groups), Education", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0161, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.53, "incoming_table": [{"bullet": "P1", "theme": "new opening paragraph pls", "theme_id": "t13", "priority": 1, "incoming": "resume.md - Markdown resume (64 lines): header with links, Summary, Experience, Projects, Skills (3 groups), Education", "status": "grey"}]}, {"t": 12, "text": "earlier chat (today): agreed Northfield bullets - delinquency report 2 days -> 3 hours (SQL + Excel template); 18,000 records deduped; Tableau dashboard for 4 branch managers", "path": "memory", "theme_id": "t6", "theme": "problem don really know power bi", "priority": 1, "bullet": "P1", "score": 0.0059, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: problem don really know power bi", "color": "red", "tokens_proposed": 150, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.47, "incoming_table": [{"bullet": "P1", "theme": "next paragraph credit union stuff", "theme_id": "t14", "priority": 1, "incoming": "earlier chat (today): agreed Northfield bullets - delinquency report 2 days -> 3 hours (SQL + Excel template); 18,000 records deduped; Tableau dashboard for 4 branch managers", "status": "grey"}]}, {"t": 12, "text": "cover_letter.docx - working draft, 1 page; new opening paragraph, template body paragraphs 2-4", "path": "file", "theme_id": "t13", "theme": "new opening paragraph pls", "priority": 1, "bullet": "P1", "score": 0.0708, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: new opening paragraph pls", "color": "red", "tokens_proposed": 480, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.97, "incoming_table": [{"bullet": "P1", "theme": "next paragraph credit union stuff", "theme_id": "t14", "priority": 1, "incoming": "cover_letter.docx - working draft, 1 page; new opening paragraph, template body paragraphs 2-4", "status": "grey"}]}, {"t": 12, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t14", "theme": "next paragraph credit union stuff", "priority": 1, "bullet": "P1", "score": 0.007, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.01 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.71, "incoming_table": [{"bullet": "P1", "theme": "next paragraph credit union stuff", "theme_id": "t14", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 13, "text": "cover_letter.docx - working draft: opening and Northfield paragraphs rewritten, closing paragraph unchanged from template", "path": "file", "theme_id": "t13", "theme": "new opening paragraph pls", "priority": 1, "bullet": "P1", "score": 0.0038, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: new opening paragraph pls", "color": "red", "tokens_proposed": 480, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.0, "incoming_table": [{"bullet": "P1", "theme": "hmm last bit", "theme_id": "t15", "priority": 1, "incoming": "cover_letter.docx - working draft: opening and Northfield paragraphs rewritten, closing paragraph unchanged from template", "status": "grey"}]}, {"t": 13, "text": "https://hbr.org/2014/02/how-to-write-a-cover-letter - 'How to Write a Cover Letter' (Harvard Business Review)", "path": "web_page", "theme_id": "t10", "theme": "cover letter", "priority": 1, "bullet": "P1", "score": 0.0102, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cover letter", "color": "red", "tokens_proposed": 2800, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.53, "incoming_table": [{"bullet": "P1", "theme": "hmm last bit", "theme_id": "t15", "priority": 1, "incoming": "https://hbr.org/2014/02/how-to-write-a-cover-letter - 'How to Write a Cover Letter' (Harvard Business Review)", "status": "grey"}]}, {"t": 14, "text": "cover_letter.docx - working draft, Garamond 11; name, address and phone sit in a header text box", "path": "file", "theme_id": "t10", "theme": "cover letter", "priority": 1, "bullet": "P1", "score": 0.0709, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cover letter", "color": "red", "tokens_proposed": 480, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.66, "incoming_table": [{"bullet": "P1", "theme": "template font garamond career center says", "theme_id": "t16", "priority": 1, "incoming": "cover_letter.docx - working draft, Garamond 11; name, address and phone sit in a header text box", "status": "grey"}]}, {"t": 14, "text": "web search: ATS header text box docx parsing - results: 'Why ATS Can't Read Headers, Footers and Text Boxes', 'Uploading a cover letter to Workday: file format tips'", "path": "web_search", "theme_id": "t10", "theme": "cover letter", "priority": 1, "bullet": "P1", "score": 0.0677, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cover letter", "color": "red", "tokens_proposed": 640, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.89, "incoming_table": [{"bullet": "P1", "theme": "template font garamond career center says", "theme_id": "t16", "priority": 1, "incoming": "web search: ATS header text box docx parsing - results: 'Why ATS Can't Read Headers, Footers and Text Boxes', 'Uploading a cover letter to Workday: file format tips'", "status": "grey"}]}, {"t": 14, "text": "https://www.theverge.com/2023/7/13/microsoft-aptos-default-font-office - 'Microsoft picks Aptos as the new default font for Office'", "path": "web_page", "theme_id": "t16", "theme": "template font garamond career center says", "priority": 1, "bullet": "P1", "score": 0.0382, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.04 \u003c τ 0.35", "color": "grey", "tokens_proposed": 1400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.53, "incoming_table": [{"bullet": "P1", "theme": "template font garamond career center says", "theme_id": "t16", "priority": 1, "incoming": "https://www.theverge.com/2023/7/13/microsoft-aptos-default-font-office - 'Microsoft picks Aptos as the new default font for Office'", "status": "grey"}]}, {"t": 15, "text": "cover_letter.docx - full draft, Calibri 11, 4 paragraphs, about 340 words", "path": "file", "theme_id": "t10", "theme": "cover letter", "priority": 1, "bullet": "P1", "score": 0.0164, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cover letter", "color": "red", "tokens_proposed": 480, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 2.79, "incoming_table": [{"bullet": "P1", "theme": "tone", "theme_id": "t17", "priority": 1, "incoming": "cover_letter.docx - full draft, Calibri 11, 4 paragraphs, about 340 words", "status": "grey"}]}, {"t": 16, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t19", "theme": "they want pdf docx", "priority": 1, "bullet": "P1", "score": 0.0229, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.02 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.31, "incoming_table": [{"bullet": "P1", "theme": "they want pdf docx", "theme_id": "t19", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 18, "text": "resume.md - Markdown resume (64 lines): header with links, Summary, Experience, Projects, Skills (3 groups), Education", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0094, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.02, "incoming_table": [{"bullet": "P1", "theme": "ugh", "theme_id": "t21", "priority": 1, "incoming": "resume.md - Markdown resume (64 lines): header with links, Summary, Experience, Projects, Skills (3 groups), Education", "status": "grey"}]}, {"t": 18, "text": "resume.pdf - Pandoc (LaTeX) export, 2 pages; page 2 holds 6 lines: end of Education and 'Relevant Coursework'", "path": "file", "theme_id": "t11", "theme": "ok resume good enough let cover", "priority": 1, "bullet": "P1", "score": 0.0295, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: ok resume good enough let cover", "color": "red", "tokens_proposed": 760, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.03, "incoming_table": [{"bullet": "P1", "theme": "ugh", "theme_id": "t21", "priority": 1, "incoming": "resume.pdf - Pandoc (LaTeX) export, 2 pages; page 2 holds 6 lines: end of Education and 'Relevant Coursework'", "status": "grey"}]}, {"t": 18, "text": "cover_letter.docx - final draft, 312 words, addressed to Dana Whitfield", "path": "file", "theme_id": "t10", "theme": "cover letter", "priority": 1, "bullet": "P1", "score": 0.0034, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cover letter", "color": "red", "tokens_proposed": 480, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.52, "incoming_table": [{"bullet": "P1", "theme": "ugh", "theme_id": "t21", "priority": 1, "incoming": "cover_letter.docx - final draft, 312 words, addressed to Dana Whitfield", "status": "grey"}]}, {"t": 18, "text": "Pandoc User's Guide 3.x - section 'Variables for LaTeX' (geometry, fontsize, mainfont, linestretch)", "path": "doc", "theme_id": "t21", "theme": "ugh", "priority": 1, "bullet": "P1", "score": 0.0, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "too long (7400 tokens)", "color": "grey", "tokens_proposed": 7400, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 3.87, "incoming_table": [{"bullet": "P1", "theme": "ugh", "theme_id": "t21", "priority": 1, "incoming": "Pandoc User's Guide 3.x - section 'Variables for LaTeX' (geometry, fontsize, mainfont, linestretch)", "status": "grey"}]}, {"t": 19, "text": "resume.md - Experience: 'Library Assistant, Ohio State University Libraries (2023-present)' with 4 bullets; Education with 'Relevant Coursework' line", "path": "file", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.098, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 700, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.84, "incoming_table": [{"bullet": "P1", "theme": "cut coursework make library one bullet", "theme_id": "t22", "priority": 1, "incoming": "resume.md - Experience: 'Library Assistant, Ohio State University Libraries (2023-present)' with 4 bullets; Education with 'Relevant Coursework' line", "status": "grey"}]}, {"t": 19, "text": "earlier chat (today): cover letter finished - 312 words, Calibri 11, addressed to Ms. Whitfield, saved as Sharan_CoverLetter_HollisReed.pdf", "path": "memory", "theme_id": "t10", "theme": "cover letter", "priority": 1, "bullet": "P1", "score": 0.04, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cover letter", "color": "red", "tokens_proposed": 120, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.97, "incoming_table": [{"bullet": "P1", "theme": "cut coursework make library one bullet", "theme_id": "t22", "priority": 1, "incoming": "earlier chat (today): cover letter finished - 312 words, Calibri 11, addressed to Ms. Whitfield, saved as Sharan_CoverLetter_HollisReed.pdf", "status": "grey"}]}, {"t": 19, "text": "web search: pandoc resume one page margins - results: 'Setting page margins in Pandoc with geometry', 'Fitting a LaTeX resume on one page', 'pandoc -V fontsize and mainfont options'", "path": "web_search", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0593, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 690, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.38, "incoming_table": [{"bullet": "P1", "theme": "cut coursework make library one bullet", "theme_id": "t22", "priority": 1, "incoming": "web search: pandoc resume one page margins - results: 'Setting page margins in Pandoc with geometry', 'Fitting a LaTeX resume on one page', 'pandoc -V fontsize and mainfont options'", "status": "grey"}]}, {"t": 20, "text": "resume.md - one-page version (60 lines): library job trimmed to one bullet, coursework line removed", "path": "file", "theme_id": "t22", "theme": "cut coursework make library one bullet", "priority": 1, "bullet": "P1", "score": 0.0327, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cut coursework make library one bullet", "color": "red", "tokens_proposed": 680, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 4.05, "incoming_table": [{"bullet": "P1", "theme": "consistency pass dates tenses periods end", "theme_id": "t23", "priority": 1, "incoming": "resume.md - one-page version (60 lines): library job trimmed to one bullet, coursework line removed", "status": "grey"}]}, {"t": 20, "text": "https://owl.purdue.edu/owl/job_search_writing/resumes_and_vitas/resume_design.html - 'Resume Design' (Purdue OWL)", "path": "web_page", "theme_id": "t1", "theme": "resume.md", "priority": 1, "bullet": "P1", "score": 0.0337, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: resume.md", "color": "red", "tokens_proposed": 1900, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.22, "incoming_table": [{"bullet": "P1", "theme": "consistency pass dates tenses periods end", "theme_id": "t23", "priority": 1, "incoming": "https://owl.purdue.edu/owl/job_search_writing/resumes_and_vitas/resume_design.html - 'Resume Design' (Purdue OWL)", "status": "grey"}]}, {"t": 21, "text": "resume.md - one-page version (60 lines): library job trimmed to one bullet, coursework line removed", "path": "file", "theme_id": "t22", "theme": "cut coursework make library one bullet", "priority": 1, "bullet": "P1", "score": 0.0309, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: cut coursework make library one bullet", "color": "red", "tokens_proposed": 680, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.07, "incoming_table": [{"bullet": "P1", "theme": "after all cutting does still hit", "theme_id": "t24", "priority": 1, "incoming": "resume.md - one-page version (60 lines): library job trimmed to one bullet, coursework line removed", "status": "grey"}]}, {"t": 21, "text": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "path": "file", "theme_id": "t24", "theme": "after all cutting does still hit", "priority": 1, "bullet": "P1", "score": 0.0322, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "skip", "reason": "score 0.03 \u003c τ 0.35", "color": "grey", "tokens_proposed": 520, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.74, "incoming_table": [{"bullet": "P1", "theme": "after all cutting does still hit", "theme_id": "t24", "priority": 1, "incoming": "job_posting_hollis_reed.txt - Junior Data Analyst (Columbus, OH), saved from Workday: About the role, Reporting to, Qualifications, How to apply", "status": "grey"}]}, {"t": 21, "text": "earlier chat (today): ATS term list from the posting - SQL, Excel, pivot tables, XLOOKUP, Power BI or Tableau, KPI reporting, data validation, stakeholder, statistics", "path": "memory", "theme_id": "t5", "theme": "keywords will ats look", "priority": 1, "bullet": "P1", "score": 0.0552, "tau": 0.35, "scorer": "lexical", "encoder": "lexical", "decision": "block", "reason": "abandoned after shift: keywords will ats look", "color": "red", "tokens_proposed": 120, "tokens_kept": 0, "allow_hits": [], "block_hits": [], "latency_ms": 5.66, "incoming_table": [{"bullet": "P1", "theme": "after all cutting does still hit", "theme_id": "t24", "priority": 1, "incoming": "earlier chat (today): ATS term list from the posting - SQL, Excel, pivot tables, XLOOKUP, Power BI or Tableau, KPI reporting, data validation, stakeholder, statistics", "status": "grey"}]}], "metrics": {"n": 54, "counts": {"keep": 0, "skip": 19, "block": 35}, "tokens_proposed": 60910, "tokens_kept": 0, "tokens_saved": 60910, "save_ratio": 1.0, "latency_ms_total": 149.3}, "ranked": [{"id": "t25", "label": "exporting final one", "status": "active", "created_turn": 22, "last_mention_turn": 22, "mention_count": 3, "pinned": true, "unfinished": true, "role": "theme", "confidence": 0.4, "rank_score": 0.9, "priority": 1, "bullet": "P1", "budget_share": 1.0}], "abandoned": [{"id": "t1", "label": "resume.md", "status": "abandoned"}, {"id": "t2", "label": "numbers", "status": "abandoned"}, {"id": "t3", "label": "ok lets credit union bullets first", "status": "abandoned"}, {"id": "t4", "label": "love those", "status": "abandoned"}, {"id": "t5", "label": "keywords will ats look", "status": "abandoned"}, {"id": "t6", "label": "problem don really know power bi", "status": "abandoned"}, {"id": "t7", "label": "ok put way", "status": "abandoned"}, {"id": "t8", "label": "summary top even worth keeping", "status": "abandoned"}, {"id": "t9", "label": "add github linkedin header github", "status": "abandoned"}, {"id": "t10", "label": "cover letter", "status": "abandoned"}, {"id": "t11", "label": "ok resume good enough let cover", "status": "abandoned"}, {"id": "t12", "label": "who address", "status": "abandoned"}, {"id": "t13", "label": "new opening paragraph pls", "status": "abandoned"}, {"id": "t14", "label": "next paragraph credit union stuff", "status": "abandoned"}, {"id": "t15", "label": "hmm last bit", "status": "abandoned"}, {"id": "t16", "label": "template font garamond career center says", "status": "abandoned"}, {"id": "t17", "label": "tone", "status": "abandoned"}, {"id": "t18", "label": "read all back tone", "status": "abandoned"}, {"id": "t19", "label": "they want pdf docx", "status": "abandoned"}, {"id": "t20", "label": "perfect saved pdf", "status": "abandoned"}, {"id": "t21", "label": "ugh", "status": "abandoned"}, {"id": "t22", "label": "cut coursework make library one bullet", "status": "abandoned"}, {"id": "t23", "label": "consistency pass dates tenses periods end", "status": "abandoned"}, {"id": "t24", "label": "after all cutting does still hit", "status": "abandoned"}], "keywords": {"allow": [], "block": [], "aliases": {}}, "last_turn": "exporting the final one now. thanks so much for today!!", "trial": null};
+let tick = 0, timer = null, filter = "all";
+const el = (id) => document.getElementById(id);
+const events = PAYLOAD.events || [];
+const metrics = PAYLOAD.metrics || {};
+const counts = metrics.counts || {keep:0, skip:0, block:0};
+const n = events.length || 0;
+const keep = counts.keep || 0, skip = counts.skip || 0, block = counts.block || 0;
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function fmt(n) {
+  const x = Number(n || 0);
+  return Number.isInteger(x) ? x.toLocaleString() : x.toLocaleString(undefined, {maximumFractionDigits: 4});
+}
+function pct(part, whole) {
+  if (!whole) return "0%";
+  return ((part / whole) * 100).toFixed(1) + "%";
+}
+
+el("subtitle").textContent = [
+  PAYLOAD.title || "Retrieval stream",
+  PAYLOAD.scorer ? "scorer " + PAYLOAD.scorer : "",
+  PAYLOAD.data_dir ? PAYLOAD.data_dir : ""
+].filter(Boolean).join(" · ");
+
+const trial = PAYLOAD.trial;
+const banner = el("banner");
+if (trial) {
+  banner.className = "banner " + (trial.ok ? "pass" : "fail");
+  banner.innerHTML = "<div><strong>" + (trial.ok ? "PASS" : "FAIL") + "</strong> · "
+    + escapeHtml(trial.name || "trial") + "<div class='muted'>"
+    + escapeHtml(trial.summary || "") + "</div></div><div class='muted'>"
+    + (trial.passed || 0) + " / " + (trial.total || 0) + " checks</div>";
+  el("trial-panel").style.display = "block";
+  el("checks").innerHTML = (trial.checks || []).map((c) =>
+    "<div class='check'><span class='tag " + (c.ok ? "ok" : "bad") + "'>"
+    + (c.ok ? "PASS" : "FAIL") + "</span><span>" + escapeHtml(c.label)
+    + (c.detail ? "<div class='muted'>" + escapeHtml(c.detail) + "</div>" : "")
+    + "</span></div>"
+  ).join("");
+} else {
+  banner.className = "banner";
+  banner.innerHTML = "<div><strong>Live ledger</strong><div class='muted'>Play the stream to watch grey incoming snippets settle into keep / skip / block.</div></div>";
+}
+
+el("cards").innerHTML = [
+  ["Events", n, ""],
+  ["Keep", keep, "keep"],
+  ["Skip", skip, "skip"],
+  ["Block", block, "block"],
+  ["Tokens proposed", metrics.tokens_proposed || 0, ""],
+  ["Tokens kept", metrics.tokens_kept || 0, "keep"],
+  ["Tokens saved", metrics.tokens_saved || 0, ""],
+  ["Save ratio", metrics.save_ratio == null ? "—" : (metrics.save_ratio * 100).toFixed(2) + "%", ""]
+].map(([k,v,cls]) => "<div class='card'><div class='k'>" + k
+  + "</div><div class='v " + cls + "'>" + (typeof v === "number" ? fmt(v) : v)
+  + "</div></div>").join("");
+
+const totalDec = keep + skip + block || 1;
+const g = (keep / totalDec) * 360;
+const s = (skip / totalDec) * 360;
+el("donut").style.background = "conic-gradient(var(--green) 0 " + g
+  + "deg, var(--grey) " + g + "deg " + (g+s) + "deg, var(--red) " + (g+s) + "deg 360deg)";
+el("legend").innerHTML = [
+  ["keep", keep, "Keep · fetched"],
+  ["skip", skip, "Skip · never fetched"],
+  ["block", block, "Block · rejected"]
+].map(([cls, c, lab]) => "<div><span class='swatch' style='background:var(--" + (cls==="skip"?"grey":cls) + ")'></span>"
+  + lab + " <b>" + c + "</b> (" + pct(c, n) + ")</div>").join("");
+
+const proposed = metrics.tokens_proposed || 0;
+const keptTok = metrics.tokens_kept || 0;
+const saved = metrics.tokens_saved || 0;
+el("funnel").innerHTML = "<div class='muted'>Kept vs discarded tokens</div><div class='bar'>"
+  + "<span class='kept' style='width:" + pct(keptTok, proposed) + "'></span>"
+  + "<span class='saved' style='width:" + pct(saved, proposed) + "'></span></div>"
+  + "<div class='muted'>" + fmt(keptTok) + " kept · " + fmt(saved) + " saved · latency "
+  + fmt(metrics.latency_ms_total || 0) + " ms</div>";
+
+const ranked = PAYLOAD.ranked || [];
+el("themes").innerHTML = ranked.length
+  ? ranked.slice(0, 6).map((t) => "<span class='pill" + (t.status === "abandoned" ? " abandoned" : "") + "'>"
+    + escapeHtml((t.bullet || ("P" + t.priority)) + "  " + (t.label || t.id)) + "</span>").join("")
+  : "<span class='muted'>no live themes</span>";
+const abandoned = (PAYLOAD.abandoned || []).map((t) =>
+  "<span class='pill abandoned'>" + escapeHtml(t.label || t.id) + "</span>").join("");
+if (abandoned) el("themes").innerHTML += abandoned;
+
+const kw = PAYLOAD.keywords || {allow:[], block:[]};
+el("keywords").innerHTML =
+  (kw.allow || []).map((t) => "<span class='pill allow'>allow " + escapeHtml(t) + "</span>").join("")
+  + (kw.block || []).map((t) => "<span class='pill block'>block " + escapeHtml(t) + "</span>").join("")
+  || "<span class='muted'>no keywords</span>";
+
+function frag(ev, cls) {
+  const d = document.createElement("div");
+  d.className = "frag " + cls;
+  d.innerHTML = (ev.bullet ? "• " + escapeHtml(ev.bullet) + "  " : "") + escapeHtml(ev.text || "")
+    + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div>";
+  return d;
+}
+function render() {
+  el("step").textContent = "Step " + tick + " / " + events.length;
+  const seen = events.slice(0, tick);
+  const last = seen[seen.length - 1];
+  const inc = el("incoming");
+  if (!last) {
+    inc.textContent = "Press Play stream.";
+    inc.classList.remove("live");
+  } else {
+    inc.textContent = "• " + (last.bullet || "") + "  " + (last.text || "");
+    inc.classList.add("live");
+    inc.style.color = "var(--grey)";
+  }
+  ["keep","skip","block"].forEach((k) => { el("lane-" + k).innerHTML = ""; });
+  seen.forEach((ev) => el("lane-" + (ev.decision || "skip")).appendChild(frag(ev, ev.decision || "skip")));
+  const rows = seen.filter((ev) => filter === "all" || ev.decision === filter);
+  el("table").innerHTML = rows.map((ev, i) => {
+    const current = seen[seen.length - 1] === ev ? " class='current'" : "";
+    const score = ev.score == null ? "—" : Number(ev.score).toFixed(2);
+    const tau = ev.tau == null ? "" : " / τ " + Number(ev.tau).toFixed(2);
+    return "<tr" + current + "><td>" + escapeHtml(ev.t || "") + "</td><td>• "
+      + escapeHtml(ev.bullet || "") + "</td><td>" + escapeHtml(ev.theme || ev.theme_id || "")
+      + "</td><td class='" + (ev.decision || "skip") + "'>" + escapeHtml(ev.text || "")
+      + "<div class='why'>" + escapeHtml(ev.reason || "") + "</div></td><td class='mono'>"
+      + score + tau + "</td><td class='" + (ev.decision || "skip") + "'>"
+      + escapeHtml(ev.decision || "") + "</td><td class='mono'>"
+      + fmt(ev.tokens_kept || 0) + " / " + fmt(ev.tokens_proposed || 0) + "</td></tr>";
+  }).join("");
+}
+function play() {
+  if (tick >= events.length) tick = 0;
+  if (timer) return;
+  timer = setInterval(() => {
+    if (tick >= events.length) { clearInterval(timer); timer = null; return; }
+    tick += 1;
+    render();
+  }, 700);
+}
+el("play").onclick = play;
+el("pause").onclick = () => { if (timer) { clearInterval(timer); timer = null; } };
+el("reset").onclick = () => { if (timer) { clearInterval(timer); timer = null; } tick = 0; render(); };
+document.querySelectorAll("[data-filter]").forEach((btn) => {
+  btn.onclick = () => {
+    filter = btn.getAttribute("data-filter");
+    document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    render();
+  };
+});
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && e.target === document.body) { e.preventDefault(); timer ? el("pause").onclick() : play(); }
+});
+tick = events.length;
+render();
+</script>
+</body>
+</html>
