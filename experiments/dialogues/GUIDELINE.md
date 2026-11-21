@@ -1,6 +1,6 @@
 # Programming-dialogue corpus: format and labeling guideline (v4)
 
-This folder holds the 20 synthetic programming dialogues (`p01.json` … `p20.json`) for the transcript-replay pilot. The dialogues stand in for sessions between a developer and an AI coding assistant. The assistant can read repository files, run code searches, search the web, open web pages and documentation, and recall earlier chat before answering. Every round lists the candidate fetches an assistant without topic filtering would plausibly attempt. Each candidate carries a gold relevance label, written when the dialogue is authored and before any gating code runs on it.
+This folder holds the 20 synthetic programming dialogues (`p01.json` … `p20.json`) for the transcript-replay pilot. The dialogues stand in for sessions between a developer and an AI coding assistant. The assistant can read repository files, run code searches, search the web, open web pages and documentation, and recall earlier chat before answering. Every round lists the candidate fetches an assistant that does not rank its reads by relevance would plausibly attempt. Each candidate carries a gold relevance label, written when the dialogue is authored and before any gating code runs on it.
 
 This guideline replaces the v3 guideline used for the archived mixed-scenario pilot (`../archive/mixed_v3/dialogues/GUIDELINE.md`). It differs from v3 in three ways:
 
@@ -166,11 +166,11 @@ Label each candidate relative to **the current round**: what the developer is as
 
 ## How candidates are composed
 
-Write the candidates the retrieval step of an unfiltered coding assistant would propose:
+Write the candidates that the retrieval step of a coding assistant without a relevance-ranking step would propose:
 
 - A round that needs repository information usually has one to three relevant candidates (`needed` or `useful`). Sometimes add one accidental hit (`irrelevant`), and occasionally a very large dump.
-- In the one to three rounds after a shift, include one or two carry-over candidates from the previous theme (`stale`). Unfiltered assistants tend to re-open recently used files.
-- After a ban, a candidate that mentions the banned term appears again in a later round at least once (`banned`). Unfiltered assistants do not always notice the ban.
+- In the one to three rounds after a shift, include one or two carry-over candidates from the previous theme (`stale`). Such assistants tend to re-open recently used files.
+- After a ban, a candidate that mentions the banned term appears again in a later round at least once (`banned`). Such assistants do not always notice the ban.
 - Some rounds have no candidates: acknowledgements, quick opinions, answers from general knowledge.
 - The same file may be proposed again in later rounds. Keep the path; update the index summary if the file has changed (for example, a new function added in an earlier round).
 - In dialogues with three or four themes, return to at least one earlier theme. After the return, that theme's files are current again and may be `needed`.
@@ -184,7 +184,7 @@ Write the candidates the retrieval step of an unfiltered coding assistant would 
 
 ## Authoring blind to the gate
 
-Dialogue authors write as if no filter existed. They do not open:
+Dialogue authors describe what the assistant would propose to read without regard to any later selection step. To keep the corpus independent of the software it will evaluate, they do not open:
 
 - the gating code (`.cursor/skills/`);
 - the experiment harness, except to run the validator;
