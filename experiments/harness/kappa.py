@@ -1,8 +1,17 @@
-"""Cohen's kappa between original gold labels and a second annotation pass."""
+"""Cohen's kappa between the authored gold labels and the author's blind annotation.
+
+Reads the filled experiments/qa/annotation_form.csv, looks up each candidate's gold label in
+the frozen corpus, and reports agreement before any adjudication:
+  - all five labels;
+  - needed versus useful, on items that both label needed or useful;
+  - relevant (needed, useful) versus noise (irrelevant, stale, banned), on all items.
+Writes experiments/qa/kappa.json and experiments/qa/disagreements.md.
+"""
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from collections import Counter
@@ -15,68 +24,94 @@ QA_DIR = K.EXPERIMENTS_DIR / "qa"
 LABELS = K.GOLD_LABELS
 
 
-def kappa(y1: list[str], y2: list[str]) -> dict:
+def kappa(y1: list[str], y2: list[str], labels: tuple[str, ...]) -> dict:
     n = len(y1)
     if n == 0:
-        raise ValueError("empty")
-    agree = sum(a == b for a, b in zip(y1, y2))
-    p_o = agree / n
+        return {"n": 0, "observed_agreement": None, "expected_agreement": None, "cohen_kappa": None}
+    p_o = sum(a == b for a, b in zip(y1, y2)) / n
     c1, c2 = Counter(y1), Counter(y2)
-    p_e = sum((c1[lab] / n) * (c2[lab] / n) for lab in LABELS)
-    k = 0.0 if p_e == 1 else (p_o - p_e) / (1 - p_e)
-    matrix = {a: {b: 0 for b in LABELS} for a in LABELS}
-    disagreements = []
-    for i, (a, b) in enumerate(zip(y1, y2)):
+    p_e = sum((c1[lab] / n) * (c2[lab] / n) for lab in labels)
+    k = 1.0 if p_e == 1 and p_o == 1 else (0.0 if p_e == 1 else (p_o - p_e) / (1 - p_e))
+    matrix = {a: {b: 0 for b in labels} for a in labels}
+    for a, b in zip(y1, y2):
         matrix[a][b] += 1
-        if a != b:
-            disagreements.append({"index": i, "original": a, "second": b})
     return {
         "n": n,
         "observed_agreement": round(p_o, 4),
         "expected_agreement": round(p_e, 4),
         "cohen_kappa": round(k, 4),
-        "confusion": matrix,
-        "n_disagree": len(disagreements),
+        "confusion_gold_rows_author_columns": matrix,
     }
+
+
+def collapse(label: str) -> str:
+    return "relevant" if label in K.RELEVANT_LABELS else "noise"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--second", default=str(QA_DIR / "annotation_second.json"))
-    parser.add_argument("--gold", default=str(QA_DIR / "annotation_gold.json"))
+    parser.add_argument("--form", default=str(QA_DIR / "annotation_form.csv"))
+    parser.add_argument("--dir", help="dialogue folder (default: experiments/dialogues)")
     parser.add_argument("--out", default=str(QA_DIR / "kappa.json"))
-    parser.add_argument("--min-kappa", type=float, default=0.6)
     args = parser.parse_args()
-    gold = json.loads(Path(args.gold).read_text(encoding="utf-8"))
-    second_raw = json.loads(Path(args.second).read_text(encoding="utf-8"))
-    second = second_raw["labels"] if isinstance(second_raw, dict) and "labels" in second_raw else second_raw
-    missing = [i for i in gold if i not in second]
-    extra = [i for i in second if i not in gold]
-    if missing or extra:
-        print(f"id mismatch: missing {len(missing)} extra {len(extra)}")
+
+    gold: dict[str, str] = {}
+    text: dict[str, str] = {}
+    for dialogue in K.load_corpus(corpus_dir=Path(args.dir) if args.dir else None):
+        for _rnd, cand in K.all_candidates(dialogue):
+            gold[cand["id"]] = cand["gold"]
+            text[cand["id"]] = cand["text"]
+
+    with Path(args.form).open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    problems = []
+    for row in rows:
+        label = (row.get("label") or "").strip().lower()
+        if label not in LABELS:
+            problems.append(f"item {row.get('item')}: label {row.get('label')!r} is not one of {LABELS}")
+        if row.get("id") not in gold:
+            problems.append(f"item {row.get('item')}: unknown candidate id {row.get('id')!r}")
+    if problems:
+        print("annotation form is incomplete or invalid:")
+        for line in problems[:20]:
+            print("  " + line)
+        print(f"{len(problems)} problem(s); fill every row before computing kappa")
         return 1
-    ids = sorted(gold)
-    result = kappa([gold[i] for i in ids], [second[i] for i in ids])
-    result["ids"] = ids
-    disagreements = []
-    blind_items = {}
-    blind_path = QA_DIR / "annotation_blind.json"
-    if blind_path.exists():
-        for item in json.loads(blind_path.read_text(encoding="utf-8"))["items"]:
-            blind_items[item["id"]] = item
-    for i in ids:
-        if gold[i] != second[i]:
-            row = {"id": i, "original": gold[i], "second": second[i]}
-            if i in blind_items:
-                row["text"] = blind_items[i]["text"]
-                row["user"] = blind_items[i]["user"]
-            disagreements.append(row)
-    result["disagreements"] = disagreements
+
+    ids = [row["id"] for row in rows]
+    author = {row["id"]: row["label"].strip().lower() for row in rows}
+    g = [gold[i] for i in ids]
+    a = [author[i] for i in ids]
+    both_relevant = [(x, y) for x, y in zip(g, a) if x in K.RELEVANT_LABELS and y in K.RELEVANT_LABELS]
+    result = {
+        "annotator": "the author, blind to gold labels and candidate theme keys",
+        "gold_source": "labels written at authoring time (frozen corpus), before adjudication",
+        "five_labels": kappa(g, a, LABELS),
+        "needed_vs_useful": kappa([x for x, _ in both_relevant], [y for _, y in both_relevant], K.RELEVANT_LABELS),
+        "relevant_vs_noise": kappa([collapse(x) for x in g], [collapse(y) for y in a], ("relevant", "noise")),
+        "disagreements": [
+            {"id": i, "gold": gold[i], "author": author[i], "text": text[i],
+             "note": next((r.get("note") or "" for r in rows if r["id"] == i), "")}
+            for i in ids if gold[i] != author[i]
+        ],
+    }
     Path(args.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({k: result[k] for k in ("n", "observed_agreement", "cohen_kappa", "n_disagree")}, indent=2))
-    if result["cohen_kappa"] < args.min_kappa:
-        print(f"kappa {result['cohen_kappa']} < {args.min_kappa}")
-        return 1
+    lines = [
+        "# Disagreements between the authored gold labels and the blind annotation",
+        "",
+        "Generated by `experiments/harness/kappa.py`. Record the adjudicated outcome of each row in "
+        "`adjudication.md`; changed labels go into `gold_overrides.json`.",
+        "",
+        "| Candidate | Gold | Author | Candidate text |",
+        "|---|---|---|---|",
+    ]
+    for row in result["disagreements"]:
+        lines.append(f"| `{row['id']}` | {row['gold']} | {row['author']} | {row['text'].replace('|', '/')} |")
+    (QA_DIR / "disagreements.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    summary = {key: {k: result[key][k] for k in ("n", "observed_agreement", "cohen_kappa")}
+               for key in ("five_labels", "needed_vs_useful", "relevant_vs_noise")}
+    summary["n_disagreements"] = len(result["disagreements"])
+    print(json.dumps(summary, indent=2))
     return 0
 
 

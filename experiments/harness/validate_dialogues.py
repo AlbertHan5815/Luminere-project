@@ -1,7 +1,11 @@
-"""Validate the simulated dialogue corpus against experiments/dialogues/GUIDELINE.md.
+"""Validate a simulated dialogue corpus against its authoring guideline.
+
+p-numbered dialogues follow experiments/dialogues/GUIDELINE.md (v4, programming only);
+d-numbered dialogues (dev set and archive) follow the archived v3 guideline.
 
 Usage:
-  python experiments/harness/validate_dialogues.py [--only d01 d02] [--corpus]
+  python experiments/harness/validate_dialogues.py [--only p01 p02] [--corpus]
+                                                   [--dir DIR | --dev | --archive]
                                                    [--show-shifts] [--json OUT]
 Exit code 1 if any error is found.
 """
@@ -42,7 +46,11 @@ def check_dialogue(path: Path) -> tuple[list[str], list[str], dict[str, Any]]:
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         return [f"{did}: invalid JSON ({exc})"], [], {}
 
-    for key in ("id", "category", "title", "setting", "themes", "shifts", "rounds"):
+    v4 = not K.is_legacy(did)
+    required = ("id", "category", "title", "setting", "themes", "shifts", "rounds")
+    if v4:
+        required = required + ("stack",)
+    for key in required:
         if key not in d:
             err(f"missing top-level key '{key}'")
     if errors:
@@ -53,7 +61,7 @@ def check_dialogue(path: Path) -> tuple[list[str], list[str], dict[str, Any]]:
     expected = K.expected_category(did)
     if d["category"] != expected:
         err(f"category '{d['category']}' should be '{expected}'")
-    for key in ("title", "setting"):
+    for key in ("title", "setting") + (("stack",) if v4 else ()):
         if not isinstance(d[key], str) or not d[key].strip():
             err(f"'{key}' must be a non-empty string")
 
@@ -70,6 +78,8 @@ def check_dialogue(path: Path) -> tuple[list[str], list[str], dict[str, Any]]:
     for key, desc in themes.items():
         if not isinstance(desc, str) or not desc.strip():
             err(f"theme {key} needs a description")
+        elif v4 and len(desc) > 200:
+            err(f"theme {key} description is {len(desc)} characters (max 200)")
 
     rounds = d["rounds"]
     if not isinstance(rounds, list):
@@ -158,6 +168,8 @@ def check_dialogue(path: Path) -> tuple[list[str], list[str], dict[str, Any]]:
                 text = ""
             elif len(text) > K.MAX_CANDIDATE_CHARS:
                 err(f"{cid}: text is {len(text)} characters (max {K.MAX_CANDIDATE_CHARS})")
+            if v4 and text and kind in K.DESCRIPTOR_PATTERNS and not K.DESCRIPTOR_PATTERNS[kind].match(text):
+                err(f"{cid}: {kind} text must look like '{K.DESCRIPTOR_FORMATS[kind]}', got {text[:60]!r}")
             tokens = cand.get("tokens")
             if not _is_int(tokens) or not K.MIN_TOKENS <= tokens <= K.MAX_TOKENS:
                 err(f"{cid}: tokens {tokens!r} must be an integer in {K.MIN_TOKENS}-{K.MAX_TOKENS}")
@@ -250,29 +262,55 @@ def check_dialogue(path: Path) -> tuple[list[str], list[str], dict[str, Any]]:
     return errors, warnings, stats
 
 
+V3_QUOTAS = {
+    "dialogues with a return shift": 3,
+    "dialogues with a ban": 3,
+    "explicit shifts": 5,
+    "implicit shifts": 5,
+    "subtask rounds": 10,
+    "vague rounds": 3,
+}
+V4_QUOTAS = {
+    "dialogues with a return shift": 6,
+    "dialogues with a ban": 6,
+    "explicit shifts": 8,
+    "implicit shifts": 8,
+    "subtask rounds": 20,
+    "vague rounds": 5,
+    "dialogues with 3-4 themes": 8,
+}
+
+
+def corpus_counts(stats: list[dict[str, Any]]) -> dict[str, int]:
+    return {
+        "dialogues with a return shift": sum(1 for s in stats if s["shift_types"].get("return")),
+        "dialogues with a ban": sum(1 for s in stats if s["block_terms"]),
+        "explicit shifts": sum(s["shift_types"].get("explicit", 0) for s in stats),
+        "implicit shifts": sum(s["shift_types"].get("implicit", 0) for s in stats),
+        "subtask rounds": sum(s["tags"]["subtask"] for s in stats),
+        "vague rounds": sum(s["tags"]["vague"] for s in stats),
+        "dialogues with 3-4 themes": sum(1 for s in stats if 3 <= s["themes"] <= 4),
+    }
+
+
 def check_corpus(stats: list[dict[str, Any]]) -> list[str]:
     errors: list[str] = []
     ids = [s["id"] for s in stats]
-    expected = [f"d{i:02d}" for i in range(1, 21)]
+    legacy = bool(ids) and all(K.is_legacy(i) for i in ids)
+    prefix = "d" if legacy else "p"
+    expected = [f"{prefix}{i:02d}" for i in range(1, 21)]
     if ids != expected:
         missing = sorted(set(expected) - set(ids))
-        errors.append(f"corpus: expected d01-d20, missing {missing}")
-    with_return = sum(1 for s in stats if s["shift_types"].get("return"))
-    with_ban = sum(1 for s in stats if s["block_terms"])
-    explicit = sum(s["shift_types"].get("explicit", 0) for s in stats)
-    implicit = sum(s["shift_types"].get("implicit", 0) for s in stats)
-    subtask = sum(s["tags"]["subtask"] for s in stats)
-    vague = sum(s["tags"]["vague"] for s in stats)
-    for name, value, minimum in (
-        ("dialogues with a return shift", with_return, 3),
-        ("dialogues with a ban", with_ban, 3),
-        ("explicit shifts", explicit, 5),
-        ("implicit shifts", implicit, 5),
-        ("subtask rounds", subtask, 10),
-        ("vague rounds", vague, 3),
-    ):
-        if value < minimum:
-            errors.append(f"corpus: {name} = {value} (need at least {minimum})")
+        errors.append(f"corpus: expected {prefix}01-{prefix}20, missing {missing}")
+    if not legacy:
+        per_category = Counter(s["category"] for s in stats)
+        for category in K.CATEGORY_IDS:
+            if per_category[category] != 5:
+                errors.append(f"corpus: {per_category[category]} '{category}' dialogues (need 5)")
+    counts = corpus_counts(stats)
+    for name, minimum in (V3_QUOTAS if legacy else V4_QUOTAS).items():
+        if counts[name] < minimum:
+            errors.append(f"corpus: {name} = {counts[name]} (need at least {minimum})")
     return errors
 
 
@@ -299,13 +337,18 @@ def show_shifts(path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--only", nargs="+", help="dialogue ids to check, e.g. d01 d02")
+    parser.add_argument("--only", nargs="+", help="dialogue ids to check, e.g. p01 p02")
     parser.add_argument("--corpus", action="store_true", help="also run corpus-wide checks")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--dir", help="dialogue folder (default: experiments/dialogues)")
+    source.add_argument("--dev", action="store_true", help="validate experiments/dev")
+    source.add_argument("--archive", action="store_true", help="validate the archived mixed pilot")
     parser.add_argument("--show-shifts", action="store_true", help="print the rounds around every shift")
     parser.add_argument("--json", help="write per-dialogue statistics to this path")
     args = parser.parse_args(argv)
 
-    paths = K.dialogue_paths(args.only)
+    folder = Path(args.dir) if args.dir else K.DEV_DIR if args.dev else K.ARCHIVE_DIALOGUES_DIR if args.archive else None
+    paths = K.dialogue_paths(args.only, folder)
     if not paths:
         print("no dialogue files found")
         return 1
@@ -333,6 +376,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{s['id']:<5}{s['category']:<14}{s['rounds']:>7}{s['themes']:>7}{s['shifts']:>7}"
               f"{s['candidates']:>7}{s['candidate_tokens']:>9}{lab['needed']:>6}{lab['useful']:>5}"
               f"{lab['irrelevant']:>5}{lab['stale']:>6}{lab['banned']:>5}")
+    if args.corpus and stats:
+        counts = corpus_counts(stats)
+        print("corpus counts: " + ", ".join(f"{name} {value}" for name, value in counts.items()))
     for line in warnings:
         print(f"WARNING {line}")
     for line in errors:

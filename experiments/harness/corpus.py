@@ -1,4 +1,9 @@
-"""Shared definitions and loaders for the simulated dialogue corpus."""
+"""Shared definitions and loaders for the simulated dialogue corpora.
+
+Test corpus: experiments/dialogues/p01-p20.json (programming only, guideline v4).
+Development set: experiments/dev/d01-d05.json (coding dialogues from the archived pilot).
+Archived pilot: experiments/archive/mixed_v3/dialogues/d01-d20.json (guideline v3).
+"""
 
 from __future__ import annotations
 
@@ -12,19 +17,33 @@ HARNESS_DIR = Path(__file__).resolve().parent
 EXPERIMENTS_DIR = HARNESS_DIR.parent
 REPO_ROOT = EXPERIMENTS_DIR.parent
 DIALOGUES_DIR = EXPERIMENTS_DIR / "dialogues"
+DEV_DIR = EXPERIMENTS_DIR / "dev"
+ARCHIVE_DIR = EXPERIMENTS_DIR / "archive" / "mixed_v3"
+ARCHIVE_DIALOGUES_DIR = ARCHIVE_DIR / "dialogues"
 
 CATEGORY_IDS = {
+    "debugging": range(1, 6),
+    "feature": range(6, 11),
+    "testing_ci": range(11, 16),
+    "refactoring": range(16, 21),
+}
+LEGACY_CATEGORY_IDS = {
     "coding": range(1, 6),
     "file_editing": range(6, 11),
     "studying": range(11, 16),
     "quick_ask": range(16, 21),
 }
 CATEGORY_NAMES = {
+    "debugging": "Debugging and incident response",
+    "feature": "Feature implementation",
+    "testing_ci": "Testing, CI and build/deploy",
+    "refactoring": "Refactoring and migration",
     "coding": "Coding",
     "file_editing": "File editing",
     "studying": "Student studying",
     "quick_ask": "Daily quick ask",
 }
+ID_PATTERN = re.compile(r"([pd])(\d{2})")
 GOLD_LABELS = ("needed", "useful", "irrelevant", "stale", "banned")
 RELEVANT_LABELS = ("needed", "useful")
 NOISE_LABELS = ("irrelevant", "stale", "banned")
@@ -40,20 +59,47 @@ MAX_USER_CHARS = 500
 MAX_ASSISTANT_CHARS = 700
 MAX_CANDIDATE_CHARS = 220
 
+# Guideline v4: a candidate's text may only carry what is known before its content
+# enters the model's context, in a fixed format per kind.
+_PATH = r"(?:[\w.@+\-\[\]()]+/)*[\w.@+\-\[\]()]+"
+DESCRIPTOR_PATTERNS = {
+    "file": re.compile(rf"^{_PATH} - \S"),
+    "code_search": re.compile(r"^\S.* in \S+ - \d+ hits?(?::|\b)"),
+    "web_search": re.compile(r"^search '[^']+' - \S"),
+    "web_page": re.compile(rf"^(?:https?://)?[\w-]+(?:\.[\w-]+)+(?:/\S*)? - \S"),
+    "doc": re.compile(r"^\S.* - \S"),
+    "memory": re.compile(r"^(?:earlier chat|saved note)(?: \([^)]*\))?: \S"),
+}
+DESCRIPTOR_FORMATS = {
+    "file": "<repository path> - <index summary>",
+    "code_search": "<pattern> in <scope> - <N> hits: <path:line>, ...",
+    "web_search": "search '<query>' - <result title> (<site>); ...",
+    "web_page": "<domain/path> - <page title>",
+    "doc": "<document title> - <section>",
+    "memory": "earlier chat: <snippet>  or  saved note: <snippet>",
+}
+
+
+def is_legacy(dialogue_id: str) -> bool:
+    """True for d-numbered dialogues written under guideline v3 (archive and dev set)."""
+    return dialogue_id.startswith("d")
+
 
 def expected_category(dialogue_id: str) -> str | None:
-    match = re.fullmatch(r"d(\d{2})", dialogue_id)
+    match = ID_PATTERN.fullmatch(dialogue_id)
     if not match:
         return None
-    number = int(match.group(1))
-    for category, ids in CATEGORY_IDS.items():
+    table = LEGACY_CATEGORY_IDS if match.group(1) == "d" else CATEGORY_IDS
+    number = int(match.group(2))
+    for category, ids in table.items():
         if number in ids:
             return category
     return None
 
 
-def dialogue_paths(ids: Iterable[str] | None = None) -> list[Path]:
-    paths = sorted(DIALOGUES_DIR.glob("d[0-9][0-9].json"))
+def dialogue_paths(ids: Iterable[str] | None = None, corpus_dir: Path | None = None) -> list[Path]:
+    folder = Path(corpus_dir) if corpus_dir else DIALOGUES_DIR
+    paths = sorted(p for p in folder.glob("*.json") if ID_PATTERN.fullmatch(p.stem))
     if ids:
         wanted = set(ids)
         paths = [p for p in paths if p.stem in wanted]
@@ -65,8 +111,8 @@ def load_dialogue(path: Path) -> dict[str, Any]:
         return json.load(handle)
 
 
-def load_corpus(ids: Iterable[str] | None = None) -> list[dict[str, Any]]:
-    return [load_dialogue(path) for path in dialogue_paths(ids)]
+def load_corpus(ids: Iterable[str] | None = None, corpus_dir: Path | None = None) -> list[dict[str, Any]]:
+    return [load_dialogue(path) for path in dialogue_paths(ids, corpus_dir)]
 
 
 def estimate_tokens(text: str) -> int:
