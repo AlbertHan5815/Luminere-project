@@ -123,7 +123,8 @@ The visualization is not decoration. A wrong red item can be unblocked; a noisy 
 | Part | Chapters | What a reviewer looks for |
 |---|---|---|
 | Theory | Introduction, related work, methodology | Clear RQ, dialogue state + RAG filtering, a scoring function, visual encoding of the gate |
-| Experiment | System, protocol, results, limits | Python skill, stream figures, ablation, tokens **and** success, honest misses |
+| Experiment | System, protocol, results | Python skill, stream figures, ablation, tokens **and** success |
+| Conclusion | RQ answer, H1–H5, limits, next work | Honest misses; do not claim H4/H5; no retune on the test corpus |
 
 ---
 

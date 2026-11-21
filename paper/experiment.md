@@ -14,7 +14,9 @@ Five hypotheses were stated in the introduction. This pilot tests H1–H3. H4 (p
 
 ### 3.2 Corpus
 
-Twenty synthetic dialogues (`d01`–`d20`) were written before any gating replay and frozen under SHA-256 in [experiments/dialogues/MANIFEST.json](../experiments/dialogues/MANIFEST.json). The human-readable rendering is [experiments/dialogue_record.md](../experiments/dialogue_record.md). Labeling rules are in [experiments/dialogues/GUIDELINE.md](../experiments/dialogues/GUIDELINE.md).
+Twenty synthetic dialogues (`d01`–`d20`) were written before any gating replay and frozen under a SHA-256 manifest. The readable transcript and the labeling rules were fixed before that replay.
+
+Table 6. Dialogues, rounds, and candidate fetches in the frozen corpus.
 
 | Scenario | Ids | Dialogues | Rounds | Candidate fetches |
 |---|---|---:|---:|---:|
@@ -32,18 +34,20 @@ A second annotator labeled a stratified sample of 120 candidates without seeing 
 
 The methodology names independent factors C0–C4. This pilot compares two of them on the same transcripts:
 
+Table 7. Conditions compared in this pilot.
+
 | Condition | Theme tracker | Keyword table | Gate | Stream |
 |---|---|---|---|---|
 | **C0** Baseline | off | off | off | off |
 | **C3** Full system | on | on | on | replay log |
 
-C1 (theme only), C2 (keyword table only), and C4 (live stream with user correction) were deferred. The scorer was the frozen lexical baseline (τ = 0.35). Rank weights remained 0.4 / 0.3 / 0.2 / 0.1. The 1,500-token length skip, 4,000-token fetch budget, and shift rule were those implemented in `_common.py` at commit `aca8a85` (Liu et al., 2026).
+C1 (theme only), C2 (keyword table only), and C4 (live stream with user correction) were deferred. The scorer was the frozen lexical baseline (τ = 0.35). Rank weights remained 0.4 / 0.3 / 0.2 / 0.1. The 1,500-token length skip, the 4,000-token fetch budget, and the shift rule were the working values used in this pilot. They were not retuned on this corpus.
 
 ### 3.4 Procedure
 
 C0 fetched every candidate. Each tool output was capped at 8,000 tokens. Fragments were dropped from the front of the buffer if a 128,000-token context window filled.
 
-C3 called the skill's `turn` function on each user utterance, applied that round's keyword-table edits, then called `fetch` on each candidate in order. Keep, skip, and block were obeyed. When the skill requested clarification, no candidate was fetched that round. Each dialogue wrote its own `events.jsonl` and replay stream under `experiments/runs/C3/<id>/`.
+C3 called the skill's `turn` function on each user utterance, applied that round's keyword-table edits, then called `fetch` on each candidate in order. Keep, skip, and block were obeyed. When the skill requested clarification, no candidate was fetched that round. Each dialogue wrote its own event ledger and replay stream.
 
 An in-process replay and a subprocess CLI replay were compared on `d01` (66 fetches) and `d16` (48 fetches). Decisions matched on every candidate. Mean CLI time was 80 ms per `turn` and 83 ms per `fetch`.
 
@@ -51,9 +55,9 @@ Gold labels were never passed to the gate. A post-run checker confirmed that bot
 
 ### 3.5 Measures
 
-Measured quantities (from the skill ledger): tokens proposed versus kept, keep / skip / block counts, wall-clock gate time, and shift-detected flags.
+Measured quantities (from the skill ledger): tokens proposed versus kept, keep / skip / block counts, elapsed gate time (`latency_ms`), and shift-detected flags.
 
-Modeled quantities (from [experiments/harness/sim_config.json](../experiments/harness/sim_config.json); no language model was called):
+Modeled quantities (no language model was called):
 
 - billed input tokens: system prompt (2,500) plus chat tokens plus fragments in the window;
 - response time: 80 ms request overhead + gate time + tool latency by fetch kind + prefill at 8,000 tokens/s + 180 decode tokens at 80 tokens/s;
@@ -88,11 +92,11 @@ Those savings are statistically unambiguous and practically uninformative. They 
 
 ![Mean tokens kept, tool calls, and context size under C0 and designed C3.](figures/exp_tokens.svg)
 
-*Figure E1.* Mean tokens kept, tool calls, and context tokens per dialogue. C3 designed accounting.
+*Figure 13.* Mean tokens kept, tool calls, and context tokens per dialogue. C3 designed accounting.
 
 ### 4.2 H2: utility
 
-Needed-evidence recall was 1.00 under C0 and **0.00** under C3. The share of rounds that still had every needed candidate available fell from 1.00 to 0.121 (the residual is rounds with no needed candidate). Median difference −0.91; *p* = 2×10⁻⁶. The pattern was the same in every scenario (Table D).
+Needed-evidence recall was 1.00 under C0 and **0.00** under C3. The share of rounds that still had every needed candidate available fell from 1.00 to 0.121 (the residual is rounds with no needed candidate). Median difference −0.91; *p* = 2×10⁻⁶. The pattern was the same in every scenario (Table 6).
 
 Of 557 needed candidates, none were kept. Reject reasons for those items were: abandoned after a detected shift 314; score below τ 148; longer than 1,500 tokens 91; rank budget 4.
 
@@ -100,7 +104,7 @@ Hypothesis No. 2 is **not supported**. The main scientific risk named in the met
 
 ![Needed-evidence recall and share of answerable rounds under C0 and designed C3.](figures/exp_utility.svg)
 
-*Figure E2.* Utility proxies. Recall and answerable rounds are percentages.
+*Figure 14.* Utility proxies. Recall and answerable rounds are percentages.
 
 ### 4.3 H3: shift handling
 
@@ -118,7 +122,9 @@ Modeled mean response time fell from 10,993 ms (C0) to 2,767 ms (C3 designed) an
 
 ![C3 keep, skip, and block counts stacked by gold label.](figures/exp_confusion.svg)
 
-*Figure E3.* C3 decisions by gold label. Keep is absent in every class.
+*Figure 15.* C3 decisions by gold label. Keep is absent in every class.
+
+Table 8. C3 decisions by gold label.
 
 | Gold label | Keep | Skip | Block | Total |
 |---|---:|---:|---:|---:|
@@ -144,30 +150,4 @@ C0 with a 1,500-token output cap still kept 56,157 tokens on average; C3 kept 0.
 
 ---
 
-## 5. Conclusion
-
-### 5.1 Verdicts
-
-| Hypothesis | Verdict in this pilot |
-|---|---|
-| H1 efficiency | Narrowly supported (tokens and fetches fell) and scientifically unsuccessful, because the gate fetched nothing. |
-| H2 utility | Not supported. Needed-evidence recall was 0. |
-| H3 shift | Not supported as stated. Stale and banned fetches fell, but 360 false-positive shifts abandoned live themes. |
-| H4 long dialogue | Not tested. C1 versus C3 (single label versus P1–P3) was not run. |
-| H5 inspectability | Not tested. C4 (live stream and user correction) was not run. |
-
-On this frozen lexical configuration, dialogue-state gating is a retrieval filter that can refuse work, log the refusal, and replay it as a green / grey / red stream (Chang et al., 2025; Yu et al., 2026). It is not yet a filter that a coding session can survive. The inspectable ledger is what makes that failure visible rather than guessed.
-
-### 5.2 Limitations
-
-The pilot used synthetic dialogues and a gold-label utility proxy rather than a live agent on a repository. The lexical scorer and 1,500-token skip were working defaults, not values fit on a validation set. False-positive shift detection dominated the block class; that is a property of the current `detect_shift` rule on these transcripts, not a proof that topic shift is undetectable. Deployed accounting still assumes an append-only host that swallows gate JSON; a tighter host integration would change billed tokens but not the keep count of zero.
-
-### 5.3 Next steps
-
-1. Freeze τ, the length skip, and the shift rule on a labeled validation set that includes source files larger than 1,500 tokens.
-2. Stop pinning a new theme on every lexical drop so that subtask turns do not archive P1.
-3. Run C1 and C2 on this same corpus before claiming H4.
-4. Replace the gold-label utility proxy with compiled tests on a subset of the coding dialogues.
-5. Run C4 only after keep-rate on needed files is above a pre-registered floor.
-
-References for this section are in [references.md](references.md).
+Hypothesis verdicts, paper-level limitations, and next steps for this C0 versus C3 pilot are stated in the Conclusion.

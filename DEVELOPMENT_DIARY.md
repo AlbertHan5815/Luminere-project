@@ -23,6 +23,26 @@ Copy this block to the **top** of the log (newest first):
 
 ## Log
 
+### 2026-10-05 — Essay conclusion (standalone)
+
+- **Phase:** paper design
+- **Worked on:**
+  - Wrote `paper/conclusion.md` as the essay close (Google Doc Conclusion tab)
+  - Replaced nested `paper/experiment.md` §5 with a pointer
+  - Moved H1–H5 verdict and first-person checks onto `conclusion.md`
+- **Decisions:**
+  - Conclusion answers the RQ against the C0 vs C3 pilot only; H4 and H5 stay untested
+  - Efficiency without utility is not claimed; frozen constants stay frozen
+- **Files touched:**
+  - `paper/conclusion.md`, `paper/experiment.md`
+  - `experiments/harness/check_experiment.py`
+  - `PLAN_BOOK.md` §1.6
+  - `DEVELOPMENT_DIARY.md`
+- **Next:**
+  - Paste the conclusion into the Google Doc Conclusion tab after review
+
+---
+
 ### 2026-10-05 — Simulated C0 vs C3 pilot (V3)
 
 - **Phase:** experiment (simulated pilot)
