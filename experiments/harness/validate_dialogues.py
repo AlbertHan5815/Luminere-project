@@ -314,6 +314,65 @@ def check_corpus(stats: list[dict[str, Any]]) -> list[str]:
     return errors
 
 
+def check_spec(path: Path, spec: dict[str, dict[str, Any]]) -> list[str]:
+    """Compare one dialogue with its row in SCENARIO_SPEC.md."""
+    d = K.load_dialogue(path)
+    did = d.get("id", path.stem)
+    entry = spec.get(did)
+    if entry is None:
+        return [f"{did}: not in SCENARIO_SPEC.md"]
+    errors: list[str] = []
+    for key in ("category", "stack"):
+        if d.get(key) != entry[key]:
+            errors.append(f"{did}: {key} {d.get(key)!r} differs from spec {entry[key]!r}")
+    if sorted(d.get("themes") or {}) != sorted(entry["themes"]):
+        errors.append(f"{did}: theme keys {sorted(d.get('themes') or {})} differ from spec {sorted(entry['themes'])}")
+    rounds = d.get("rounds") or []
+    if len(rounds) != entry["rounds"]:
+        errors.append(f"{did}: {len(rounds)} rounds, spec has {entry['rounds']}")
+    for rnd in rounds:
+        want = K.spec_theme_of_round(entry, rnd.get("round", 0))
+        if rnd.get("theme") != want:
+            errors.append(f"{did}: r{rnd.get('round')} theme {rnd.get('theme')!r}, spec has {want!r}")
+    declared = {str(s.get("round")): s.get("type") for s in d.get("shifts") or []}
+    if declared != entry["shift_types"]:
+        errors.append(f"{did}: shifts {declared} differ from spec {entry['shift_types']}")
+    tagged = {tag: sorted(r["round"] for r in rounds if tag in (r.get("tags") or [])) for tag in K.ROUND_TAGS}
+    if tagged["subtask"] != sorted(entry["subtask_rounds"]):
+        errors.append(f"{did}: subtask rounds {tagged['subtask']}, spec has {entry['subtask_rounds']}")
+    if tagged["vague"] != sorted(entry["vague_rounds"]):
+        errors.append(f"{did}: vague rounds {tagged['vague']}, spec has {entry['vague_rounds']}")
+    ban = entry.get("ban")
+    want_ban = [ban["round"]] if ban else []
+    if tagged["ban"] != want_ban:
+        errors.append(f"{did}: ban rounds {tagged['ban']}, spec has {want_ban}")
+    if ban:
+        rnd = next((r for r in rounds if r.get("round") == ban["round"]), {})
+        terms = [t.lower() for t in ((rnd.get("keyword_edits") or {}).get("block") or [])]
+        if ban["term"].lower() not in terms:
+            errors.append(f"{did}: r{ban['round']} must block {ban['term']!r}")
+        later = [c for r in rounds if r.get("round", 0) > ban["round"] for c in r.get("candidates") or []
+                 if c.get("gold") == "banned"]
+        if not later:
+            errors.append(f"{did}: no banned candidate after the ban in r{ban['round']}")
+    return errors
+
+
+def spec_totals(spec: dict[str, dict[str, Any]]) -> dict[str, int]:
+    types = Counter(t for e in spec.values() for t in e["shift_types"].values())
+    return {
+        "rounds": sum(e["rounds"] for e in spec.values()),
+        "explicit shifts": types["explicit"],
+        "implicit shifts": types["implicit"],
+        "return shifts": types["return"],
+        "dialogues with a return shift": sum(1 for e in spec.values() if "return" in e["shift_types"].values()),
+        "dialogues with a ban": sum(1 for e in spec.values() if e.get("ban")),
+        "subtask rounds": sum(len(e["subtask_rounds"]) for e in spec.values()),
+        "vague rounds": sum(len(e["vague_rounds"]) for e in spec.values()),
+        "dialogues with 3-4 themes": sum(1 for e in spec.values() if 3 <= len(e["themes"]) <= 4),
+    }
+
+
 def show_shifts(path: Path) -> None:
     d = K.load_dialogue(path)
     rounds = {rnd["round"]: rnd for rnd in d["rounds"]}
@@ -344,8 +403,14 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--dev", action="store_true", help="validate experiments/dev")
     source.add_argument("--archive", action="store_true", help="validate the archived mixed pilot")
     parser.add_argument("--show-shifts", action="store_true", help="print the rounds around every shift")
+    parser.add_argument("--spec", action="store_true", help="also compare each dialogue with SCENARIO_SPEC.md")
+    parser.add_argument("--spec-totals", action="store_true", help="print the corpus totals the spec implies")
     parser.add_argument("--json", help="write per-dialogue statistics to this path")
     args = parser.parse_args(argv)
+
+    if args.spec_totals:
+        print(json.dumps(spec_totals(K.load_spec()), indent=2))
+        return 0
 
     folder = Path(args.dir) if args.dir else K.DEV_DIR if args.dev else K.ARCHIVE_DIALOGUES_DIR if args.archive else None
     paths = K.dialogue_paths(args.only, folder)
@@ -363,6 +428,10 @@ def main(argv: list[str] | None = None) -> int:
             stats.append(s)
     if args.corpus:
         errors.extend(check_corpus(stats))
+    if args.spec:
+        spec = K.load_spec()
+        for path in paths:
+            errors.extend(check_spec(path, spec))
 
     if args.show_shifts:
         for path in paths:

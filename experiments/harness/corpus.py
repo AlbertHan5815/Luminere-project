@@ -80,6 +80,22 @@ DESCRIPTOR_FORMATS = {
 }
 
 
+def load_spec(path: Path | None = None) -> dict[str, dict[str, Any]]:
+    """The machine-readable block of experiments/dialogues/SCENARIO_SPEC.md, keyed by dialogue id."""
+    text = (path or DIALOGUES_DIR / "SCENARIO_SPEC.md").read_text(encoding="utf-8")
+    match = re.search(r"```json\s*\n(.*?)\n```", text, re.S)
+    if not match:
+        raise ValueError("SCENARIO_SPEC.md has no ```json block")
+    return {entry["id"]: entry for entry in json.loads(match.group(1))}
+
+
+def spec_theme_of_round(entry: dict[str, Any], round_no: int) -> str | None:
+    for theme, start, end in entry["runs"]:
+        if start <= round_no <= end:
+            return theme
+    return None
+
+
 def is_legacy(dialogue_id: str) -> bool:
     """True for d-numbered dialogues written under guideline v3 (archive and dev set)."""
     return dialogue_id.startswith("d")
