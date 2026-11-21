@@ -1,0 +1,267 @@
+{
+  "id": "d04",
+  "category": "coding",
+  "title": "Wrong monthly revenue totals, moving the job to Airflow, and a VAT ID export",
+  "setting": "A data engineer at an online furniture retailer maintains a pandas reporting pipeline (Python 3.11, pandas 2.2, SQLAlchemy 2.0) that runs from cron on a VM and writes monthly revenue tables to Postgres, and works with an AI coding agent in the repository.",
+  "themes": {
+    "A": "Monthly revenue totals don't match finance (duplicated rows from the payments join, UTC vs Europe/Madrid month boundaries)",
+    "B": "Migrate the nightly revenue cron job to an Airflow DAG",
+    "C": "One-off Excel export of EU customers with missing or malformed VAT IDs"
+  },
+  "shifts": [
+    {"round": 9, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 18, "from": "B", "to": "C", "type": "explicit"},
+    {"round": 21, "from": "C", "to": "B", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "finance says our September revenue is off. report says 1,284,903.17 EUR, their ledger says 1,231,442.60, so we're ~4.3% high. script is pipelines/revenue/monthly_revenue.py",
+      "assistant": "build_revenue_frame() merges order_items onto orders and then onto payments by order_id, but payments has one row per payment attempt, so every order with a failed attempt before the captured one gets its line items counted twice. That inflates the total by the item value of those orders.",
+      "candidates": [
+        {"id": "d04-r01-c1", "kind": "file", "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d04-r01-c2", "kind": "file", "text": "sql/schema/payments.sql - payments table DDL: id, order_id, attempt_no, status, amount, currency, created_at", "tokens": 450, "theme": "A", "gold": "needed"},
+        {"id": "d04-r01-c3", "kind": "file", "text": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "tokens": 400, "theme": "A", "gold": "useful"},
+        {"id": "d04-r01-c4", "kind": "web_search", "text": "pandas merge duplicate rows one-to-many - results: pandas 2.2 Docs - Merge, join, concatenate and compare; Stack Overflow - pandas merge creates duplicate rows; Real Python - Combining Data in pandas", "tokens": 800, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "how many orders are affected? I can run something on the replica if you give me a query",
+      "assistant": "Try SELECT count(*) FROM (SELECT order_id FROM payments WHERE created_at >= '2026-09-01' AND created_at < '2026-10-01' GROUP BY order_id HAVING count(*) > 1) t; and a second pass grouped by status to see what the extra rows are. I'd expect most of them to be 'failed' attempts followed by a 'captured' one.",
+      "candidates": [
+        {"id": "d04-r02-c1", "kind": "file", "text": "sql/schema/payments.sql - payments table DDL: id, order_id, attempt_no, status, amount, currency, created_at", "tokens": 450, "theme": "A", "gold": "needed"},
+        {"id": "d04-r02-c2", "kind": "file", "text": "sql/schema/payment_status.sql - enum payment_status: pending, failed, captured, refunded, voided", "tokens": 150, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "1,912 orders in sept with 2+ payment rows, nearly all failed-then-captured. ok fix it",
+      "assistant": "build_revenue_frame() now keeps only payments with status == 'captured' before the merge and passes validate='many_to_one' when joining items to payments, so pandas raises MergeError if duplicates ever come back. Rerun September and the total should drop by the item value of those 1,912 orders.",
+      "candidates": [
+        {"id": "d04-r03-c1", "kind": "file", "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d04-r03-c2", "kind": "web_page", "text": "pandas.pydata.org/docs/reference/api/pandas.merge.html - pandas.merge: how, on, validate, indicator", "tokens": 4200, "theme": "A", "gold": "needed"},
+        {"id": "d04-r03-c3", "kind": "web_page", "text": "pandas.pydata.org/docs/user_guide/merging.html - Merge, join, concatenate and compare", "tokens": 8900, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "now 1,236,118.95. closer, but still 4,676.35 too high",
+      "assistant": "aggregate_by_month() buckets created_at with dt.to_period('M') on UTC timestamps, while finance books by Europe/Madrid local time, which is UTC+2 in late summer. Orders placed after 22:00 UTC on 30 September are October revenue for finance and those after 22:00 UTC on 31 August are September, so the remaining gap is plausibly the net of those two windows.",
+      "candidates": [
+        {"id": "d04-r04-c1", "kind": "file", "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d04-r04-c2", "kind": "file", "text": "config/settings.yaml - reporting settings: business_tz Europe/Madrid, base_currency EUR, replica_dsn_env REPLICA_DSN", "tokens": 300, "theme": "A", "gold": "needed"},
+        {"id": "d04-r04-c3", "kind": "web_page", "text": "pandas.pydata.org/docs/user_guide/timeseries.html - Time series / date functionality: Time zone handling", "tokens": 9000, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "makes sense. fix it so months are Madrid months",
+      "assistant": "read_sql returns created_at as naive UTC, so aggregate_by_month() now does dt.tz_localize('UTC').dt.tz_convert(settings.business_tz) before to_period('M'); the period drops the zone after conversion, which is what we want. I also widened the date filters in queries.py by one day on each side so the boundary rows get loaded before bucketing.",
+      "candidates": [
+        {"id": "d04-r05-c1", "kind": "file", "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "tokens": 2600, "theme": "A", "gold": "needed"},
+        {"id": "d04-r05-c2", "kind": "file", "text": "pipelines/revenue/queries.py - SQL strings: ORDERS_SQL, ORDER_ITEMS_SQL, PAYMENTS_SQL with created_at range parameters", "tokens": 700, "theme": "A", "gold": "needed"},
+        {"id": "d04-r05-c3", "kind": "web_page", "text": "pandas.pydata.org/docs/reference/api/pandas.Series.dt.tz_convert.html - pandas.Series.dt.tz_convert", "tokens": 1200, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "1,231,442.60 on the nose. finance is happy",
+      "assistant": "Great, the two fixes account for the whole gap. It's worth pinning both with tests before the next month-end run.",
+      "candidates": []
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "yeah add tests. one for the retry duplicates, one for the month boundary",
+      "assistant": "Added test_failed_attempt_does_not_duplicate_items and test_month_boundary_uses_business_tz to tests/test_monthly_revenue.py, built on the existing orders_df, items_df and payments_df fixtures. The boundary test puts one order at 2026-09-30 22:30 UTC and asserts it lands in 2026-10; both fail on the old code and pass now.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d04-r07-c1", "kind": "file", "text": "tests/test_monthly_revenue.py - pytest tests for build_revenue_frame and aggregate_by_month using small fixture frames", "tokens": 1400, "theme": "A", "gold": "needed"},
+        {"id": "d04-r07-c2", "kind": "file", "text": "tests/conftest.py - fixtures: orders_df, items_df, payments_df, fx_df built from tests/data/*.csv", "tokens": 600, "theme": "A", "gold": "needed"},
+        {"id": "d04-r07-c3", "kind": "web_page", "text": "pandas.pydata.org/docs/reference/api/pandas.testing.assert_frame_equal.html - pandas.testing.assert_frame_equal", "tokens": 1500, "theme": "A", "gold": "useful"},
+        {"id": "d04-r07-c4", "kind": "file", "text": "tests/test_stock_snapshot.py - tests for the nightly stock snapshot job", "tokens": 800, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "and the months before?",
+      "assistant": "If you mean restating history: the script takes --month, and write_month() deletes and reinserts that month in reporting.monthly_revenue, so you can rerun 2025-10 through 2026-08 one by one. I'd send finance a before/after table for those months first, since the duplicate problem goes back to when payment retries were introduced.",
+      "tags": ["vague"],
+      "candidates": [
+        {"id": "d04-r08-c1", "kind": "file", "text": "pipelines/revenue/monthly_revenue.py - loads orders, order_items, payments, fx_rates; build_revenue_frame(), aggregate_by_month(), write_month()", "tokens": 2650, "theme": "A", "gold": "needed"},
+        {"id": "d04-r08-c2", "kind": "file", "text": "sql/schema/reporting_monthly_revenue.sql - reporting.monthly_revenue: month, channel, gross_eur, net_eur, order_count; PK (month, channel)", "tokens": 300, "theme": "A", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "platform team wants every cron job on Airflow by end of quarter. ours is still in deploy/crontab on reporting-vm-02, runs at 02:15 every night. what would the DAG look like?",
+      "assistant": "The crontab entry runs python -m pipelines.revenue.monthly_revenue at 02:15 server time and appends output to /var/log/reporting/revenue.log. In Airflow that becomes a single-task DAG with schedule '15 2 * * *', a start_date in Europe/Madrid, catchup=False and retries=2, with output going to the task log instead of a file.",
+      "candidates": [
+        {"id": "d04-r09-c1", "kind": "file", "text": "deploy/crontab - 15 2 * * * /opt/reporting/venv/bin/python -m pipelines.revenue.monthly_revenue >> /var/log/reporting/revenue.log 2>&1", "tokens": 160, "theme": "B", "gold": "needed"},
+        {"id": "d04-r09-c2", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow/2.10.2/core-concepts/dags.html - DAGs: Declaring a DAG, schedule, catchup", "tokens": 7800, "theme": "B", "gold": "useful"},
+        {"id": "d04-r09-c3", "kind": "file", "text": "tests/test_monthly_revenue.py - pytest tests for build_revenue_frame and aggregate_by_month, incl. retry duplicates and month boundary", "tokens": 1600, "theme": "A", "gold": "stale"},
+        {"id": "d04-r09-c4", "kind": "web_page", "text": "pandas.pydata.org/docs/reference/api/pandas.merge.html - pandas.merge: how, on, validate, indicator", "tokens": 4200, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "their airflow is 2.10 on k8s with the KubernetesExecutor, and they don't want our deps in their worker image",
+      "assistant": "Then KubernetesPodOperator is the clean fit: the task launches our existing reporting-pipeline image in its own pod, so pandas and the DB driver never touch their workers. The operator comes from apache-airflow-providers-cncf-kubernetes, which the platform handbook lists as installed in their base image.",
+      "candidates": [
+        {"id": "d04-r10-c1", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "tokens": 8200, "theme": "B", "gold": "needed"},
+        {"id": "d04-r10-c2", "kind": "doc", "text": "Data Platform handbook - Airflow on Kubernetes: base image, installed providers, DAG repo layout", "tokens": 6800, "theme": "B", "gold": "needed"},
+        {"id": "d04-r10-c3", "kind": "file", "text": "Dockerfile - python:3.11-slim, installs requirements.txt, copies pipelines/, ENTRYPOINT python -m", "tokens": 300, "theme": "B", "gold": "useful"},
+        {"id": "d04-r10-c4", "kind": "memory", "text": "earlier chat: build_revenue_frame filters payments to status captured and merges with validate='many_to_one'", "tokens": 110, "theme": "A", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "someone in the platform channel said we should rewrite it in Spark so it scales. not happening, the team will not use Spark. please don't go there, just port what we have",
+      "assistant": "Understood, the DAG will run the existing pandas job as is. docs/revenue-job.md puts a typical run at about 6 minutes with 2.3 GB peak memory, so a pod with a 4Gi limit leaves comfortable headroom.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["Spark"]},
+      "candidates": [
+        {"id": "d04-r11-c1", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow-providers-apache-spark/stable/operators.html - SparkSubmitOperator, SparkSqlOperator", "tokens": 3400, "theme": "B", "gold": "banned"},
+        {"id": "d04-r11-c2", "kind": "file", "text": "docs/revenue-job.md - cron job notes: schedule, typical runtime ~6 min, peak memory 2.3 GB, rerun instructions", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d04-r11-c3", "kind": "web_search", "text": "pandas to pyspark migration scaling - results: Databricks Blog - Moving from pandas to PySpark; pandas API on Spark docs", "tokens": 700, "theme": "B", "gold": "banned"}
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "ok write the DAG. airflow/dags/ in our repo, they git-sync that folder",
+      "assistant": "Created airflow/dags/reporting_monthly_revenue.py: a @dag with schedule '15 2 * * *', a pendulum start_date in Europe/Madrid and catchup=False, and one KubernetesPodOperator task running registry.internal/reporting-pipeline:1.9.0 with --month templated from data_interval_end in Madrid time. The pod requests 1 CPU and 3Gi of memory with a 4Gi limit in the reporting namespace.",
+      "candidates": [
+        {"id": "d04-r12-c1", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "tokens": 8200, "theme": "B", "gold": "needed"},
+        {"id": "d04-r12-c2", "kind": "doc", "text": "Data Platform handbook - Airflow on Kubernetes: namespaces, image registry, resource defaults, git-sync layout", "tokens": 6800, "theme": "B", "gold": "needed"},
+        {"id": "d04-r12-c3", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow/2.10.2/templates-ref.html - Templates reference: data_interval_start, data_interval_end, ds", "tokens": 3600, "theme": "B", "gold": "needed"},
+        {"id": "d04-r12-c4", "kind": "file", "text": "docs/revenue-job.md - cron job notes: schedule, typical runtime ~6 min, peak memory 2.3 GB, rerun instructions", "tokens": 700, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "creds. on the VM they're in /etc/reporting/env, how does the pod get them",
+      "assistant": "The handbook keeps DB credentials as Kubernetes Secrets per namespace, so the task now mounts the reporting-db secret with Secret('env', None, 'reporting-db'), which exposes REPLICA_DSN and REPORTING_DSN as environment variables. pipelines/common/db.py already reads those names, so the code doesn't change.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d04-r13-c1", "kind": "file", "text": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "tokens": 400, "theme": "B", "gold": "needed"},
+        {"id": "d04-r13-c2", "kind": "doc", "text": "Data Platform handbook - Secrets: Kubernetes Secrets per namespace, naming, rotation", "tokens": 5400, "theme": "B", "gold": "needed"},
+        {"id": "d04-r13-c3", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/_api/airflow/providers/cncf/kubernetes/secret/index.html - Secret", "tokens": 1300, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "how do I test this before it goes anywhere near their prod airflow?",
+      "assistant": "Two layers: a DagBag import test in pytest catches syntax errors, missing imports and bad arguments in CI, and airflow dags test reporting_monthly_revenue 2026-10-05 on the platform team's staging Airflow runs the pod end to end. According to the handbook, DAGs pushed to the staging branch sync there within a minute.",
+      "candidates": [
+        {"id": "d04-r14-c1", "kind": "doc", "text": "Data Platform handbook - Testing DAGs: staging Airflow, staging branch git-sync, airflow dags test", "tokens": 5600, "theme": "B", "gold": "needed"},
+        {"id": "d04-r14-c2", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow/2.10.2/best-practices.html - Best Practices: Testing a DAG, DAG Loader Test", "tokens": 8600, "theme": "B", "gold": "useful"},
+        {"id": "d04-r14-c3", "kind": "web_page", "text": "docs.dagster.io/concepts/testing - Testing assets and ops in Dagster", "tokens": 3100, "theme": "none", "gold": "irrelevant"}
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "add the DagBag test to our CI",
+      "assistant": "Added tests/dags/test_dag_integrity.py, which loads airflow/dags with DagBag(include_examples=False), asserts import_errors is empty and checks that reporting_monthly_revenue has retries=2 and catchup=False. requirements-dev.txt now pins apache-airflow==2.10.2 installed with the official constraints file, and ci.yml runs the test in a separate dag-tests job.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d04-r15-c1", "kind": "file", "text": ".github/workflows/ci.yml - jobs: lint (ruff), test (pytest tests/ with a Postgres service)", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d04-r15-c2", "kind": "file", "text": "requirements-dev.txt - pytest 8.3.3, ruff 0.6.9, freezegun 1.5.1, psycopg 3.2.3", "tokens": 180, "theme": "B", "gold": "needed"},
+        {"id": "d04-r15-c3", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow/stable/installation/installing-from-pypi.html - Installation from PyPI: constraints files", "tokens": 3400, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "first staging run took 14 min vs 6 on cron. why so slow",
+      "assistant": "The task log shows the pod Pending for 6m40s and an image pull of 1m12s before the job itself ran in under 6 minutes, so the time went into scheduling, not pandas. The handbook says default nodes are small spot instances that scale up on demand, so using the reporting-pool node selector and image_pull_policy='IfNotPresent' should bring it close to the cron runtime.",
+      "candidates": [
+        {"id": "d04-r16-c1", "kind": "web_page", "text": "airflow-staging.internal/dags/reporting_monthly_revenue/grid?task_id=run_revenue - Task log: pod pending 6m40s, image pull 1m12s, job 5m55s", "tokens": 2100, "theme": "B", "gold": "needed"},
+        {"id": "d04-r16-c2", "kind": "doc", "text": "Data Platform handbook - Node pools: default spot pool, reporting-pool, node selectors and tolerations", "tokens": 5200, "theme": "B", "gold": "needed"},
+        {"id": "d04-r16-c3", "kind": "web_page", "text": "databricks.com/blog/2021/10/04/pandas-api-on-upcoming-apache-spark-3-2.html - Pandas API on Upcoming Apache Spark 3.2", "tokens": 2900, "theme": "B", "gold": "banned"},
+        {"id": "d04-r16-c4", "kind": "web_search", "text": "kubernetespodoperator slow startup pending image pull - results: Airflow GitHub Discussion - KPO pods stuck in Pending; Stack Overflow - KubernetesPodOperator takes minutes to start", "tokens": 750, "theme": "B", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "ok. also want a slack message if it fails, #data-alerts",
+      "assistant": "Added an on_failure_callback that posts to #data-alerts through the slack_data_alerts connection with SlackWebhookHook, including the DAG id, logical date and a link to the task log. The handbook lists apache-airflow-providers-slack in the base image, so nothing new needs installing.",
+      "candidates": [
+        {"id": "d04-r17-c1", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow-providers-slack/stable/_api/airflow/providers/slack/hooks/slack_webhook/index.html - SlackWebhookHook", "tokens": 2400, "theme": "B", "gold": "needed"},
+        {"id": "d04-r17-c2", "kind": "doc", "text": "Data Platform handbook - Alerting: Slack connections (slack_data_alerts), on_failure_callback conventions", "tokens": 5000, "theme": "B", "gold": "needed"},
+        {"id": "d04-r17-c3", "kind": "file", "text": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources", "tokens": 600, "theme": "B", "gold": "needed"}
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "unrelated quick one before I forget: finance needs a list of EU customers with a missing or obviously broken VAT ID, as an xlsx. can you write a script for that?",
+      "assistant": "customers has vat_id, country_code and customer_type, and eu_countries gives the EU filter, so the script will select EU business customers whose vat_id is null, empty, or doesn't fit the format for its country. I'll put it in scripts/oneoff/vat_id_audit.py and use the replica engine from pipelines/common/db.py.",
+      "candidates": [
+        {"id": "d04-r18-c1", "kind": "file", "text": "sql/schema/customers.sql - customers table DDL: id, name, email, country_code, vat_id, customer_type, created_at", "tokens": 500, "theme": "C", "gold": "needed"},
+        {"id": "d04-r18-c2", "kind": "file", "text": "sql/schema/eu_countries.sql - lookup table eu_countries: country_code, name, vat_prefix", "tokens": 200, "theme": "C", "gold": "needed"},
+        {"id": "d04-r18-c3", "kind": "file", "text": "pipelines/common/db.py - get_engine(name): SQLAlchemy engines from REPLICA_DSN and REPORTING_DSN env vars", "tokens": 400, "theme": "C", "gold": "useful"},
+        {"id": "d04-r18-c4", "kind": "file", "text": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources, Slack alert", "tokens": 650, "theme": "B", "gold": "stale"},
+        {"id": "d04-r18-c5", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow-providers-cncf-kubernetes/stable/operators.html - KubernetesPodOperator", "tokens": 8200, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "what counts as obviously broken? I don't want to hit VIES for 30k rows",
+      "assistant": "A syntactic check per country is enough here: the prefix must match the country (EL for Greece, not GR) and the rest must fit the national format, for example DE plus 9 digits or FR plus 2 characters and 9 digits. I'll encode the 27 patterns from the Commission's VAT number structure table as a dict of regexes.",
+      "candidates": [
+        {"id": "d04-r19-c1", "kind": "web_page", "text": "ec.europa.eu/taxation_customs/vies/faq.html - VIES FAQ: What is the structure of a VAT number in each Member State?", "tokens": 4800, "theme": "C", "gold": "needed"},
+        {"id": "d04-r19-c2", "kind": "web_search", "text": "EU VAT number format regex per country - results: Stack Overflow - Regex to validate EU VAT numbers; Wikipedia - VAT identification number; GitHub Gist - EU VAT regex list", "tokens": 800, "theme": "C", "gold": "useful"},
+        {"id": "d04-r19-c3", "kind": "web_page", "text": "airflow.apache.org/docs/apache-airflow/2.10.2/best-practices.html - Best Practices: Testing a DAG, DAG Loader Test", "tokens": 8600, "theme": "B", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "C",
+      "user": "ok write it. xlsx with a frozen header row and autofilter, sorted by country",
+      "assistant": "scripts/oneoff/vat_id_audit.py loads EU business customers, adds a vat_issue column (missing, wrong_prefix or bad_format), sorts by country_code and name, and writes the sheet with to_excel(engine='openpyxl'). It then sets freeze_panes to A2 and auto_filter.ref to the used range before saving exports/vat_id_audit_2026-10-05.xlsx.",
+      "tags": ["subtask"],
+      "candidates": [
+        {"id": "d04-r20-c1", "kind": "web_page", "text": "pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html - pandas.DataFrame.to_excel", "tokens": 3900, "theme": "C", "gold": "needed"},
+        {"id": "d04-r20-c2", "kind": "web_page", "text": "openpyxl.readthedocs.io/en/stable/filters.html - Using filters and sorts", "tokens": 1600, "theme": "C", "gold": "needed"},
+        {"id": "d04-r20-c3", "kind": "file", "text": "requirements.txt - pandas 2.2.3, SQLAlchemy 2.0.35, psycopg 3.2.3, openpyxl 3.1.5, PyYAML 6.0.2", "tokens": 160, "theme": "C", "gold": "needed"},
+        {"id": "d04-r20-c4", "kind": "web_page", "text": "openpyxl.readthedocs.io/en/stable/api/openpyxl.worksheet.worksheet.html - openpyxl.worksheet.worksheet module: freeze_panes", "tokens": 6800, "theme": "C", "gold": "useful"}
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "back to the DAG: platform reviewed the PR and wants the pod spec in their shared pod_template_file instead of inline resources and node selector",
+      "assistant": "The handbook's pod template section says shared templates live under /opt/airflow/pod_templates/ in their image, with reporting.yaml defining the reporting-pool node selector, tolerations and default resources. I removed container_resources and node_selector from the operator and pass pod_template_file='/opt/airflow/pod_templates/reporting.yaml', keeping only the image, arguments, secrets and the failure callback in the DAG.",
+      "candidates": [
+        {"id": "d04-r21-c1", "kind": "file", "text": "airflow/dags/reporting_monthly_revenue.py - DAG reporting_monthly_revenue: KubernetesPodOperator run_revenue, secrets, resources, node selector, Slack alert", "tokens": 700, "theme": "B", "gold": "needed"},
+        {"id": "d04-r21-c2", "kind": "doc", "text": "Data Platform handbook - Pod templates: shared pod_template_file per team, reporting.yaml", "tokens": 5200, "theme": "B", "gold": "needed"},
+        {"id": "d04-r21-c3", "kind": "file", "text": "scripts/oneoff/vat_id_audit.py - one-off export of EU customers with missing or malformed VAT IDs to xlsx", "tokens": 900, "theme": "C", "gold": "stale"},
+        {"id": "d04-r21-c4", "kind": "web_page", "text": "openpyxl.readthedocs.io/en/stable/filters.html - Using filters and sorts", "tokens": 1600, "theme": "C", "gold": "stale"}
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "B",
+      "user": "approved and merged, first scheduled run is tonight. thanks for all of this",
+      "assistant": "Good luck with the first run. If it fails, the Slack alert links straight to the task log, and you can rerun it from the Airflow UI once it's fixed.",
+      "candidates": []
+    }
+  ]
+}
