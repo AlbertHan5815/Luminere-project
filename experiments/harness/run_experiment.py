@@ -289,9 +289,20 @@ def replay_c3(
     cfg: dict,
     dest: Path,
     drop_noise: bool = False,
+    gate_config: dict | None = None,
+    write_artifacts: bool = True,
 ) -> list[dict]:
+    """Replay one dialogue through the skill.
+
+    ``gate_config`` is written to ``data/gate_config.json`` after reset.
+    None, or a document whose version is ``v1``, keeps the v1 path.
+    A ``v2`` document selects the v2 rules. ``write_artifacts`` defaults to
+    the historical ledger files; tuning can turn that off.
+    """
     data_dir = dest / "data"
     reset_c3(data_dir)
+    if gate_config is not None:
+        C.save_json(data_dir / "gate_config.json", gate_config)
     rounds_out = []
     for rnd in dialogue["rounds"]:
         t0 = time.perf_counter()
@@ -369,10 +380,11 @@ def replay_c3(
                 "fetches": fetched,
             }
         )
-    VS.write_stream(data_dir, dest / "stream.html", title=dialogue["title"])
-    metrics = RG.metrics(data_dir)
-    (dest / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
-    (dest / "gate_rounds.json").write_text(json.dumps(rounds_out, indent=2) + "\n", encoding="utf-8")
+    if write_artifacts:
+        VS.write_stream(data_dir, dest / "stream.html", title=dialogue["title"])
+        metrics = RG.metrics(data_dir)
+        (dest / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+        (dest / "gate_rounds.json").write_text(json.dumps(rounds_out, indent=2) + "\n", encoding="utf-8")
     return rounds_out
 
 

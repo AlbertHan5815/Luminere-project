@@ -20,6 +20,155 @@ def _abandoned_ids(themes: dict, memory: dict) -> set[str]:
     return ids
 
 
+def _gate_candidate_v2(
+    d: Path,
+    text: str,
+    tokens_proposed: int | None,
+    scorer: str | None,
+    theme_id: str | None,
+    path: str | None,
+    config: dict,
+) -> dict:
+    """v2 decisions: rank does not scale the score; demotion uses a stale margin.
+
+    With themes off, only keyword blocks, length, budget, and redundancy apply.
+    Everything else is kept.
+    """
+    started = time.perf_counter()
+    keywords = C.load_keywords(d)
+    themes = C.load_themes(d)
+    memory = C.load_memory(d)
+    scorer = scorer or memory.get("scorer") or "lexical"
+    use_keywords = bool(config.get("use_keywords", True))
+    use_themes = bool(config.get("use_themes", True))
+    tokens_proposed = tokens_proposed if tokens_proposed is not None else C.estimate_tokens(text)
+    hits = C.keyword_hits(text, keywords) if use_keywords else []
+    block_hits = [h for h in hits if h["kind"] == "block"]
+    allow_hits = [h for h in hits if h["kind"] == "allow"]
+    ranked = C.rank_themes(themes, keywords, memory.get("rank_weights"), config) if use_themes else []
+    score, meta = C.score_snippet(text, ranked, keywords, scorer, config)
+
+    if use_themes:
+        chosen_id = theme_id or meta.get("theme_id")
+        theme = next((t for t in ranked if t.get("id") == chosen_id), None)
+        if theme is None and ranked:
+            theme = ranked[0]
+            chosen_id = theme["id"]
+        priority = int((theme or {}).get("priority") or meta.get("priority") or 1)
+    else:
+        chosen_id = None
+        theme = None
+        priority = 1
+
+    tau = float(config.get("tau", C.DEFAULT_TAU["lexical"]))
+    length_limit = int(config.get("length_limit", C.MAX_SNIPPET_TOKENS))
+    budget_total = float(config.get("budget", C.DEFAULT_BUDGET))
+    memory["working"]["budget_total"] = budget_total
+
+    decision = "keep"
+    reason = f"score {score:.2f} ≥ τ {tau:.2f}"
+    color = "green"
+    stale_node = None
+    if use_themes:
+        margin = float(config.get("stale_margin", 0.18))
+        demoted = [node for node in ranked if node.get("demoted")]
+        active = [node for node in ranked if not node.get("demoted")]
+        if demoted and active:
+            cand_tokens = C.v2_content_tokens(text)
+            best_dem = -1.0
+            best_dem_node = None
+            for node in demoted:
+                sim = C.overlap_coefficient(cand_tokens, C.theme_profile_tokens(node))
+                if sim > best_dem:
+                    best_dem = sim
+                    best_dem_node = node
+            best_act = max(
+                C.overlap_coefficient(cand_tokens, C.theme_profile_tokens(node)) for node in active
+            )
+            if best_dem_node is not None and best_dem >= best_act + margin:
+                stale_node = best_dem_node
+
+    if block_hits:
+        decision, color = "block", "red"
+        reason = f"blocked keyword: {block_hits[0]['term']}"
+    elif stale_node is not None:
+        decision, color = "block", "red"
+        reason = f"demoted after shift: {stale_node.get('label')}"
+        chosen_id = stale_node.get("id")
+        theme = stale_node
+        priority = int(stale_node.get("priority") or 1)
+    else:
+        redundant = False
+        for frag in memory["working"].get("green_fragments") or []:
+            if C.jaccard(C.tokenize(text), C.tokenize(frag.get("text") or "")) >= C.REDUNDANT_JACCARD:
+                decision, color = "skip", "grey"
+                reason = "redundant with kept fragment"
+                redundant = True
+                break
+        if not redundant:
+            if tokens_proposed > length_limit:
+                decision, color = "skip", "grey"
+                reason = f"too long ({tokens_proposed} tokens)"
+            elif use_themes and score < tau:
+                decision, color = "skip", "grey"
+                reason = f"score {score:.2f} < τ {tau:.2f}"
+            else:
+                used = memory["working"].setdefault("budget_used", {"1": 0, "2": 0, "3": 0})
+                if use_themes:
+                    raw_share = (theme or {}).get("budget_share")
+                    share = float(raw_share) if raw_share is not None else 0.0
+                else:
+                    share = 1.0
+                cap = budget_total * share
+                already = int(used.get(str(min(priority, 3)), 0))
+                if already + tokens_proposed > cap and already > 0:
+                    decision, color = "skip", "grey"
+                    reason = f"budget exhausted for P{priority}"
+                elif not use_themes:
+                    reason = "kept (themes off)"
+
+    tokens_kept = tokens_proposed if decision == "keep" else 0
+    if decision == "keep":
+        used = memory["working"].setdefault("budget_used", {"1": 0, "2": 0, "3": 0})
+        key = str(min(priority, 3))
+        used[key] = int(used.get(key, 0)) + tokens_kept
+        memory["working"].setdefault("green_fragments", []).append(
+            {
+                "text": text,
+                "theme_id": chosen_id,
+                "tokens_kept": tokens_kept,
+            }
+        )
+
+    event = {
+        "t": int(themes.get("turn") or 0),
+        "text": text,
+        "path": path,
+        "theme_id": chosen_id,
+        "theme": (theme or {}).get("label"),
+        "priority": priority,
+        "bullet": f"P{priority}",
+        "score": round(score, 4),
+        "tau": tau,
+        "scorer": scorer,
+        "encoder": meta.get("encoder"),
+        "decision": decision,
+        "reason": reason,
+        "color": color,
+        "tokens_proposed": tokens_proposed,
+        "tokens_kept": tokens_kept,
+        "allow_hits": allow_hits,
+        "block_hits": block_hits,
+        "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+        "incoming_table": TP.incoming_table(
+            ranked, [{"text": text, "theme_id": chosen_id}]
+        ),
+    }
+    C.append_jsonl(C.path_events(d), event)
+    C.save_json(C.path_memory(d), memory)
+    return event
+
+
 def gate_candidate(
     d: Path,
     text: str,
@@ -28,6 +177,11 @@ def gate_candidate(
     theme_id: str | None = None,
     path: str | None = None,
 ) -> dict:
+    config = C.load_gate_config(d)
+    if C.is_v2(config):
+        return _gate_candidate_v2(
+            d, text, tokens_proposed, scorer, theme_id, path, config or {}
+        )
     started = time.perf_counter()
     keywords = C.load_keywords(d)
     themes = C.load_themes(d)

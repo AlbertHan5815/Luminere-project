@@ -119,7 +119,108 @@ def apply_shift(themes: dict, memory: dict, old_p1: dict, new_node: dict, turn: 
     return red_events
 
 
+def _update_themes_off(d: Path, text: str, scorer: str | None, config: dict) -> dict:
+    """Keyword, length, budget, and redundancy only. No theme graph and no shift."""
+    themes = C.load_themes(d)
+    memory = C.load_memory(d)
+    scorer = scorer or memory.get("scorer") or "lexical"
+    turn = int(themes.get("turn") or 0) + 1
+    themes["turn"] = turn
+    memory["last_turn_text"] = text
+    memory["working"]["budget_total"] = float(config.get("budget", C.DEFAULT_BUDGET))
+    memory["working"]["budget_used"] = {"1": 0, "2": 0, "3": 0}
+    if "tau" in config and config["tau"] is not None:
+        memory.setdefault("tau", dict(C.DEFAULT_TAU))
+        memory["tau"]["lexical"] = float(config["tau"])
+    C.save_json(C.path_themes(d), themes)
+    C.save_json(C.path_memory(d), memory)
+    return {
+        "turn": turn,
+        "shift": {"detected": False, "reason": "themes off"},
+        "candidates": [],
+        "attached": [],
+        "ranked": [],
+        "clarify": None,
+        "abandoned_events": [],
+        "scorer": scorer,
+    }
+
+
+def _update_from_turn_v2(d: Path, text: str, scorer: str | None, config: dict) -> dict:
+    """v2 turn: cue-plus-distance shift demotes P1 and does not pin or abandon."""
+    if not bool(config.get("use_themes", True)):
+        return _update_themes_off(d, text, scorer, config)
+    themes = C.load_themes(d)
+    memory = C.load_memory(d)
+    keywords = C.load_keywords(d)
+    scorer = scorer or memory.get("scorer") or "lexical"
+    turn = int(themes.get("turn") or 0) + 1
+    themes["turn"] = turn
+    memory["last_turn_text"] = text
+    memory["working"]["budget_total"] = float(config.get("budget", C.DEFAULT_BUDGET))
+    if "tau" in config and config["tau"] is not None:
+        memory.setdefault("tau", dict(C.DEFAULT_TAU))
+        memory["tau"]["lexical"] = float(config["tau"])
+
+    ranked_before = C.rank_themes(themes, keywords, memory.get("rank_weights"), config)
+    p1 = None
+    if ranked_before:
+        p1 = next((n for n in themes["nodes"] if n["id"] == ranked_before[0]["id"]), None)
+    labels = C.extract_theme_candidates(text)
+    shift = C.detect_shift(text, p1, labels, scorer, config)
+
+    freeze_ids = {p1["id"]} if shift["detected"] and p1 is not None else set()
+    attached = []
+    for label in labels:
+        node, how, sim = _attach_or_open(themes, label, turn, scorer)
+        if node["id"] in freeze_ids:
+            node["demoted"] = True
+        else:
+            node["demoted"] = False
+            C.add_profile_tokens(node, text)
+        node["confidence"] = round(max(float(node.get("confidence") or 0), sim, 0.4), 4)
+        attached.append(
+            {"id": node["id"], "label": node["label"], "how": how, "similarity": round(sim, 4)}
+        )
+
+    if shift["detected"] and p1 is not None:
+        old = next((n for n in themes["nodes"] if n["id"] == p1["id"]), None)
+        if old is not None:
+            old["demoted"] = True
+
+    ranked = C.rank_themes(themes, keywords, memory.get("rank_weights"), config)
+    keep_n = 1 if config.get("single_label") else 3
+    memory["working"]["theme_ids"] = [n["id"] for n in ranked[:keep_n]]
+    memory["last_p1_id"] = ranked[0]["id"] if ranked else None
+    memory["working"]["budget_used"] = {"1": 0, "2": 0, "3": 0}
+
+    best_conf = max((n.get("confidence") or 0) for n in ranked[:3]) if ranked else 0.0
+    clarify = None
+    if best_conf < float(memory.get("clarify_tau") or C.CLARIFY_TAU) or not ranked:
+        clarify = {
+            "ask": True,
+            "question": "Which theme should stay P1 for the next fetches?",
+            "confidence": round(best_conf, 4),
+        }
+
+    C.save_json(C.path_themes(d), themes)
+    C.save_json(C.path_memory(d), memory)
+    return {
+        "turn": turn,
+        "shift": shift,
+        "candidates": labels,
+        "attached": attached,
+        "ranked": ranked,
+        "clarify": clarify,
+        "abandoned_events": [],
+        "scorer": scorer,
+    }
+
+
 def update_from_turn(d: Path, text: str, scorer: str | None = None) -> dict:
+    config = C.load_gate_config(d)
+    if C.is_v2(config):
+        return _update_from_turn_v2(d, text, scorer, config or {})
     themes = C.load_themes(d)
     memory = C.load_memory(d)
     keywords = C.load_keywords(d)

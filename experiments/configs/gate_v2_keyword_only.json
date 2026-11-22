@@ -1,0 +1,10 @@
+{
+  "version": "v2",
+  "tau": 0.15,
+  "length_limit": 8000,
+  "budget": 16000,
+  "stale_margin": 0.05,
+  "use_keywords": true,
+  "use_themes": false,
+  "single_label": false
+}

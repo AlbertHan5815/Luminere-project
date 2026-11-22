@@ -307,6 +307,164 @@ def lexical_overlap(text: str, label: str) -> float:
     return jaccard(content_tokens(text), content_tokens(label))
 
 
+def path_gate_config(d: Path) -> Path:
+    return d / "gate_config.json"
+
+
+def load_gate_config(d: Path) -> dict[str, Any] | None:
+    """Return gate_config.json, or None when the file is missing.
+
+    A missing file and ``version`` ``v1`` both take the v1 code path.
+    Only ``version`` ``v2`` changes scoring, shift, or stale rules.
+    """
+    path = path_gate_config(d)
+    if not path.exists() or path.stat().st_size == 0:
+        return None
+    data = load_json(path, None)
+    if not isinstance(data, dict):
+        return None
+    return data
+
+
+def is_v2(config: dict[str, Any] | None) -> bool:
+    return isinstance(config, dict) and str(config.get("version") or "") == "v2"
+
+
+_CAMEL_BOUNDARY = re.compile(r"([a-z0-9])([A-Z])")
+_CAMEL_ACRONYM = re.compile(r"([A-Z]+)([A-Z][a-z])")
+_IDENT_DELIMS = re.compile(r"[/\\._\-]+")
+
+
+def split_identifier_tokens(text: str) -> list[str]:
+    """Split on slash, dot, underscore, hyphen, and camelCase. v2 only."""
+    if not text:
+        return []
+    spaced = _CAMEL_ACRONYM.sub(r"\1 \2", _CAMEL_BOUNDARY.sub(r"\1 \2", text))
+    tokens: list[str] = []
+    for part in _IDENT_DELIMS.split(spaced):
+        tokens.extend(re.findall(r"[A-Za-z][A-Za-z0-9]*", part))
+    return [tok.lower() for tok in tokens]
+
+
+def v2_content_tokens(text: str) -> list[str]:
+    return [tok for tok in split_identifier_tokens(text) if len(tok) >= 2 and tok not in STOP]
+
+
+def overlap_coefficient(a: Iterable[str], b: Iterable[str]) -> float:
+    """Length-robust overlap |A∩B| / min(|A|, |B|)."""
+    sa, sb = set(a), set(b)
+    if not sa or not sb:
+        return 0.0
+    return len(sa & sb) / float(min(len(sa), len(sb)))
+
+
+def theme_profile_tokens(node: dict[str, Any]) -> list[str]:
+    """Content tokens of user turns attached to the theme, plus the label."""
+    seen: set[str] = set()
+    out: list[str] = []
+    stored = list(node.get("profile_tokens") or [])
+    label_tokens = v2_content_tokens(node.get("label") or "")
+    for tok in stored + label_tokens:
+        if tok not in seen:
+            seen.add(tok)
+            out.append(tok)
+    return out
+
+
+def add_profile_tokens(node: dict[str, Any], turn_text: str) -> None:
+    seen = set(node.get("profile_tokens") or [])
+    merged = list(node.get("profile_tokens") or [])
+    for tok in v2_content_tokens(node.get("label") or "") + v2_content_tokens(turn_text or ""):
+        if tok not in seen:
+            seen.add(tok)
+            merged.append(tok)
+    node["profile_tokens"] = merged
+
+
+def _score_snippet_v2(
+    text: str,
+    ranked_themes: list[dict[str, Any]],
+    keywords: dict[str, Any],
+    scorer: str,
+    config: dict[str, Any],
+) -> tuple[float, dict[str, Any]]:
+    """Best unweighted overlap against live theme profiles, then the v1 mixer.
+
+    Rank does not multiply the similarity. ``scorer`` is ignored: v2 has no
+    embedding condition.
+    """
+    del scorer
+    use_keywords = bool(config.get("use_keywords", True))
+    if use_keywords:
+        hits = keyword_hits(text, keywords)
+        allow_boost = 1.0 if any(h["kind"] == "allow" for h in hits) else 0.0
+    else:
+        allow_boost = 0.0
+    themes = ranked_themes[:1] if config.get("single_label") else list(ranked_themes)
+    cand = v2_content_tokens(text)
+    best = 0.0
+    best_theme = None
+    details: list[dict[str, Any]] = []
+    for index, theme in enumerate(themes):
+        priority = int(theme.get("priority") or (index + 1))
+        sim = overlap_coefficient(cand, theme_profile_tokens(theme))
+        details.append(
+            {
+                "theme_id": theme.get("id"),
+                "priority": priority,
+                "similarity": round(sim, 4),
+                "weighted": round(sim, 4),
+            }
+        )
+        if sim > best:
+            best = sim
+            best_theme = theme
+    combined = min(1.0, 0.65 * best + 0.35 * allow_boost)
+    meta = {
+        "best": round(best, 4),
+        "allow_boost": round(allow_boost, 4),
+        "theme_id": (best_theme or {}).get("id"),
+        "theme_label": (best_theme or {}).get("label"),
+        "priority": next(
+            (d["priority"] for d in details if d["theme_id"] == (best_theme or {}).get("id")),
+            1 if details else 3,
+        ),
+        "per_theme": details,
+        "encoder": "overlap-coefficient",
+    }
+    return combined, meta
+
+
+def _detect_shift_v2(
+    turn_text: str,
+    p1: dict[str, Any] | None,
+    new_labels: list[str],
+) -> dict[str, Any]:
+    """Shift only when a cue coincides with a distance signal.
+
+    Distance alone (far from P1 and closer to a new label) does not shift.
+    """
+    if not p1:
+        return {"detected": False, "reason": "no current P1"}
+    turn_tokens = v2_content_tokens(turn_text)
+    drop = overlap_coefficient(turn_tokens, theme_profile_tokens(p1))
+    new_sims = [
+        overlap_coefficient(turn_tokens, v2_content_tokens(label)) for label in new_labels
+    ] or [0.0]
+    best_new = max(new_sims)
+    cue = bool(SHIFT_CUES.search(turn_text or ""))
+    far_from_p1 = drop < SHIFT_COSINE
+    closer_to_new = best_new > drop + 0.08
+    detected = bool(cue and (far_from_p1 or closer_to_new))
+    return {
+        "detected": detected,
+        "cue": cue,
+        "p1_similarity": round(drop, 4),
+        "new_similarity": round(best_new, 4),
+        "reason": "shift cue and topic change" if detected else "no shift",
+    }
+
+
 def ranked_weight(priority: int) -> float:
     if priority <= 1:
         return 1.0
@@ -322,7 +480,10 @@ def score_snippet(
     ranked_themes: list[dict[str, Any]],
     keywords: dict[str, Any],
     scorer: str,
+    config: dict[str, Any] | None = None,
 ) -> tuple[float, dict[str, Any]]:
+    if is_v2(config):
+        return _score_snippet_v2(text, ranked_themes, keywords, scorer, config or {})
     hits = keyword_hits(text, keywords)
     allow_hits = [h for h in hits if h["kind"] == "allow"]
     allow_boost = min(1.0, 1.0 if allow_hits else 0.0)
@@ -436,6 +597,7 @@ def rank_themes(
     themes: dict[str, Any],
     keywords: dict[str, Any],
     weights: dict[str, float] | None = None,
+    config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     weights = weights or RANK_WEIGHTS
     turn = int(themes.get("turn") or 1)
@@ -450,6 +612,9 @@ def rank_themes(
         unfinished = 1.0 if node.get("unfinished", True) else 0.0
         allow_s = allow_hit_score(node.get("label") or "", keywords)
         penalty = block_penalty_score(node.get("label") or "", keywords)
+        if is_v2(config) and not bool(config.get("use_keywords", True)):
+            allow_s = 0.0
+            penalty = 0.0
         score = (
             weights["recency"] * rec
             + weights["emphasis"] * emp
@@ -460,7 +625,16 @@ def rank_themes(
         row = dict(node)
         row["rank_score"] = round(score, 4)
         scored.append(row)
-    scored.sort(key=lambda n: (-n["rank_score"], n.get("id") or ""))
+    if is_v2(config):
+        scored.sort(
+            key=lambda n: (
+                1 if n.get("demoted") else 0,
+                -n["rank_score"],
+                n.get("id") or "",
+            )
+        )
+    else:
+        scored.sort(key=lambda n: (-n["rank_score"], n.get("id") or ""))
     total = sum(BUDGET_SHARES[i] for i in range(min(3, len(scored)))) or 1.0
     for index, row in enumerate(scored):
         row["priority"] = index + 1
@@ -469,6 +643,10 @@ def rank_themes(
             row["budget_share"] = round(BUDGET_SHARES[index] / total, 4)
         else:
             row["budget_share"] = 0.0
+    if is_v2(config) and config.get("single_label"):
+        for index, row in enumerate(scored):
+            if index != 0:
+                row["budget_share"] = 0.0
     return scored
 
 
@@ -477,7 +655,10 @@ def detect_shift(
     p1: dict[str, Any] | None,
     new_labels: list[str],
     scorer: str,
+    config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if is_v2(config):
+        return _detect_shift_v2(turn_text, p1, new_labels)
     if not p1:
         return {"detected": False, "reason": "no current P1"}
     p1_label = p1.get("label") or ""
