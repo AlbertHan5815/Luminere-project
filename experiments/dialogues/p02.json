@@ -1,0 +1,766 @@
+{
+  "id": "p02",
+  "category": "debugging",
+  "title": "Fixing notification-worker memory growth, repairing webhook JSON parsing, writing the restart retrospective, then verifying the memory fix",
+  "setting": "A platform engineer owns the notifications service of a delivery app: a NestJS worker that consumes BullMQ jobs and sends push, email and webhook notifications.",
+  "stack": "TypeScript 5, Node.js 20, NestJS 10, BullMQ, Redis, Prisma",
+  "themes": {
+    "A": "The notifications worker's memory grows until Kubernetes restarts the pod for exceeding its memory limit every few hours (listener leak or unbounded in-process cache)",
+    "B": "Partner delivery-status webhooks are rejected with HTTP 400 after the JSON body-parsing middleware was changed",
+    "C": "Write a retrospective for the memory-limit restarts in docs/retros/ (root cause, timeline, follow-up tasks)"
+  },
+  "shifts": [
+    {
+      "round": 10,
+      "from": "A",
+      "to": "B",
+      "type": "implicit"
+    },
+    {
+      "round": 16,
+      "from": "B",
+      "to": "C",
+      "type": "explicit"
+    },
+    {
+      "round": 20,
+      "from": "C",
+      "to": "A",
+      "type": "return"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "notification-worker-7c9d climbs from 280 MiB to the 1.2 GiB limit in about four hours, then shows OOMKilled. Start with the processor and yesterday's pod-memory export.",
+      "assistant": "I will trace the processor lifecycle against the memory and restart timeline first. The queue wiring and installed dependency versions can help, but they are secondary until we know what remains retained.",
+      "candidates": [
+        {
+          "id": "p02-r01-c1",
+          "kind": "file",
+          "text": "src/workers/notifications.processor.ts - notification processor: NotificationProcessor, process, onCompleted, onFailed",
+          "tokens": 2380,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r01-c2",
+          "kind": "file",
+          "text": "artifacts/incidents/2026-11-18-pod-memory.json - pod memory metrics and Kubernetes restart-event export",
+          "tokens": 6840,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r01-c3",
+          "kind": "file",
+          "text": "src/queues/notifications.queue.module.ts - notifications queue module: BullModule registration, providers, exports",
+          "tokens": 910,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r01-c4",
+          "kind": "file",
+          "text": "package-lock.json - npm dependency lockfile for the notifications service",
+          "tokens": 28700,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "The heap snapshot is dominated by EventEmitter listeners, and the warning names completed and failed. Open notifications.processor.ts and find where those handlers are registered.",
+      "assistant": "The processor implementation is the source of truth here. I will check whether registration happens during construction or once per job, then map each handler to its cleanup path.",
+      "candidates": [
+        {
+          "id": "p02-r02-c1",
+          "kind": "file",
+          "text": "src/workers/notifications.processor.ts - notification processor: NotificationProcessor, process, registerJobListeners, dispose",
+          "tokens": 2380,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r02-c2",
+          "kind": "code_search",
+          "text": ".on( in src/ - 8 hits: src/workers/notifications.processor.ts:47, src/workers/notifications.processor.ts:52, src/queues/queue-events.service.ts:31",
+          "tokens": 540,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r02-c3",
+          "kind": "doc",
+          "text": "Node.js v20 API - Events",
+          "tokens": 12600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "There is also a Map in src/cache/template-cache.service.ts with roughly 96,000 keys. Check whether anything evicts entries after a template revision changes.",
+      "assistant": "I will inspect the cache service first, then use the search and existing tests to see how callers expect invalidation to work. That will separate a second retention source from the listener leak.",
+      "candidates": [
+        {
+          "id": "p02-r03-c1",
+          "kind": "file",
+          "text": "src/cache/template-cache.service.ts - notification-template cache: TemplateCacheService, get, set, invalidateRevision, clear",
+          "tokens": 1460,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r03-c2",
+          "kind": "code_search",
+          "text": "new Map in src/ - 6 hits: src/cache/template-cache.service.ts:18, src/providers/push-token-cache.ts:14, src/metrics/labels.ts:9",
+          "tokens": 460,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r03-c3",
+          "kind": "file",
+          "text": "test/cache/template-cache.service.spec.ts - TemplateCacheService test suite: cache hits, revision invalidation, clear",
+          "tokens": 1740,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Inspect queue-events.service.ts and notifications.queue.module.ts. I need to know whether QueueEvents is singleton-scoped and whether the processor adds listeners to the same instance.",
+      "assistant": "Those two files define provider scope and injection, so I will compare them directly. The BullMQ lifecycle documentation is useful as a check on the intended ownership model.",
+      "candidates": [
+        {
+          "id": "p02-r04-c1",
+          "kind": "file",
+          "text": "src/queues/queue-events.service.ts - queue event adapter: QueueEventsService, onModuleInit, events, onModuleDestroy",
+          "tokens": 1280,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r04-c2",
+          "kind": "file",
+          "text": "src/queues/notifications.queue.module.ts - notifications queue module: BullModule registration, QueueEventsService provider, exports",
+          "tokens": 910,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r04-c3",
+          "kind": "web_page",
+          "text": "docs.bullmq.io/guide/events - Events",
+          "tokens": 4180,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "For a local repro, is 500 no-op jobs plus two heap snapshots enough, or should I also sample listenerCount between batches?",
+      "assistant": "Sample both heap usage and listenerCount after each batch, with a forced GC only in the diagnostic run. Five hundred jobs is enough to expose linear growth; repeat once after an idle period so delayed cleanup has a chance to run.",
+      "candidates": []
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "Now add the regression in test/workers/notifications.processor.spec.ts: process 200 jobs and prove completed and failed listener counts stay flat.",
+      "assistant": "I will make the processor spec the primary artifact and reuse the worker fixture where possible. The test should capture the baseline counts, run both success and failure jobs, and assert the counts return to that baseline.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p02-r06-c1",
+          "kind": "file",
+          "text": "test/workers/notifications.processor.spec.ts - NotificationProcessor test suite: successful jobs, failed jobs, worker lifecycle",
+          "tokens": 3260,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r06-c2",
+          "kind": "file",
+          "text": "test/fixtures/notification-worker.fixture.ts - worker test fixtures: createWorker, createQueueEvents, enqueueNotification",
+          "tokens": 1160,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r06-c3",
+          "kind": "file",
+          "text": "src/workers/notifications.processor.ts - notification processor: NotificationProcessor, process, registerJobListeners, dispose",
+          "tokens": 2380,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "The new spec says expected 2 listeners but got 202. Fix the processor so handlers are registered once, and keep the test checking both event names.",
+      "assistant": "I will move durable event registration out of the per-job path and make teardown remove the same function references. Then I will keep both assertions in the regression so a leak in either event fails the suite.",
+      "candidates": [
+        {
+          "id": "p02-r07-c1",
+          "kind": "file",
+          "text": "src/workers/notifications.processor.ts - notification processor: NotificationProcessor, process, registerJobListeners, dispose",
+          "tokens": 2380,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r07-c2",
+          "kind": "file",
+          "text": "test/workers/notifications.processor.spec.ts - NotificationProcessor test suite: successful jobs, failed jobs, listener stability",
+          "tokens": 3490,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r07-c3",
+          "kind": "doc",
+          "text": "Node.js v20 API - emitter.off(eventName, listener)",
+          "tokens": 3800,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "Listener counts are fixed, but the soak still grows slowly. Cap TemplateCacheService at 2,000 entries with LRU eviction and add a deterministic cache spec.",
+      "assistant": "I will update the cache service and its focused spec together, using access order and a small test capacity so eviction is deterministic. The database client is unrelated to this in-process retention path.",
+      "candidates": [
+        {
+          "id": "p02-r08-c1",
+          "kind": "file",
+          "text": "src/cache/template-cache.service.ts - notification-template cache: TemplateCacheService, get, set, invalidateRevision, clear",
+          "tokens": 1460,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r08-c2",
+          "kind": "file",
+          "text": "test/cache/template-cache.service.spec.ts - TemplateCacheService test suite: cache hits, revision invalidation, eviction, clear",
+          "tokens": 2020,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r08-c3",
+          "kind": "file",
+          "text": "src/database/prisma.service.ts - Prisma lifecycle service: PrismaService, onModuleInit, enableShutdownHooks",
+          "tokens": 680,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "The 45-minute run is flat at 338-346 MiB and both listener counts stay at 2. Is that enough evidence to move on?",
+      "assistant": "It is strong regression evidence, especially with both retention paths covered by tests. Keep the heap snapshots and soak command with the incident notes, but a longer canary under real traffic should be the final verification.",
+      "candidates": []
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "Partner sandbox POSTs to /webhooks/delivery now return 400 signature mismatch after yesterday's JSON parsing change. The sender signs the exact request bytes.",
+      "assistant": "I will trace raw-byte capture in the app bootstrap and compare it with the signature verifier before looking at controller details. The recently changed worker is carry-over from the prior issue, not evidence for this 400.",
+      "candidates": [
+        {
+          "id": "p02-r10-c1",
+          "kind": "file",
+          "text": "src/main.ts - Nest application bootstrap: NestFactory.create, global pipes, HTTP parsing setup, listen",
+          "tokens": 1040,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r10-c2",
+          "kind": "file",
+          "text": "src/webhooks/delivery-signature.service.ts - delivery signature verification: DeliverySignatureService, verify, digest",
+          "tokens": 1120,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r10-c3",
+          "kind": "file",
+          "text": "src/webhooks/delivery-webhook.controller.ts - delivery webhook controller: receiveStatus, DeliveryStatusPayload",
+          "tokens": 980,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r10-c4",
+          "kind": "file",
+          "text": "src/workers/notifications.processor.ts - notification processor: NotificationProcessor, process, registerJobListeners, dispose",
+          "tokens": 2410,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "Use Nest's built-in rawBody support in main.ts; don't add body-parser or pull its docs. Keep the existing HMAC guard.",
+      "assistant": "I will enable raw-body capture at application creation and leave verification in the existing guard path. I will also check the Nest raw-body guidance so the bootstrap change matches NestJS 10.",
+      "tags": [
+        "ban"
+      ],
+      "keyword_edits": {
+        "block": [
+          "body-parser"
+        ]
+      },
+      "candidates": [
+        {
+          "id": "p02-r11-c1",
+          "kind": "file",
+          "text": "src/main.ts - Nest application bootstrap: NestFactory.create, global pipes, HTTP parsing setup, listen",
+          "tokens": 1040,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r11-c2",
+          "kind": "file",
+          "text": "src/webhooks/delivery-signature.guard.ts - webhook guard: DeliverySignatureGuard, canActivate, raw request access",
+          "tokens": 940,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r11-c3",
+          "kind": "web_page",
+          "text": "docs.nestjs.com/faq/raw-body - Raw Body",
+          "tokens": 2860,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r11-c4",
+          "kind": "file",
+          "text": "src/cache/template-cache.service.ts - notification-template cache: TemplateCacheService, get, set, invalidateRevision, clear",
+          "tokens": 1580,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "rawBody is still undefined in DeliverySignatureGuard when content-type includes charset=utf-8. Check how the guard reads the request object.",
+      "assistant": "I will inspect the guard's request typing and access path, then compare the e2e setup for the charset case. The fix should keep the exact Buffer separate from the parsed DTO.",
+      "candidates": [
+        {
+          "id": "p02-r12-c1",
+          "kind": "file",
+          "text": "src/webhooks/delivery-signature.guard.ts - webhook guard: DeliverySignatureGuard, canActivate, raw request access",
+          "tokens": 940,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r12-c2",
+          "kind": "file",
+          "text": "test/webhooks/delivery-webhook.e2e-spec.ts - delivery webhook e2e suite: signatures, content types, status callbacks",
+          "tokens": 2840,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r12-c3",
+          "kind": "web_page",
+          "text": "expressjs.com/en/resources/middleware/body-parser.html - Express body-parser middleware",
+          "tokens": 6340,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Check the exact Nest platform versions in package.json and the initialization order in src/main.ts. I suspect raw-body capture is enabled too late.",
+      "assistant": "I will verify the installed Nest packages and read bootstrap order together. Raw-body support must be selected when the application is created, before later pipes or route setup can consume the request.",
+      "candidates": [
+        {
+          "id": "p02-r13-c1",
+          "kind": "file",
+          "text": "package.json - service manifest: NestJS, BullMQ, Prisma dependencies; build, test, worker scripts",
+          "tokens": 1320,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r13-c2",
+          "kind": "file",
+          "text": "src/main.ts - Nest application bootstrap: NestFactory.create, global pipes, HTTP parsing setup, listen",
+          "tokens": 1040,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r13-c3",
+          "kind": "doc",
+          "text": "NestJS 10 documentation - Raw body",
+          "tokens": 4380,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r13-c4",
+          "kind": "file",
+          "text": "src/health/health.controller.ts - health endpoints: live, ready",
+          "tokens": 420,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "The 400 is gone, but a 180 KB partner payload now gets 413. Raise the JSON limit to 1 MB and keep raw signature verification working.",
+      "assistant": "I will adjust the Nest bootstrap parser configuration without replacing raw-byte capture. The e2e suite should exercise a payload above the old limit and verify its signature from the original bytes.",
+      "candidates": [
+        {
+          "id": "p02-r14-c1",
+          "kind": "file",
+          "text": "src/main.ts - Nest application bootstrap: NestFactory.create, global pipes, HTTP parsing setup, listen",
+          "tokens": 1090,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r14-c2",
+          "kind": "file",
+          "text": "test/webhooks/delivery-webhook.e2e-spec.ts - delivery webhook e2e suite: signatures, content types, payload limits",
+          "tokens": 3010,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r14-c3",
+          "kind": "web_page",
+          "text": "docs.nestjs.com/faq/raw-body - Raw Body",
+          "tokens": 2860,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r14-c4",
+          "kind": "code_search",
+          "text": "body-parser in . - 2 hits: package-lock.json:4331, docs/legacy-http.md:18",
+          "tokens": 280,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "Add cases to delivery-webhook.e2e-spec.ts for whitespace-sensitive signatures, charset=utf-8, malformed signatures, and a 900 KB body.",
+      "assistant": "I will add those four cases to the existing e2e suite and generate signatures from the exact serialized fixture bytes. The malformed case should remain a 400, while the valid large payload should pass parsing and verification.",
+      "candidates": [
+        {
+          "id": "p02-r15-c1",
+          "kind": "file",
+          "text": "test/webhooks/delivery-webhook.e2e-spec.ts - delivery webhook e2e suite: signatures, content types, payload limits, status callbacks",
+          "tokens": 3010,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r15-c2",
+          "kind": "file",
+          "text": "test/fixtures/delivery-webhook.fixture.ts - delivery webhook fixtures: payloadBuffer, signPayload, requestHeaders",
+          "tokens": 760,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p02-r15-c3",
+          "kind": "file",
+          "text": "src/main.ts - Nest application bootstrap: NestFactory.create, global pipes, HTTP parsing setup, listen",
+          "tokens": 1090,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "C",
+      "user": "Park the webhook debugging. Draft docs/retros/2026-11-18-notification-worker-memory.md from our retro template and the incident timeline export.",
+      "assistant": "I will structure the draft around impact, timeline, root cause, detection, resolution, and follow-up tasks. The webhook guard is recent context but does not belong in this incident retrospective.",
+      "candidates": [
+        {
+          "id": "p02-r16-c1",
+          "kind": "file",
+          "text": "docs/retros/TEMPLATE.md - incident retrospective template: Impact, Timeline, Root cause, Detection, Resolution, Follow-up tasks",
+          "tokens": 920,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r16-c2",
+          "kind": "file",
+          "text": "artifacts/incidents/2026-11-18-notification-worker-timeline.md - incident timeline notes: alerts, pod restarts, mitigation checkpoints",
+          "tokens": 1840,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r16-c3",
+          "kind": "file",
+          "text": "src/webhooks/delivery-signature.guard.ts - webhook guard: DeliverySignatureGuard, canActivate, raw request access",
+          "tokens": 960,
+          "theme": "B",
+          "gold": "stale"
+        },
+        {
+          "id": "p02-r16-c4",
+          "kind": "file",
+          "text": "docs/adr/0017-prisma-transaction-boundaries.md - architecture decision: transaction ownership and retry boundaries",
+          "tokens": 2160,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "Fill in the root-cause and timeline sections using the listener fix, cache cap, and exported Kubernetes events. Keep the wording blameless.",
+      "assistant": "I will describe the per-job listener registration and unbounded cache as compounding retention paths, then anchor the timeline to the exported events. The wording will focus on missing lifecycle and capacity safeguards rather than an individual change author.",
+      "candidates": [
+        {
+          "id": "p02-r17-c1",
+          "kind": "file",
+          "text": "docs/retros/2026-11-18-notification-worker-memory.md - incident retrospective: Impact, Timeline, Root cause, Detection, Resolution, Follow-up tasks",
+          "tokens": 1720,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r17-c2",
+          "kind": "file",
+          "text": "artifacts/incidents/2026-11-18-kubernetes-events.log - Kubernetes pod event and restart log for the notifications incident",
+          "tokens": 4260,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r17-c3",
+          "kind": "file",
+          "text": "test/webhooks/delivery-webhook.e2e-spec.ts - delivery webhook e2e suite: signatures, content types, payload limits, status callbacks",
+          "tokens": 3340,
+          "theme": "B",
+          "gold": "stale"
+        },
+        {
+          "id": "p02-r17-c4",
+          "kind": "memory",
+          "text": "earlier chat: do not use body-parser for the delivery webhook parsing fix",
+          "tokens": 90,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "And the other one?",
+      "assistant": "The remaining retrospective section is follow-up tasks. I would add owners and due dates for listener-count telemetry, cache-capacity alerts, the worker soak test, and a canary checklist.",
+      "tags": [
+        "vague"
+      ],
+      "candidates": [
+        {
+          "id": "p02-r18-c1",
+          "kind": "memory",
+          "text": "earlier chat: the retrospective has root-cause and timeline work; follow-up tasks remain",
+          "tokens": 110,
+          "theme": "C",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "Review docs/retros/2026-11-18-notification-worker-memory.md once more. Every action item needs an owner, date, and verification signal.",
+      "assistant": "I will review the draft for those three fields and tighten any action that cannot be verified. The incident-response runbook is useful for consistent ownership language, but the retrospective itself is authoritative.",
+      "candidates": [
+        {
+          "id": "p02-r19-c1",
+          "kind": "file",
+          "text": "docs/retros/2026-11-18-notification-worker-memory.md - incident retrospective: Impact, Timeline, Root cause, Detection, Resolution, Follow-up tasks",
+          "tokens": 2460,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r19-c2",
+          "kind": "file",
+          "text": "docs/runbooks/incident-response.md - incident response runbook: roles, severity, communication, action-item ownership",
+          "tokens": 3180,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "Back to the worker memory problem: verify the canary deployment and alert rules cover RSS growth, restart count, cache size, and listener count.",
+      "assistant": "I will review the canary manifest and worker alert rules against those four signals. The completed retrospective is useful history, but it is stale relative to verifying the live safeguards.",
+      "candidates": [
+        {
+          "id": "p02-r20-c1",
+          "kind": "file",
+          "text": "deploy/k8s/notification-worker-deployment.yaml - worker Deployment: resources, probes, rollout strategy, metrics annotations",
+          "tokens": 1380,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r20-c2",
+          "kind": "file",
+          "text": "deploy/monitoring/notification-worker-alerts.yaml - worker alert rules: memory, restarts, cache entries, event listeners",
+          "tokens": 1920,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r20-c3",
+          "kind": "file",
+          "text": "docs/retros/2026-11-18-notification-worker-memory.md - incident retrospective: Impact, Timeline, Root cause, Detection, Resolution, Follow-up tasks",
+          "tokens": 2580,
+          "theme": "C",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "The canary is flat, but one MaxListenersExceededWarning appears during SIGTERM. Inspect the processor's shutdown registration before we raise the listener threshold.",
+      "assistant": "I will inspect shutdown registration and cleanup in the processor before changing any threshold. A warning limited to SIGTERM still indicates duplicated lifecycle wiring, so suppressing it would hide the remaining defect.",
+      "candidates": [
+        {
+          "id": "p02-r21-c1",
+          "kind": "file",
+          "text": "src/workers/notifications.processor.ts - notification processor: NotificationProcessor, process, registerJobListeners, dispose, shutdown hooks",
+          "tokens": 2520,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r21-c2",
+          "kind": "file",
+          "text": "docs/retros/2026-11-18-notification-worker-memory.md - incident retrospective: Impact, Timeline, Root cause, Detection, Resolution, Follow-up tasks",
+          "tokens": 2580,
+          "theme": "C",
+          "gold": "stale"
+        },
+        {
+          "id": "p02-r21-c3",
+          "kind": "web_search",
+          "text": "search 'body-parser MaxListenersExceededWarning' - Node.js event emitter warning (example.com); body-parser package (npmjs.com)",
+          "tokens": 620,
+          "theme": "A",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "Inspect src/lifecycle/worker-shutdown.service.ts and the BullMQ worker close path. Shutdown must be idempotent when Kubernetes sends SIGTERM during a drain.",
+      "assistant": "I will make the shutdown service guard repeated calls, close the BullMQ worker once, and unregister process handlers with their original references. The worker implementation and BullMQ closing contract both matter for that ordering.",
+      "candidates": [
+        {
+          "id": "p02-r22-c1",
+          "kind": "file",
+          "text": "src/lifecycle/worker-shutdown.service.ts - worker shutdown lifecycle: WorkerShutdownService, onApplicationShutdown, closeWorker, removeHandlers",
+          "tokens": 1260,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r22-c2",
+          "kind": "file",
+          "text": "src/workers/notifications.processor.ts - notification processor: NotificationProcessor, process, dispose, shutdown hooks",
+          "tokens": 2520,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r22-c3",
+          "kind": "web_page",
+          "text": "api.docs.bullmq.io/classes/v5.Worker.html - Worker class",
+          "tokens": 7420,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 23,
+      "theme": "A",
+      "user": "Run the listener-stability and cache-eviction regressions together, then repeat the 60-minute worker soak with a SIGTERM at minute 30.",
+      "assistant": "I will run both focused suites before the soak, then record RSS, cache entries, listener counts, and exit timing across the injected SIGTERM. The fix is ready only if the replacement pod stays flat and shutdown produces no listener warning.",
+      "candidates": [
+        {
+          "id": "p02-r23-c1",
+          "kind": "file",
+          "text": "test/workers/notifications.processor.spec.ts - NotificationProcessor test suite: job outcomes, listener stability, shutdown cleanup",
+          "tokens": 3820,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r23-c2",
+          "kind": "file",
+          "text": "test/cache/template-cache.service.spec.ts - TemplateCacheService test suite: cache hits, revision invalidation, LRU eviction, clear",
+          "tokens": 2240,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p02-r23-c3",
+          "kind": "file",
+          "text": "package.json - service manifest: build, unit, e2e, worker-soak scripts; runtime and test dependencies",
+          "tokens": 1340,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    }
+  ]
+}

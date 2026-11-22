@@ -1,0 +1,501 @@
+{
+  "id": "p08",
+  "category": "feature",
+  "title": "A list --format option, TOML settings, a TestPyPI workflow, then one more override",
+  "setting": "A maintainer develops an open-source command-line tool that syncs issues between GitHub and Jira.",
+  "stack": "Python 3.12, Typer, httpx, Pydantic v2, hatch (pyproject)",
+  "themes": {
+    "A": "Add a --format json|table output option to the list command",
+    "B": "Support a TOML config file with environment-variable overrides",
+    "C": "Publish a pre-release to TestPyPI from a GitHub Actions workflow"
+  },
+  "shifts": [
+    {
+      "round": 8,
+      "from": "A",
+      "to": "B",
+      "type": "implicit"
+    },
+    {
+      "round": 15,
+      "from": "B",
+      "to": "C",
+      "type": "explicit"
+    },
+    {
+      "round": 19,
+      "from": "C",
+      "to": "B",
+      "type": "return"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "add --format to the list command. json or table, table is the default. command is cli/list.py",
+      "assistant": "I'll read the list command and the renderer. The flag should select a renderer without changing what the command fetches.",
+      "candidates": [
+        {
+          "id": "p08-r01-c1",
+          "kind": "file",
+          "text": "src/issuetrack/cli/list.py - list command: arguments, fetches issues, prints",
+          "tokens": 1500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r01-c2",
+          "kind": "file",
+          "text": "src/issuetrack/cli/main.py - Typer app: list, sync, auth",
+          "tokens": 800,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "json should be one object per line, not a single array. table stays the current columns",
+      "assistant": "I'll stream one JSON object per issue and leave the table columns as they are.",
+      "candidates": [
+        {
+          "id": "p08-r02-c1",
+          "kind": "file",
+          "text": "src/issuetrack/render/table.py - table renderer: columns id, title, status",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r02-c2",
+          "kind": "file",
+          "text": "src/issuetrack/render/jsonl.py - json lines renderer: write_issue",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "reject any other value with the typer bad-parameter error, don't invent a message",
+      "assistant": "I'll type the option as an enum so Typer reports the bad value itself.",
+      "candidates": [
+        {
+          "id": "p08-r03-c1",
+          "kind": "file",
+          "text": "src/issuetrack/cli/list.py - list command: format option, fetch, render",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r03-c2",
+          "kind": "web_page",
+          "text": "typer.tiangolo.com/tutorial/parameter-types/enum/ - Enum CLI options",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "issues come from Issue model in models.py. renderer should take that, not a dict",
+      "assistant": "Both renderers will accept an Issue and read fields off it, so the command stays free of dict shaping.",
+      "candidates": [
+        {
+          "id": "p08-r04-c1",
+          "kind": "file",
+          "text": "src/issuetrack/models.py - pydantic models: Issue, Project, User",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r04-c2",
+          "kind": "file",
+          "text": "src/issuetrack/render/jsonl.py - json lines renderer: write_issue",
+          "tokens": 450,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "add a test with a fake issue list for both formats",
+      "assistant": "I'll write one test that renders two issues as a table and as JSON lines and checks the bytes.",
+      "candidates": [
+        {
+          "id": "p08-r05-c1",
+          "kind": "file",
+          "text": "tests/test_render.py - renderer tests: empty table",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r05-c2",
+          "kind": "file",
+          "text": "src/issuetrack/models.py - pydantic models: Issue, Project, User",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "default when the flag is omitted must stay the table. that's what the README shows",
+      "assistant": "The option default is table, matching the README example, so existing scripts keep working.",
+      "candidates": [
+        {
+          "id": "p08-r06-c1",
+          "kind": "file",
+          "text": "src/issuetrack/cli/list.py - list command: format option default table",
+          "tokens": 1650,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r06-c2",
+          "kind": "file",
+          "text": "README.md - usage: list, sync, auth examples",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "format flag is good",
+      "assistant": "json and table both render from Issue, and anything else is a Typer error.",
+      "candidates": []
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "config next. a TOML file, plus env vars that override it. people keep passing the same five flags",
+      "assistant": "I'll look for an existing config loader. If there isn't one, a TOML file with env overrides belongs in one module the commands share.",
+      "candidates": [
+        {
+          "id": "p08-r08-c1",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: from env only",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r08-c2",
+          "kind": "file",
+          "text": "pyproject.toml - project issuetrack: dependencies, scripts, hatch",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p08-r08-c3",
+          "kind": "file",
+          "text": "src/issuetrack/cli/list.py - list command: format option default table",
+          "tokens": 1650,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "file name issuetrack.toml in the cwd, keys project, token, jira_host. token can also come from ISSUETRACK_TOKEN",
+      "assistant": "I'll load the TOML first and let ISSUETRACK_TOKEN replace the file token when it is set.",
+      "candidates": [
+        {
+          "id": "p08-r09-c1",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: from env only",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r09-c2",
+          "kind": "doc",
+          "text": "TOML v1.0.0 spec - Keys and strings",
+          "tokens": 9000,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "use the stdlib tomllib. don't add a toml library",
+      "assistant": "tomllib is in the 3.12 stdlib, so the loader can stay dependency-free.",
+      "candidates": [
+        {
+          "id": "p08-r10-c1",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: load toml, env overrides",
+          "tokens": 1200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r10-c2",
+          "kind": "file",
+          "text": "pyproject.toml - project issuetrack: dependencies, scripts, hatch",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "missing file is fine, env-only should still work. a broken file should say the path and the line",
+      "assistant": "A missing file leaves the env values in place. A parse error will include the path and the tomllib line number.",
+      "candidates": [
+        {
+          "id": "p08-r11-c1",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: load toml, env overrides",
+          "tokens": 1300,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "add tests: file only, env wins, missing file, bad toml",
+      "assistant": "I'll cover those four cases with tmp_path and a monkeypatched environment.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p08-r12-c1",
+          "kind": "file",
+          "text": "tests/test_config.py - config tests: env only",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r12-c2",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: load toml, env overrides",
+          "tokens": 1300,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "wire the list command to the loaded settings so it stops taking --project and --token",
+      "assistant": "list will call load_settings and drop those two options. --format stays.",
+      "candidates": [
+        {
+          "id": "p08-r13-c1",
+          "kind": "file",
+          "text": "src/issuetrack/cli/list.py - list command: format option, settings, render",
+          "tokens": 1700,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r13-c2",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: load toml, env overrides",
+          "tokens": 1300,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p08-r13-c3",
+          "kind": "file",
+          "text": "src/issuetrack/render/table.py - table renderer: columns id, title, status",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "config looks right. ship that with the format flag",
+      "assistant": "Both land together: --format on list, and settings from TOML with the env override.",
+      "candidates": []
+    },
+    {
+      "round": 15,
+      "theme": "C",
+      "user": "different task before the release: publish a pre-release to TestPyPI from GitHub Actions on tag v*",
+      "assistant": "I'll look at the existing workflow and the hatch build config so the job builds the same artifact you build locally.",
+      "candidates": [
+        {
+          "id": "p08-r15-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - CI: lint, test on 3.12",
+          "tokens": 900,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r15-c2",
+          "kind": "file",
+          "text": "pyproject.toml - project issuetrack: hatchling build, scripts",
+          "tokens": 800,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r15-c3",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: load toml, env overrides",
+          "tokens": 1300,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "C",
+      "user": "trusted publishing, no long-lived token in the repo. the TestPyPI project already exists",
+      "assistant": "The job will use the pypi environment with id-token write permission and skip any stored password.",
+      "candidates": [
+        {
+          "id": "p08-r16-c1",
+          "kind": "file",
+          "text": ".github/workflows/publish.yml - publish workflow: on tags, hatch build",
+          "tokens": 600,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r16-c2",
+          "kind": "web_page",
+          "text": "docs.pypi.org/trusted-publishers/adding-a-publisher/ - Adding a trusted publisher",
+          "tokens": 3200,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "what version string does a tag v0.4.0rc1 produce",
+      "assistant": "hatch-vcs would derive 0.4.0rc1 from that tag. I'll check we actually have the vcs hook before relying on it.",
+      "tags": [
+        "vague"
+      ],
+      "candidates": [
+        {
+          "id": "p08-r17-c1",
+          "kind": "file",
+          "text": "pyproject.toml - project issuetrack: hatchling build, version source",
+          "tokens": 800,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r17-c2",
+          "kind": "doc",
+          "text": "Hatch docs - Version source plugins",
+          "tokens": 6400,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "ok what next",
+      "assistant": "Next is the workflow file itself: build the wheel and sdist, then publish to TestPyPI with the trusted publisher.",
+      "candidates": [
+        {
+          "id": "p08-r18-c1",
+          "kind": "file",
+          "text": ".github/workflows/publish.yml - publish workflow: on tags, hatch build, testpypi",
+          "tokens": 750,
+          "theme": "C",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "workflow is in. I'll cut the rc after lunch",
+      "assistant": "The tag workflow builds with hatch and publishes to TestPyPI. CI on pull requests is unchanged.",
+      "candidates": []
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "back to config: review wants ISSUETRACK_JIRA_HOST to override jira_host the same way the token does",
+      "assistant": "I'll add that one override next to the token, same precedence: environment wins over the file.",
+      "candidates": [
+        {
+          "id": "p08-r20-c1",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: load toml, token and host overrides",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r20-c2",
+          "kind": "file",
+          "text": ".github/workflows/publish.yml - publish workflow: on tags, hatch build, testpypi",
+          "tokens": 750,
+          "theme": "C",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "add the host case to the config tests. that's the last change",
+      "assistant": "I'll extend the env-wins test with ISSUETRACK_JIRA_HOST set to a different host than the file.",
+      "candidates": [
+        {
+          "id": "p08-r21-c1",
+          "kind": "file",
+          "text": "tests/test_config.py - config tests: file, env, missing, invalid",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p08-r21-c2",
+          "kind": "file",
+          "text": "src/issuetrack/config.py - settings: load toml, token and host overrides",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,649 @@
+{
+  "id": "p18",
+  "category": "refactoring",
+  "title": "Migrate javax.* to jakarta.* and fix the Hibernate 6 query changes, then replace WebSecurityConfigurerAdapter with SecurityFilterChain beans",
+  "setting": "A developer upgrades the claims-processing service of an insurance company to Spring Boot 3, working through the migration with an AI coding assistant.",
+  "stack": "Java 8 to 17, Spring Boot 2.7 to 3.2, Hibernate 6",
+  "themes": {
+    "A": "Migrate javax.* imports to jakarta.* and fix the query changes required by Hibernate 6",
+    "B": "Replace the deprecated WebSecurityConfigurerAdapter with SecurityFilterChain beans"
+  },
+  "shifts": [
+    {"round": 12, "from": "A", "to": "B", "type": "explicit"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "We're taking the claims service from Spring Boot 2.7 / Java 8 to Boot 3.2 on Java 17. Bump the POM and tell me what the migration will hit first.",
+      "assistant": "I'll move spring-boot-starter-parent to 3.2 and the java version to 17 in pom.xml; the big items are the javax to jakarta namespace change across the entities and web code, plus Hibernate 6 query and mapping changes.",
+      "candidates": [
+        {
+          "id": "p18-r01-c1",
+          "kind": "file",
+          "text": "pom.xml - Maven build: spring-boot-starter-parent, java.version property, starters (data-jpa, web, security), postgresql, plugins",
+          "tokens": 1800,
+          "theme": "*",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r01-c2",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/ClaimsApplication.java - Spring Boot entry point: @SpringBootApplication, main()",
+          "tokens": 150,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r01-c3",
+          "kind": "web_page",
+          "text": "docs.spring.io/spring-boot/docs/3.2.x/reference/html/ - Spring Boot 3.2 reference: upgrading from 2.x",
+          "tokens": 6000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Start with the entities. Migrate javax.persistence to jakarta.persistence. Which files import javax?",
+      "assistant": "The search lists javax imports across the entities, DTOs, controller and config; I'll switch the persistence imports in Claim.java and Policy.java first, then work through the rest.",
+      "candidates": [
+        {
+          "id": "p18-r02-c1",
+          "kind": "code_search",
+          "text": "javax. in src/main/java - 6 hits: entity/Claim.java:3, entity/Policy.java:3, entity/Claimant.java:4, dto/ClaimDto.java:2, web/ClaimController.java:5, config/WebConfig.java:4",
+          "tokens": 320,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r02-c2",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/entity/Claim.java - JPA entity Claim: @Entity, @Table, @Id, @ManyToOne Policy, @Enumerated status, @Type jsonb column",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r02-c3",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/entity/Policy.java - JPA entity Policy: @Entity, @OneToMany claims, @Column fields, @Version",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "Now the web and validation layers: javax.servlet filters and javax.validation annotations need to move to jakarta too.",
+      "assistant": "I'll migrate javax.servlet in RequestLoggingFilter and JwtFilter and swap javax.validation for jakarta.validation on the DTOs and the controller.",
+      "candidates": [
+        {
+          "id": "p18-r03-c1",
+          "kind": "code_search",
+          "text": "javax.servlet in src/main/java - 3 hits: web/RequestLoggingFilter.java:2, config/WebConfig.java:3, security/JwtFilter.java:4",
+          "tokens": 280,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r03-c2",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/web/ClaimController.java - REST controller: @RestController, GET/POST/PUT claim endpoints, @Valid request bodies",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r03-c3",
+          "kind": "web_page",
+          "text": "github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide - Jakarta EE and namespace changes",
+          "tokens": 5000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Boot fails to start: Hibernate 6 can't resolve the old org.hibernate.dialect setting. Fix the JPA/Hibernate config in application.properties.",
+      "assistant": "Hibernate 6 auto-detects the dialect, so I'll drop the explicit PostgreSQL dialect line and update the spring.jpa.* keys; the deprecated naming-strategy properties change too.",
+      "candidates": [
+        {
+          "id": "p18-r04-c1",
+          "kind": "file",
+          "text": "src/main/resources/application.properties - config: datasource url/user, spring.jpa.* properties, hibernate dialect and naming strategy, logging levels",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r04-c2",
+          "kind": "web_page",
+          "text": "docs.jboss.org/hibernate/orm/6.2/migration-guide/migration-guide.html - Hibernate 6.2 migration guide",
+          "tokens": 7000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "Several @Query methods throw QuerySyntaxException on Boot 3. Find them and fix the HQL for Hibernate 6.",
+      "assistant": "The search finds @Query across four repositories; Hibernate 6 is stricter about entity-name references and boolean literals, so I'll start with the HQL in ClaimRepository.",
+      "candidates": [
+        {
+          "id": "p18-r05-c1",
+          "kind": "code_search",
+          "text": "@Query in src/main/java - 4 hits: repo/ClaimRepository.java:21, repo/PolicyRepository.java:33, repo/PaymentRepository.java:15, repo/ClaimantRepository.java:12",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r05-c2",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/repo/ClaimRepository.java - Spring Data JPA repository: derived queries and @Query HQL for claim search and status counts",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r05-c3",
+          "kind": "doc",
+          "text": "Hibernate 6 User Guide - Query language (HQL) changes",
+          "tokens": 28000,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r05-c4",
+          "kind": "file",
+          "text": "docs/runbooks/claims-reprocessing.md - runbook: reprocess stuck claims, on-call escalation steps",
+          "tokens": 900,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "PolicyRepositoryImpl uses the old Session.createQuery with positional parameters. Update it to the Hibernate 6 API.",
+      "assistant": "I'll switch PolicyRepositoryImpl to the typed createQuery(String, Class) with named parameters, which is the Hibernate 6 form; the search shows the other createQuery call sites too.",
+      "candidates": [
+        {
+          "id": "p18-r06-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/repo/PolicyRepositoryImpl.java - custom repository impl: EntityManager/Session, createQuery, criteria search for policies",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r06-c2",
+          "kind": "code_search",
+          "text": "createQuery in src/main/java - 3 hits: repo/PolicyRepositoryImpl.java:28, service/SearchService.java:51, repo/ClaimRepositoryImpl.java:40",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "Now make the build itself Java 17: set the compiler release and run mvn verify.",
+      "assistant": "I'll set maven.compiler.release to 17 in pom.xml (dropping source/target 1.8) and run the build; let me confirm the current compiler settings.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p18-r07-c1",
+          "kind": "file",
+          "text": "pom.xml - Maven build: java.version, maven-compiler-plugin, spring-boot-maven-plugin, surefire and failsafe config",
+          "tokens": 1810,
+          "theme": "*",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r07-c2",
+          "kind": "code_search",
+          "text": "maven.compiler.source in . - 1 hit: pom.xml:18",
+          "tokens": 220,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r07-c3",
+          "kind": "web_page",
+          "text": "maven.apache.org/plugins/maven-compiler-plugin/examples/set-compiler-release.html - Setting the compiler release",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "Our JSONB column used a custom @Type with a UserType. Hibernate 6 changed that API. Migrate JsonType.",
+      "assistant": "I'll port JsonType to the Hibernate 6 UserType signature (getSqlType, the new generics) and update the @Type usage on Claim.java to match.",
+      "candidates": [
+        {
+          "id": "p18-r08-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/type/JsonType.java - custom Hibernate UserType for jsonb: nullSafeGet, nullSafeSet, returnedClass, deepCopy",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r08-c2",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/entity/Claim.java - JPA entity Claim: @Entity, @Id, @ManyToOne Policy, @Enumerated status, @Type jsonb metadata column",
+          "tokens": 1620,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r08-c3",
+          "kind": "doc",
+          "text": "Hibernate 6 User Guide - Custom types (the UserType contract)",
+          "tokens": 24000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "Enum and date mappings changed too - the status enum now persists as an ordinal instead of a string. Pin the mappings on Claim.",
+      "assistant": "I'll make status explicit with @Enumerated(EnumType.STRING) and add @JdbcTypeCode where the temporal columns need it, so Claim.java maps the same as before.",
+      "candidates": [
+        {
+          "id": "p18-r09-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/entity/Claim.java - JPA entity Claim: status enum, submittedAt/closedAt temporal fields, @ManyToOne Policy, jsonb column",
+          "tokens": 1630,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r09-c2",
+          "kind": "web_page",
+          "text": "docs.jboss.org/hibernate/orm/6.2/userguide/html_single/Hibernate_User_Guide.html#basic-enums - Mapping enums",
+          "tokens": 4000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "Run the service tests - ClaimServiceTest fails to load the context. Check what's still on javax.",
+      "assistant": "The context fails because the test code still imports javax.persistence; the search shows two test classes to migrate, after which ClaimServiceTest should load.",
+      "candidates": [
+        {
+          "id": "p18-r10-c1",
+          "kind": "file",
+          "text": "src/test/java/com/acme/claims/service/ClaimServiceTest.java - service tests: @SpringBootTest context load, claim create/close scenarios, repository fixtures",
+          "tokens": 1500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r10-c2",
+          "kind": "code_search",
+          "text": "javax. in src/test/java - 2 hits: service/ClaimServiceTest.java:7, repo/PolicyRepositoryTest.java:5",
+          "tokens": 240,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r10-c3",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/notification/EmailService.java - email notifications: sendClaimUpdate(), sendStatusChange()",
+          "tokens": 700,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "A",
+      "user": "App boots clean on Boot 3 and the JPA tests pass. Theme A is in good shape.",
+      "assistant": "The javax to jakarta move and the Hibernate 6 query and mapping fixes are complete and the suite is green. Ready for the next piece whenever you are.",
+      "candidates": []
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "Switching tasks: replace the deprecated WebSecurityConfigurerAdapter in SecurityConfig with SecurityFilterChain beans.",
+      "assistant": "WebSecurityConfigurerAdapter was removed in Spring Security 6, so I'll turn SecurityConfig into a @Configuration that exposes a SecurityFilterChain bean. Let me read the current config first.",
+      "candidates": [
+        {
+          "id": "p18-r12-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/security/SecurityConfig.java - security config extending WebSecurityConfigurerAdapter: configure(HttpSecurity), configure(AuthenticationManagerBuilder), WebSecurity.ignoring",
+          "tokens": 1200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r12-c2",
+          "kind": "web_search",
+          "text": "search 'spring boot 3 security migration filter chain' - WebSecurityConfigurerAdapter removal (spring.io); Migrate to SecurityFilterChain (baeldung.com)",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r12-c3",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/entity/Claim.java - JPA entity Claim: status enum, temporal fields, @ManyToOne Policy, jsonb column",
+          "tokens": 1630,
+          "theme": "A",
+          "gold": "stale"
+        },
+        {
+          "id": "p18-r12-c4",
+          "kind": "file",
+          "text": "src/main/resources/application.properties - config: datasource, spring.jpa.* properties, hibernate settings, logging levels",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Port the configure(HttpSecurity) body into the new bean. Confirm nothing else still extends the adapter.",
+      "assistant": "I'll move the HttpSecurity DSL into a @Bean SecurityFilterChain that returns http.build(); the search confirms SecurityConfig is the only class extending WebSecurityConfigurerAdapter.",
+      "candidates": [
+        {
+          "id": "p18-r13-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/security/SecurityConfig.java - security config: HttpSecurity rules (authorizeRequests, formLogin, httpBasic), CSRF and CORS setup",
+          "tokens": 1210,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r13-c2",
+          "kind": "code_search",
+          "text": "WebSecurityConfigurerAdapter in src/main/java - 1 hit: security/SecurityConfig.java:14",
+          "tokens": 230,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r13-c3",
+          "kind": "web_page",
+          "text": "docs.spring.io/spring-security/reference/servlet/configuration/java.html - SecurityFilterChain configuration",
+          "tokens": 4200,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r13-c4",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/repo/ClaimRepository.java - Spring Data JPA repository: derived queries and @Query HQL for claim search",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "The old configure(AuthenticationManagerBuilder) set up our UserDetailsService. Wire that as beans now.",
+      "assistant": "I'll expose a UserDetailsService bean and an AuthenticationManager from AuthenticationConfiguration and drop the override; UserDetailsServiceImpl stays the implementation behind it.",
+      "candidates": [
+        {
+          "id": "p18-r14-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/security/SecurityConfig.java - security config: filter chain bean, authentication setup, password encoder references",
+          "tokens": 1220,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r14-c2",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/security/UserDetailsServiceImpl.java - UserDetailsService impl: loadUserByUsername, maps claims-user to UserDetails with roles",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r14-c3",
+          "kind": "web_page",
+          "text": "docs.spring.io/spring-security/reference/servlet/authentication/architecture.html - AuthenticationManager and provider beans",
+          "tokens": 3500,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r14-c4",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/entity/Policy.java - JPA entity Policy: @OneToMany claims, @Column fields, @Version",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "We used WebSecurity.ignoring() for /static and /actuator/health. Where should that go in the new model?",
+      "assistant": "Prefer permitAll inside the filter chain, or a dedicated WebSecurityCustomizer bean for the truly static paths; I'll move the ignores into SecurityConfig that way.",
+      "candidates": [
+        {
+          "id": "p18-r15-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/security/SecurityConfig.java - security config: filter chain bean, WebSecurityCustomizer, matcher rules for static and actuator paths",
+          "tokens": 1230,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r15-c2",
+          "kind": "web_page",
+          "text": "docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html - Ignoring and permitting requests",
+          "tokens": 3000,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r15-c3",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/web/ClaimController.java - REST controller: claim endpoints, @Valid bodies, role-restricted routes",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "Method security is still on @EnableGlobalMethodSecurity. Switch to @EnableMethodSecurity.",
+      "assistant": "I'll replace @EnableGlobalMethodSecurity(prePostEnabled=true) with @EnableMethodSecurity on MethodSecurityConfig; the search shows it's declared in just that one place.",
+      "candidates": [
+        {
+          "id": "p18-r16-c1",
+          "kind": "code_search",
+          "text": "@EnableGlobalMethodSecurity in src/main/java - 1 hit: security/MethodSecurityConfig.java:9",
+          "tokens": 230,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r16-c2",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/security/MethodSecurityConfig.java - method security config: @EnableGlobalMethodSecurity, custom permission evaluator bean",
+          "tokens": 300,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r16-c3",
+          "kind": "web_page",
+          "text": "docs.spring.io/spring-security/reference/servlet/authorization/method-security.html - Method Security (EnableMethodSecurity)",
+          "tokens": 4000,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "Now fix the security tests - they still use the old setup. Update them and pull in spring-security-test.",
+      "assistant": "I'll add spring-security-test to the POM and rewrite SecurityConfigTest to drive MockMvc with SecurityMockMvcRequestPostProcessors against the new filter chain.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p18-r17-c1",
+          "kind": "file",
+          "text": "src/test/java/com/acme/claims/security/SecurityConfigTest.java - security tests: MockMvc access checks for protected and public endpoints, role scenarios",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r17-c2",
+          "kind": "file",
+          "text": "pom.xml - Maven build: starters, spring-security-test and test dependencies, surefire config",
+          "tokens": 1820,
+          "theme": "*",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r17-c3",
+          "kind": "web_page",
+          "text": "docs.spring.io/spring-security/reference/servlet/test/mockmvc/setup.html - Testing with MockMvc and spring-security-test",
+          "tokens": 3500,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "Convert the config fully to the lambda DSL and fix the csrf and cors calls that no longer take the chained disable() shortcut.",
+      "assistant": "I'll rewrite the chain with the lambda DSL - csrf(csrf -> csrf.disable()) and cors(Customizer.withDefaults()) - which is required now that the chained style is removed.",
+      "candidates": [
+        {
+          "id": "p18-r18-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/security/SecurityConfig.java - security config: filter chain bean, csrf/cors setup, authorizeHttpRequests matchers",
+          "tokens": 1240,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r18-c2",
+          "kind": "web_page",
+          "text": "docs.spring.io/spring-security/reference/migration-7/configuration.html - Lambda DSL and removed chained shortcuts",
+          "tokens": 3000,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "Drop the NoOpPasswordEncoder and expose a BCryptPasswordEncoder bean. Any other password-encoder references?",
+      "assistant": "I'll add a BCryptPasswordEncoder @Bean and remove the NoOp usage; the search shows the encoder referenced in SecurityConfig and the user details service.",
+      "candidates": [
+        {
+          "id": "p18-r19-c1",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/security/SecurityConfig.java - security config: filter chain bean, password encoder bean, authentication wiring",
+          "tokens": 1250,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r19-c2",
+          "kind": "code_search",
+          "text": "PasswordEncoder in src/main/java - 2 hits: security/SecurityConfig.java:40, security/UserDetailsServiceImpl.java:22",
+          "tokens": 250,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p18-r19-c3",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/metrics/MetricsConfig.java - Micrometer metrics configuration: meterRegistry, timers, counters",
+          "tokens": 400,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "Verify the endpoints are still protected the same way and run the security suite.",
+      "assistant": "SecurityConfigTest passes and the controller routes keep their role rules under the new filter chain, so the authorization behaviour matches the pre-migration setup.",
+      "candidates": [
+        {
+          "id": "p18-r20-c1",
+          "kind": "file",
+          "text": "src/test/java/com/acme/claims/security/SecurityConfigTest.java - security tests: MockMvc access checks for protected and public endpoints, role scenarios",
+          "tokens": 1110,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r20-c2",
+          "kind": "file",
+          "text": "src/main/java/com/acme/claims/web/ClaimController.java - REST controller: claim endpoints with @PreAuthorize role rules",
+          "tokens": 1410,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "Add a CHANGELOG note for the Boot 3 upgrade and the security config rewrite.",
+      "assistant": "I'll add a CHANGELOG.md entry under Unreleased covering the Java 17 / Spring Boot 3.2 / Hibernate 6 migration and the move to SecurityFilterChain beans.",
+      "candidates": [
+        {
+          "id": "p18-r21-c1",
+          "kind": "file",
+          "text": "CHANGELOG.md - keep-a-changelog file: Unreleased section and prior release headings and entries",
+          "tokens": 600,
+          "theme": "*",
+          "gold": "needed"
+        },
+        {
+          "id": "p18-r21-c2",
+          "kind": "memory",
+          "text": "saved note: Boot 3 migration scope - jakarta namespace, Hibernate 6 queries, SecurityFilterChain beans, method security annotation",
+          "tokens": 180,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    }
+  ]
+}

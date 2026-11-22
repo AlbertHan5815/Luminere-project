@@ -1,0 +1,782 @@
+{
+  "id": "p04",
+  "category": "debugging",
+  "title": "Repairing the Room 7-to-8 migration, restoring Android 14 background sync, verifying the Room chain, and testing the offline banner",
+  "setting": "An Android developer maintains a field-service app used by technicians who often work offline, and works with an AI coding assistant inside the repository.",
+  "stack": "Kotlin, Android, Jetpack Compose, Room, Hilt, WorkManager",
+  "themes": {
+    "A": "The app crashes after an update with 'Room cannot verify the data integrity' (missing migration from schema 7 to 8)",
+    "B": "Background sync with WorkManager stops on Android 14 devices (foreground service type, battery restrictions)",
+    "C": "Add a Compose UI test for the offline banner"
+  },
+  "shifts": [
+    {
+      "round": 9,
+      "from": "A",
+      "to": "B",
+      "type": "explicit"
+    },
+    {
+      "round": 16,
+      "from": "B",
+      "to": "A",
+      "type": "return"
+    },
+    {
+      "round": 19,
+      "from": "A",
+      "to": "C",
+      "type": "explicit"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "After upgrading from 2.7.3 to 2.8.0, startup dies with `IllegalStateException: Room cannot verify the data integrity`. The database is at schema 7 and the APK expects 8. Inspect `AppDatabase.kt` and the exported schemas.",
+      "assistant": "Schema 8 introduces the technician-notes table and a work-order timestamp index, while `AppDatabase` now declares version 8. I will implement the exact 7-to-8 delta and check how migrations are registered.",
+      "candidates": [
+        {
+          "id": "p04-r01-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/AppDatabase.kt - Room database: AppDatabase, entities, database version, type converters",
+          "tokens": 720,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r01-c2",
+          "kind": "file",
+          "text": "app/schemas/com.acme.field.data.AppDatabase/7.json - Room exported schema: entities, fields, indices, setup queries",
+          "tokens": 8600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r01-c3",
+          "kind": "file",
+          "text": "app/schemas/com.acme.field.data.AppDatabase/8.json - Room exported schema: entities, fields, indices, setup queries",
+          "tokens": 9300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r01-c4",
+          "kind": "code_search",
+          "text": "addMigrations in app/src - 2 hits: app/src/main/java/com/acme/field/di/DatabaseModule.kt:43, app/src/test/java/com/acme/field/data/TestDatabaseFactory.kt:27",
+          "tokens": 260,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Put the migration in `Migrations.kt` and register it through the Hilt database provider. Preserve existing rows; no destructive fallback.",
+      "assistant": "I will add `MIGRATION_7_8`, create the notes table and work-order index, then pass it to `addMigrations` in `DatabaseModule.kt`. Existing schema-7 rows stay in place and no destructive fallback is added.",
+      "candidates": [
+        {
+          "id": "p04-r02-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/Migrations.kt - Room migrations: MIGRATION_6_7",
+          "tokens": 860,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r02-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/di/DatabaseModule.kt - Hilt database module: provideDatabase, provideWorkOrderDao, provideTechnicianNoteDao",
+          "tokens": 690,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r02-c3",
+          "kind": "memory",
+          "text": "earlier chat: schema 8 adds technician_notes and a work_orders.updated_at index",
+          "tokens": 110,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "Add a Room migration test that starts from schema 7, inserts a work order, migrates to 8, and proves the row survived.",
+      "assistant": "`MigrationTest` will create version 7, seed one work-order row, run `MIGRATION_7_8`, validate against schema 8, and query the original id afterward. I will use `MigrationTestHelper` so structure and retained data are both checked.",
+      "candidates": [
+        {
+          "id": "p04-r03-c1",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/data/MigrationTest.kt - Room migration tests: MigrationTest, migrate6To7",
+          "tokens": 980,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r03-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/Migrations.kt - Room migrations: MIGRATION_6_7, MIGRATION_7_8",
+          "tokens": 1120,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r03-c3",
+          "kind": "doc",
+          "text": "Room database testing guide - Test migrations with MigrationTestHelper",
+          "tokens": 4200,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "`connectedDebugAndroidTest` fails: `Migration didn't properly handle: technician_notes`. The expected `job_id` is NOT NULL, but the migration made it nullable. Fix that mismatch.",
+      "assistant": "The migration DDL must declare `job_id TEXT NOT NULL` to match `TechnicianNote`. I will correct the table definition and rerun Room's schema validation.",
+      "candidates": [
+        {
+          "id": "p04-r04-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/Migrations.kt - Room migrations: MIGRATION_6_7, MIGRATION_7_8",
+          "tokens": 1240,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r04-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/entity/TechnicianNote.kt - Room entity: TechnicianNote, columns, foreign keys, indices",
+          "tokens": 520,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r04-c3",
+          "kind": "file",
+          "text": "app/schemas/com.acme.field.data.AppDatabase/8.json - Room exported schema: entities, fields, indices, setup queries",
+          "tokens": 9300,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "Now validation says the new index is named `index_work_orders_updatedAt`, but the entity expects `index_work_orders_updated_at`. Align the migration with Room's name.",
+      "assistant": "I will rename the DDL index to `index_work_orders_updated_at` and leave the indexed column unchanged. The migration test will confirm the corrected schema name.",
+      "candidates": [
+        {
+          "id": "p04-r05-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/Migrations.kt - Room migrations: MIGRATION_6_7, MIGRATION_7_8",
+          "tokens": 1260,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r05-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/entity/WorkOrder.kt - Room entity: WorkOrder, columns, indices, status fields",
+          "tokens": 740,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r05-c3",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/data/MigrationTest.kt - Room migration tests: migrate6To7, migrate7To8PreservesWorkOrders",
+          "tokens": 1460,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "Does `fallbackToDestructiveMigration()` appear anywhere on the production database builder? I want an answer before shipping 2.8.1.",
+      "assistant": "The production builder in `DatabaseModule.kt` has no destructive fallback. The only search hit is under test sources, in `TestDatabaseFactory.kt`.",
+      "candidates": [
+        {
+          "id": "p04-r06-c1",
+          "kind": "code_search",
+          "text": "fallbackToDestructiveMigration in app/src - 1 hits: app/src/test/java/com/acme/field/data/TestDatabaseFactory.kt:18",
+          "tokens": 230,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r06-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/di/DatabaseModule.kt - Hilt database module: provideDatabase, provideWorkOrderDao, provideTechnicianNoteDao",
+          "tokens": 760,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "`MigrationTest` passes locally, but CI cannot find schema 7: `FileNotFoundException .../schemas/.../7.json`. Check the Gradle schema export and androidTest assets wiring.",
+      "assistant": "`app/build.gradle.kts` exports Room schemas under the module, but the androidTest source set does not package that directory as assets. I will wire the same schema directory into androidTest and keep the compiler export path unchanged.",
+      "candidates": [
+        {
+          "id": "p04-r07-c1",
+          "kind": "file",
+          "text": "app/build.gradle.kts - Android application build: plugins, android source sets, Room compiler options, dependencies",
+          "tokens": 1760,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r07-c2",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/data/MigrationTest.kt - Room migration tests: migrate6To7, migrate7To8PreservesWorkOrders",
+          "tokens": 1460,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r07-c3",
+          "kind": "file",
+          "text": "artifacts/ci/connected-debug-android-test.log - CI log: connectedDebugAndroidTest, device setup, MigrationTest stack traces",
+          "tokens": 5800,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r07-c4",
+          "kind": "doc",
+          "text": "Room Gradle plugin reference - Schema location and migration-test assets",
+          "tokens": 4600,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r07-c5",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/forms/FormSchemaParser.kt - dynamic form schema parser: FormSchemaParser, parseField, parseValidation",
+          "tokens": 1680,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "`./gradlew :app:connectedDebugAndroidTest` is green. Verify the release database path also installs `MIGRATION_7_8`; debug-only registration would still crash users.",
+      "assistant": "`DatabaseModule.provideDatabase()` is shared by debug and release, and its builder includes `MIGRATION_7_8`. There is no flavor-specific database provider, so the release path is covered.",
+      "candidates": [
+        {
+          "id": "p04-r08-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/di/DatabaseModule.kt - Hilt database module: provideDatabase, provideWorkOrderDao, provideTechnicianNoteDao",
+          "tokens": 780,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r08-c2",
+          "kind": "code_search",
+          "text": "provideDatabase in app/src - 3 hits: app/src/main/java/com/acme/field/di/DatabaseModule.kt:31, app/src/test/java/com/acme/field/data/TestDatabaseFactory.kt:12, app/src/androidTest/java/com/acme/field/di/TestModule.kt:24",
+          "tokens": 320,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "Park the Room crash. On Android 14, queued sync stays `RUNNING` until the OS kills it; Android 13 is fine. Trace `WorkSyncWorker` from scheduling through `setForeground()`.",
+      "assistant": "`SyncScheduler` enqueues an expedited one-time request, and `WorkSyncWorker` promotes itself with a notification, but the manifest service declaration has no data-sync foreground type. I will trace the worker and manifest together before changing it.",
+      "candidates": [
+        {
+          "id": "p04-r09-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/sync/SyncScheduler.kt - sync scheduling: SyncScheduler, enqueue, cancel, unique-work name",
+          "tokens": 1080,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r09-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/sync/WorkSyncWorker.kt - CoroutineWorker: WorkSyncWorker, doWork, getForegroundInfo",
+          "tokens": 1840,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r09-c3",
+          "kind": "file",
+          "text": "app/src/main/AndroidManifest.xml - Android app manifest: permissions, application, services, providers",
+          "tokens": 940,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r09-c4",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/Migrations.kt - Room migrations: MIGRATION_6_7, MIGRATION_7_8",
+          "tokens": 1260,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "Keep this on WorkManager; do not pull anything about Firebase JobDispatcher. The Pixel 8 log shows `MissingForegroundServiceTypeException` when `setForeground()` runs.",
+      "assistant": "On Android 14, this worker needs a declared `dataSync` foreground-service type plus the matching foreground-service permission. I will compare the manifest and `ForegroundInfo` code with the Android 14 requirements.",
+      "tags": [
+        "ban"
+      ],
+      "keyword_edits": {
+        "block": [
+          "Firebase JobDispatcher"
+        ]
+      },
+      "candidates": [
+        {
+          "id": "p04-r10-c1",
+          "kind": "file",
+          "text": "app/src/main/AndroidManifest.xml - Android app manifest: permissions, application, services, providers",
+          "tokens": 940,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r10-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/sync/WorkSyncWorker.kt - CoroutineWorker: WorkSyncWorker, doWork, getForegroundInfo",
+          "tokens": 1840,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r10-c3",
+          "kind": "doc",
+          "text": "Android 14 behavior changes - Foreground service types are required",
+          "tokens": 6800,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r10-c4",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/data/MigrationTest.kt - Room migration tests: migrate6To7, migrate7To8PreservesWorkOrders",
+          "tokens": 1460,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "Patch the manifest and make notification-channel setup happen before the worker calls `setForeground()`. Keep API 26 through 34 working.",
+      "assistant": "I will add the foreground-service declarations in the manifest and move channel creation into `SyncNotificationFactory.createForegroundInfo()`, guarded for API 26+. `WorkSyncWorker` will request that foreground info before network I/O.",
+      "candidates": [
+        {
+          "id": "p04-r11-c1",
+          "kind": "file",
+          "text": "app/src/main/AndroidManifest.xml - Android app manifest: permissions, application, services, providers",
+          "tokens": 980,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r11-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/sync/SyncNotificationFactory.kt - sync notifications: SyncNotificationFactory, createChannel, createForegroundInfo",
+          "tokens": 920,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r11-c3",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/sync/WorkSyncWorker.kt - CoroutineWorker: WorkSyncWorker, doWork, getForegroundInfo",
+          "tokens": 1840,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r11-c4",
+          "kind": "web_page",
+          "text": "github.com/firebase/firebase-jobdispatcher-android - Firebase JobDispatcher",
+          "tokens": 5600,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "`adb shell dumpsys jobscheduler` now shows the work running, but retries spin every few seconds when the API is offline. Inspect the constraints and backoff policy.",
+      "assistant": "`SyncScheduler` requires network connectivity but uses the minimum linear backoff, so repeated failures cluster. I will switch it to exponential backoff with a longer initial delay while preserving the unique-work policy.",
+      "candidates": [
+        {
+          "id": "p04-r12-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/sync/SyncScheduler.kt - sync scheduling: SyncScheduler, enqueue, cancel, unique-work name",
+          "tokens": 1080,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r12-c2",
+          "kind": "code_search",
+          "text": "setBackoffCriteria in app/src - 2 hits: app/src/main/java/com/acme/field/sync/SyncScheduler.kt:48, app/src/androidTest/java/com/acme/field/sync/SyncSchedulerTest.kt:61",
+          "tokens": 280,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r12-c3",
+          "kind": "doc",
+          "text": "WorkManager guide - Retry and backoff policy",
+          "tokens": 5100,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Add the regression test next: assert the request requires a network, uses exponential backoff, and keeps the `KEEP` policy for unique sync.",
+      "assistant": "I will extend `SyncSchedulerTest` to inspect the enqueued `WorkSpec` for the network constraint and exponential backoff, then enqueue twice to prove the second request is kept. The production scheduler remains the test subject.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p04-r13-c1",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/sync/SyncSchedulerTest.kt - WorkManager scheduler tests: SyncSchedulerTest, enqueueUniqueSync",
+          "tokens": 1320,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r13-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/sync/SyncScheduler.kt - sync scheduling: SyncScheduler, enqueue, cancel, unique-work name",
+          "tokens": 1140,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r13-c3",
+          "kind": "doc",
+          "text": "WorkManager testing guide - Inspect scheduled work and constraints",
+          "tokens": 4700,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r13-c4",
+          "kind": "web_search",
+          "text": "search 'Firebase JobDispatcher backoff WorkManager' - Define work requests (Android Developers); Background processing guide (GitHub)",
+          "tokens": 620,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "`SyncSchedulerTest` fails because Hilt swaps in the real `WorkManager` singleton before the test config. Fix the test setup, not production DI.",
+      "assistant": "I will initialize `WorkManagerTestInitHelper` with a synchronous executor before Hilt injects the scheduler, and tear it down after each test. Production bindings stay untouched.",
+      "candidates": [
+        {
+          "id": "p04-r14-c1",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/sync/SyncSchedulerTest.kt - WorkManager scheduler tests: enqueueUniqueSync, requiresNetwork, usesExponentialBackoff",
+          "tokens": 1760,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r14-c2",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/HiltTestRunner.kt - instrumentation runner: HiltTestRunner, newApplication",
+          "tokens": 380,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r14-c3",
+          "kind": "doc",
+          "text": "WorkManager testing reference - WorkManagerTestInitHelper and synchronous executors",
+          "tokens": 3900,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r14-c4",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/upload/UploadWorkerTest.kt - photo upload worker tests: retryOnTimeout, cancelsOnLogout",
+          "tokens": 1540,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "With the tests passing, can WorkManager promise sync within 15 minutes after connectivity returns?",
+      "assistant": "No. WorkManager is deferrable: a network constraint makes the work eligible, but Doze, quotas, and OEM battery policy can delay it. A hard deadline needs a different, user-visible foreground flow rather than a tighter retry loop.",
+      "candidates": []
+    },
+    {
+      "round": 16,
+      "theme": "A",
+      "user": "Back to the Room fix. A device that skipped 2.7.3 and goes from schema 6 straight to 8 now fails with `A migration from 6 to 8 was required but not found`.",
+      "assistant": "`DatabaseModule` must register both `MIGRATION_6_7` and `MIGRATION_7_8`; Room will chain them for a 6-to-8 upgrade. I will verify the Hilt provider includes both objects and extend the upgrade-path test.",
+      "candidates": [
+        {
+          "id": "p04-r16-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/Migrations.kt - Room migrations: MIGRATION_6_7, MIGRATION_7_8",
+          "tokens": 1260,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r16-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/di/DatabaseModule.kt - Hilt database module: provideDatabase, provideWorkOrderDao, provideTechnicianNoteDao",
+          "tokens": 780,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r16-c3",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/data/MigrationTest.kt - Room migration tests: migrate6To7, migrate7To8PreservesWorkOrders",
+          "tokens": 1460,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r16-c4",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/sync/SyncScheduler.kt - sync scheduling: SyncScheduler, enqueue, cancel, unique-work name",
+          "tokens": 1140,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "A",
+      "user": "Okay, and the other one?",
+      "assistant": "Do you mean the 6-to-7 migration itself or the new 6-to-8 chain test? I need that distinction before changing either artifact.",
+      "tags": [
+        "vague"
+      ],
+      "candidates": []
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "The chain test. Seed a schema-6 work order, run all migrations to 8, and assert both the old row and the new index.",
+      "assistant": "I will add a 6-to-8 case to `MigrationTest`, seed through the schema-6 database, run every registered migration, then check row retention and schema-8 index validation. The existing 7-to-8 test stays separate for diagnosis.",
+      "candidates": [
+        {
+          "id": "p04-r18-c1",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/data/MigrationTest.kt - Room migration tests: migrate6To7, migrate7To8PreservesWorkOrders",
+          "tokens": 1460,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r18-c2",
+          "kind": "file",
+          "text": "app/schemas/com.acme.field.data.AppDatabase/6.json - Room exported schema: entities, fields, indices, setup queries",
+          "tokens": 7900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r18-c3",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/data/Migrations.kt - Room migrations: MIGRATION_6_7, MIGRATION_7_8",
+          "tokens": 1260,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r18-c4",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/sync/SyncSchedulerTest.kt - WorkManager scheduler tests: enqueueUniqueSync, requiresNetwork, usesExponentialBackoff",
+          "tokens": 1760,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "The migration is done. Switch to a Compose UI test for the offline banner on `HomeScreen`; it should appear offline, show the queued count, and disappear online.",
+      "assistant": "`HomeScreen` derives banner state from `HomeUiState`, and `OfflineBanner` exposes the status and queued-count text. I will add a Compose test that renders explicit offline and online states and checks visibility through semantics.",
+      "candidates": [
+        {
+          "id": "p04-r19-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/ui/home/HomeScreen.kt - Compose home screen: HomeScreen, HomeContent, offline-banner slot",
+          "tokens": 2360,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r19-c2",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/ui/components/OfflineBanner.kt - Compose component: OfflineBanner, OfflineBannerPreview",
+          "tokens": 820,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r19-c3",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/ui/home/HomeUiState.kt - home UI state: HomeUiState, connectivity and queued-change fields",
+          "tokens": 440,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r19-c4",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/data/MigrationTest.kt - Room migration tests: migrate6To7, migrate7To8PreservesWorkOrders, migrate6To8PreservesWorkOrders",
+          "tokens": 1880,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "C",
+      "user": "The offline case fails with `No node found for text: 3 changes waiting`. Check whether the count is merged into a content description.",
+      "assistant": "`OfflineBanner` merges descendants into one semantics node and sets a combined content description, so the child text matcher cannot see that label independently. I will assert the parent semantics for the count and keep the visible status check.",
+      "candidates": [
+        {
+          "id": "p04-r20-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/ui/components/OfflineBanner.kt - Compose component: OfflineBanner, OfflineBannerPreview",
+          "tokens": 820,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r20-c2",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/ui/home/OfflineBannerTest.kt - Compose UI tests: shownWhenOffline, showsQueuedCount, hiddenWhenOnline",
+          "tokens": 1260,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r20-c3",
+          "kind": "doc",
+          "text": "Jetpack Compose accessibility guide - Merging and clearing semantics",
+          "tokens": 5300,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r20-c4",
+          "kind": "file",
+          "text": "app/schemas/com.acme.field.data.AppDatabase/8.json - Room exported schema: entities, fields, indices, setup queries",
+          "tokens": 9300,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "C",
+      "user": "Use a stable test tag instead of matching the full localized sentence; `es` translations make the text assertion brittle.",
+      "assistant": "I will add `OfflineBannerTag` to the banner root and use `onNodeWithTag` for visibility. The test will still assert queued-count semantics, so locale coverage no longer depends on English copy.",
+      "candidates": [
+        {
+          "id": "p04-r21-c1",
+          "kind": "file",
+          "text": "app/src/main/java/com/acme/field/ui/components/OfflineBanner.kt - Compose component: OfflineBanner, OfflineBannerPreview",
+          "tokens": 820,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r21-c2",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/ui/home/OfflineBannerTest.kt - Compose UI tests: shownWhenOffline, showsQueuedCount, hiddenWhenOnline",
+          "tokens": 1260,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r21-c3",
+          "kind": "doc",
+          "text": "Compose UI testing API - Finders for test tags and semantic properties",
+          "tokens": 4100,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p04-r21-c4",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/ui/signature/SignaturePadTest.kt - signature canvas tests: drawsStroke, clearsCanvas, restoresState",
+          "tokens": 1720,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "C",
+      "user": "Run `:app:connectedDebugAndroidTest` on API 34 and API 26. I only care that the offline-banner tests pass in both.",
+      "assistant": "Both device runs pass the offline, queued-count, and online-hidden cases. The result is clean on API 26 and API 34.",
+      "candidates": [
+        {
+          "id": "p04-r22-c1",
+          "kind": "file",
+          "text": "app/build/reports/androidTests/connected/debug/index.html - connected test report: managed devices, OfflineBannerTest cases, failure summaries",
+          "tokens": 5400,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p04-r22-c2",
+          "kind": "file",
+          "text": "app/src/androidTest/java/com/acme/field/ui/home/OfflineBannerTest.kt - Compose UI tests: shownWhenOffline, showsQueuedCount, hiddenWhenOnline",
+          "tokens": 1380,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    }
+  ]
+}

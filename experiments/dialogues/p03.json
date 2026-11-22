@@ -1,0 +1,561 @@
+{
+  "id": "p03",
+  "category": "debugging",
+  "title": "Duplicate stock rows after Kafka rebalances, then a GetStockLevel regression from the pgx bump",
+  "setting": "A backend engineer works on the stock service of a grocery-delivery company: Go services that consume Kafka topics and expose a gRPC API.",
+  "stack": "Go 1.22, gRPC, Kafka (franz-go), PostgreSQL (pgx)",
+  "themes": {
+    "A": "Consumer lag spikes and duplicate stock-movement rows appear after Kafka consumer-group rebalances (offsets committed before the database transaction)",
+    "B": "p99 latency of the GetStockLevel gRPC call regressed after a dependency bump"
+  },
+  "shifts": [
+    {
+      "round": 13,
+      "from": "A",
+      "to": "B",
+      "type": "implicit"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "stock-movements lag hit 40 minutes after the 02:10 rebalance, and stock_movements has two rows for the same event_id. start with the consumer.",
+      "assistant": "I'll read the consume loop and the insert path. If the offset is committed before the transaction commits, a rebalance will redeliver a row we already wrote.",
+      "candidates": [
+        {
+          "id": "p03-r01-c1",
+          "kind": "file",
+          "text": "services/stock/internal/consumer/consumer.go - StockConsumer: Run, handleBatch, commit",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r01-c2",
+          "kind": "file",
+          "text": "services/stock/internal/store/movements.go - MovementStore: InsertMovement, GetByEventID",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r01-c3",
+          "kind": "doc",
+          "text": "Stock service runbook - Consumer lag",
+          "tokens": 4200,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "we use franz-go. where is the commit relative to the postgres transaction",
+      "assistant": "CommitRecords is called inside handleBatch before InsertMovement returns. A revoke between those two calls redelivers a committed offset.",
+      "candidates": [
+        {
+          "id": "p03-r02-c1",
+          "kind": "file",
+          "text": "services/stock/internal/consumer/consumer.go - StockConsumer: Run, handleBatch, commit",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r02-c2",
+          "kind": "code_search",
+          "text": "CommitRecords in services/stock - 2 hits: consumer.go:188, consumer.go:214",
+          "tokens": 380,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p03-r02-c3",
+          "kind": "file",
+          "text": "services/billing/internal/consumer/consumer.go - BillingConsumer: Run, handleInvoice",
+          "tokens": 1800,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "show me the franz-go pattern for committing only after the handler succeeds",
+      "assistant": "The manual-commit example commits after the callback returns nil. Our loop commits before the store call finishes, so I'll mirror that example.",
+      "candidates": [
+        {
+          "id": "p03-r03-c1",
+          "kind": "web_page",
+          "text": "pkg.go.dev/github.com/twmb/franz-go/pkg/kgo - kgo Client.CommitRecords",
+          "tokens": 3600,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p03-r03-c2",
+          "kind": "file",
+          "text": "services/stock/internal/consumer/consumer.go - StockConsumer: Run, handleBatch, commit",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "duplicates are on event_id and there is no unique constraint. look at the migrations",
+      "assistant": "0041 created stock_movements with event_id as a plain text column. Nothing stops a second insert of the same id.",
+      "candidates": [
+        {
+          "id": "p03-r04-c1",
+          "kind": "file",
+          "text": "services/stock/db/migrations/0041_stock_movements.sql - create table stock_movements: event_id, sku, qty, warehouse_id",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r04-c2",
+          "kind": "file",
+          "text": "services/stock/internal/store/movements.go - MovementStore: InsertMovement, GetByEventID",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "add a new migration for the unique index. do not edit 0041, it is already on prod",
+      "assistant": "I'll add 0048 with a unique index on event_id and switch InsertMovement to ON CONFLICT DO NOTHING.",
+      "candidates": [
+        {
+          "id": "p03-r05-c1",
+          "kind": "file",
+          "text": "services/stock/db/migrations/0048_stock_movements_event_unique.sql - new migration: unique index on stock_movements.event_id",
+          "tokens": 420,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r05-c2",
+          "kind": "file",
+          "text": "services/stock/internal/store/movements.go - MovementStore: InsertMovement, GetByEventID",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r05-c3",
+          "kind": "file",
+          "text": "services/stock/db/migrations/0041_stock_movements.sql - create table stock_movements: event_id, sku, qty, warehouse_id",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "what does the rebalance log actually say around 02:10",
+      "assistant": "The log shows a generation bump, a revoke of partitions 0-5, then a rejoin. Offsets committed in the old generation are the ones being redelivered.",
+      "candidates": [
+        {
+          "id": "p03-r06-c1",
+          "kind": "file",
+          "text": "logs/stock-consumer-2026-11-20.log - consumer log: rebalance, revoke, rejoin, commit",
+          "tokens": 8400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r06-c2",
+          "kind": "web_page",
+          "text": "docs.redpanda.com/current/develop/guide - Consumer group rebalancing",
+          "tokens": 5100,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "now add a test that revokes the assignment mid-batch and checks we only insert once",
+      "assistant": "I'll add a test beside the consumer tests that cancels the batch after the first insert and asserts a single row for that event_id.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p03-r07-c1",
+          "kind": "file",
+          "text": "services/stock/internal/consumer/consumer_test.go - consumer tests: TestHandleBatch, TestCommitAfterStore",
+          "tokens": 2100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r07-c2",
+          "kind": "file",
+          "text": "services/stock/internal/consumer/consumer.go - StockConsumer: Run, handleBatch, commit",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "ON CONFLICT needs the constraint name. what did the new migration call it",
+      "assistant": "0048 names it stock_movements_event_id_key. InsertMovement does not reference that name yet.",
+      "candidates": [
+        {
+          "id": "p03-r08-c1",
+          "kind": "file",
+          "text": "services/stock/db/migrations/0048_stock_movements_event_unique.sql - unique index stock_movements_event_id_key on event_id",
+          "tokens": 420,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r08-c2",
+          "kind": "file",
+          "text": "services/stock/internal/store/movements.go - MovementStore: InsertMovement with ON CONFLICT",
+          "tokens": 1700,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "the lag alert pages at 5 minutes and woke everyone up. where is that rule",
+      "assistant": "StockConsumerLag is a 5 minute for-clause in the stock rules file. I'll read it before touching the threshold; the duplicate insert is the actual page.",
+      "candidates": [
+        {
+          "id": "p03-r09-c1",
+          "kind": "file",
+          "text": "deploy/prometheus/rules/stock.rules.yaml - alert rules: StockConsumerLag, StockPodRestarts",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r09-c2",
+          "kind": "doc",
+          "text": "Stock service runbook - Consumer lag",
+          "tokens": 4200,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "don't change the alert. fix the commit order first",
+      "assistant": "I'll leave the alert rule as it is and only move CommitRecords to after the store commit returns.",
+      "candidates": [
+        {
+          "id": "p03-r10-c1",
+          "kind": "file",
+          "text": "services/stock/internal/consumer/consumer.go - StockConsumer: Run, handleBatch, commit",
+          "tokens": 2500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r10-c2",
+          "kind": "memory",
+          "text": "earlier chat: leave StockConsumerLag at 5 minutes; fix commit order first",
+          "tokens": 90,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "A",
+      "user": "staging looks better: one duplicate in the last hour, down from dozens. what do we ship",
+      "assistant": "Ship the consumer change and migration 0048 together. The leftover duplicate is from before the unique index finished building.",
+      "candidates": [
+        {
+          "id": "p03-r11-c1",
+          "kind": "file",
+          "text": "deploy/k8s/stock/deployment.yaml - Deployment stock-consumer: image, replicas, env",
+          "tokens": 780,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r11-c2",
+          "kind": "file",
+          "text": "services/stock/db/migrations/0048_stock_movements_event_unique.sql - unique index stock_movements_event_id_key on event_id",
+          "tokens": 420,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "A",
+      "user": "prod is quiet. thanks",
+      "assistant": "Lag is back under a minute and new event ids are unique. The alert threshold is unchanged.",
+      "candidates": []
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "different problem: GetStockLevel p99 went from 12ms to 90ms after yesterday's dependency bump. what changed",
+      "assistant": "I'll diff the module file and the handler. A pgx or grpc bump could add a round trip on this path without a SQL change.",
+      "candidates": [
+        {
+          "id": "p03-r13-c1",
+          "kind": "file",
+          "text": "services/stock/go.mod - module stock: franz-go, pgx/v5, grpc, otel",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r13-c2",
+          "kind": "file",
+          "text": "services/stock/internal/api/get_stock_level.go - GetStockLevel handler: parse sku, call store, map status",
+          "tokens": 1500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r13-c3",
+          "kind": "file",
+          "text": "services/stock/internal/consumer/consumer.go - StockConsumer: Run, handleBatch, commit after store",
+          "tokens": 2500,
+          "theme": "A",
+          "gold": "stale"
+        },
+        {
+          "id": "p03-r13-c4",
+          "kind": "file",
+          "text": "services/stock/internal/store/movements.go - MovementStore: InsertMovement with ON CONFLICT",
+          "tokens": 1700,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "go.mod shows pgx v5.6.0 to v5.7.1 and grpc v1.64 to v1.67. which one is on this path",
+      "assistant": "GetStockLevel is the server handler and talks to Postgres through pgx. It does not dial grpc, so the pgx bump is the one on this path.",
+      "candidates": [
+        {
+          "id": "p03-r14-c1",
+          "kind": "file",
+          "text": "services/stock/internal/store/stock_query.go - Stock queries: GetStockLevel, ListLowStock",
+          "tokens": 1900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r14-c2",
+          "kind": "file",
+          "text": "services/stock/go.mod - module stock: pgx/v5 v5.7.1, grpc v1.67.0",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p03-r14-c3",
+          "kind": "file",
+          "text": "services/stock/db/migrations/0048_stock_movements_event_unique.sql - unique index stock_movements_event_id_key on event_id",
+          "tokens": 420,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "the query is a single select by sku. why would pgx 5.7 make that slower",
+      "assistant": "pgx 5.7 changed statement-cache defaults. If this query runs in the simple protocol on every call, that matches a latency jump with the same SQL.",
+      "candidates": [
+        {
+          "id": "p03-r15-c1",
+          "kind": "file",
+          "text": "services/stock/internal/store/stock_query.go - Stock queries: GetStockLevel, ListLowStock",
+          "tokens": 1900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r15-c2",
+          "kind": "web_page",
+          "text": "github.com/jackc/pgx/blob/master/CHANGELOG.md - pgx v5.7.0 changelog",
+          "tokens": 6400,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "the pool is built in internal/store/pool.go. is the statement cache off",
+      "assistant": "pool.go sets DefaultQueryExecMode to exec, which skips the cache. That mode got slower for this query shape in 5.7.",
+      "candidates": [
+        {
+          "id": "p03-r16-c1",
+          "kind": "file",
+          "text": "services/stock/internal/store/pool.go - NewPool: config, DefaultQueryExecMode, max conns",
+          "tokens": 860,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r16-c2",
+          "kind": "code_search",
+          "text": "DefaultQueryExecMode in services/stock - 1 hit: pool.go:34",
+          "tokens": 240,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "add a benchmark for GetStockLevel that uses the same pool settings",
+      "assistant": "I'll add a Go benchmark that builds the pool the way pool.go does and calls GetStockLevel in a loop.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p03-r17-c1",
+          "kind": "file",
+          "text": "services/stock/internal/store/stock_query_bench_test.go - benchmark: BenchmarkGetStockLevel",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r17-c2",
+          "kind": "file",
+          "text": "services/stock/internal/store/pool.go - NewPool: config, DefaultQueryExecMode, max conns",
+          "tokens": 860,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r17-c3",
+          "kind": "file",
+          "text": "services/stock/internal/api/get_stock_level.go - GetStockLevel handler: parse sku, call store, map status",
+          "tokens": 1500,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "benchmark says about 4x slower on the simple protocol. cache this query only",
+      "assistant": "I'll set the exec mode for GetStockLevel to cache_statement and leave the rest of the pool on exec.",
+      "candidates": [
+        {
+          "id": "p03-r18-c1",
+          "kind": "file",
+          "text": "services/stock/internal/store/stock_query.go - Stock queries: GetStockLevel with cache_statement",
+          "tokens": 2000,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r18-c2",
+          "kind": "file",
+          "text": "services/stock/internal/store/stock_query_bench_test.go - benchmark: BenchmarkGetStockLevel",
+          "tokens": 760,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r18-c3",
+          "kind": "file",
+          "text": "services/stock/internal/store/pool.go - NewPool: config, DefaultQueryExecMode, max conns",
+          "tokens": 860,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "staging p99 is 14ms again. anything else in that bump we should watch",
+      "assistant": "grpc v1.67 is not on this handler. The only other pgx call in the request is the sku lookup, which now uses the cache too.",
+      "candidates": [
+        {
+          "id": "p03-r19-c1",
+          "kind": "code_search",
+          "text": "pgxpool.New in services/stock - 1 hit: pool.go:22",
+          "tokens": 260,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p03-r19-c2",
+          "kind": "file",
+          "text": "services/stock/go.mod - module stock: pgx/v5 v5.7.1, grpc v1.67.0",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "draft the commit message and I'll tag the release",
+      "assistant": "The message should name the exec-mode change and the benchmark. Those are the only two files in the diff.",
+      "candidates": [
+        {
+          "id": "p03-r20-c1",
+          "kind": "file",
+          "text": "services/stock/internal/store/stock_query.go - Stock queries: GetStockLevel with cache_statement",
+          "tokens": 2000,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p03-r20-c2",
+          "kind": "file",
+          "text": "services/stock/internal/store/stock_query_bench_test.go - benchmark: BenchmarkGetStockLevel",
+          "tokens": 760,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "tagged v1.14.3. thanks for digging through that",
+      "assistant": "v1.14.3 is the pgx cache change. The consumer commit-order fix stayed in the previous release.",
+      "candidates": []
+    }
+  ]
+}

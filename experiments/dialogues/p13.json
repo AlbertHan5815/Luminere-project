@@ -1,0 +1,701 @@
+{
+  "id": "p13",
+  "category": "testing_ci",
+  "title": "Slim the Docker image with a reproducible multi-stage build, add Helm probes and a PodDisruptionBudget and fix helm lint, build a tag-triggered release workflow, return to retune the probes, then write the README deployment section",
+  "setting": "A platform engineer packages and deploys a Go image-resizing service for a media company, maintaining its Dockerfile, Helm chart and GitHub Actions pipeline.",
+  "stack": "Go 1.22, Docker, Kubernetes, Helm 3, GitHub Actions",
+  "themes": {
+    "A": "Slim the 900 MB Docker image with a multi-stage build and make the build reproducible",
+    "B": "Helm chart: add readiness and liveness probes and a PodDisruptionBudget, and fix failing helm lint",
+    "C": "Release workflow that builds and pushes images on semantic-version git tags",
+    "D": "Write the deployment section of the README"
+  },
+  "shifts": [
+    {"round": 7, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 13, "from": "B", "to": "C", "type": "implicit"},
+    {"round": 18, "from": "C", "to": "B", "type": "return"},
+    {"round": 21, "from": "B", "to": "D", "type": "explicit"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "Our Go resizer image is 900 MB. I want a multi-stage build so the final image only ships the binary. Show me the current Dockerfile.",
+      "assistant": "The Dockerfile builds and runs in the same golang base, so it carries the whole toolchain. I will split it into a builder stage on golang:1.22 and a minimal final stage that copies only the compiled binary.",
+      "candidates": [
+        {
+          "id": "p13-r01-c1",
+          "kind": "file",
+          "text": "Dockerfile - container build: single golang:1.22 stage, go build, copies source, runs the resizer binary",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r01-c2",
+          "kind": "file",
+          "text": "go.mod - Go module: module path, go 1.22, require block (imaging, grpc, prometheus client)",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r01-c3",
+          "kind": "file",
+          "text": ".dockerignore - build context ignore list: .git, testdata, local binaries",
+          "tokens": 60,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Use distroless for the final stage. The binary needs CA certs and reads fonts from /usr/share/fonts though.",
+      "assistant": "I will base the final stage on gcr.io/distroless/base, copy the static binary and the fonts directory, and use the distroless CA bundle; main.go shows the font path it loads at startup so I can copy the right directory.",
+      "candidates": [
+        {
+          "id": "p13-r02-c1",
+          "kind": "file",
+          "text": "cmd/resizer/main.go - service entrypoint: flag parsing, font and config load, HTTP server bootstrap",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r02-c2",
+          "kind": "file",
+          "text": "Dockerfile - container build: single golang:1.22 stage, go build, copies source, runs the resizer binary",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r02-c3",
+          "kind": "web_page",
+          "text": "github.com/GoogleContainerTools/distroless - distroless: minimal base images for compiled applications",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "Build it CGO-free so it's a static binary. What build flags are in the Makefile?",
+      "assistant": "The Makefile runs a plain go build; I will set CGO_ENABLED=0 and strip with -ldflags in both the Makefile and the Dockerfile builder stage so the binary is static and smaller.",
+      "candidates": [
+        {
+          "id": "p13-r03-c1",
+          "kind": "file",
+          "text": "Makefile - build targets: build, test, lint, docker; go build invocation and version variables",
+          "tokens": 350,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r03-c2",
+          "kind": "file",
+          "text": "Dockerfile - container build: builder stage (golang:1.22) and distroless final stage, copy binary and fonts",
+          "tokens": 420,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Now make the build reproducible - pin the base images by digest and strip build ids.",
+      "assistant": "I will pin both stages by @sha256 digest, pass -trimpath and -buildvcs=false, set -ldflags=-buildid=, and honor SOURCE_DATE_EPOCH so repeated builds produce byte-identical layers.",
+      "candidates": [
+        {
+          "id": "p13-r04-c1",
+          "kind": "file",
+          "text": "Dockerfile - container build: builder stage (golang:1.22) and distroless final stage, copy binary and fonts",
+          "tokens": 420,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r04-c2",
+          "kind": "web_page",
+          "text": "reproducible-builds.org/docs/source-date-epoch - SOURCE_DATE_EPOCH specification",
+          "tokens": 2500,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "What's the image size now?",
+      "assistant": "The build log shows the multi-stage distroless image drops from 900 MB to about 28 MB - just the static binary, fonts and CA certs in the final stage.",
+      "candidates": [
+        {
+          "id": "p13-r05-c1",
+          "kind": "web_page",
+          "text": "github.com/media/resizer/actions/runs/5098 - CI run #5098: docker-build job log",
+          "tokens": 3000,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r05-c2",
+          "kind": "file",
+          "text": "Dockerfile - container build: pinned builder and distroless stages, static CGO-free binary, reproducible flags",
+          "tokens": 480,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "28 MB, love it. Commit that.",
+      "assistant": "Committed - the slimmed, reproducible image is in. Later we can add a vulnerability scan on the final image if you want.",
+      "candidates": []
+    },
+    {
+      "round": 7,
+      "theme": "B",
+      "user": "Switching to the Helm chart. helm lint fails and we ship no health probes. Let me see the deployment template and values.",
+      "assistant": "deployment.yaml defines the Deployment with no readinessProbe or livenessProbe, and values.yaml has no knobs for them; the lint failure is likely a schema or indentation issue. I will add probes and fix the lint error.",
+      "candidates": [
+        {
+          "id": "p13-r07-c1",
+          "kind": "file",
+          "text": "helm/resizer/templates/deployment.yaml - Deployment template: container, env, ports, resources placeholders",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r07-c2",
+          "kind": "file",
+          "text": "helm/resizer/values.yaml - chart values: image repo/tag, replicaCount, service, resources",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r07-c3",
+          "kind": "file",
+          "text": "Dockerfile - container build: pinned builder and distroless stages, static CGO-free binary, reproducible flags",
+          "tokens": 480,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "Add readiness and liveness probes hitting /readyz and /healthz. What endpoints does the service expose?",
+      "assistant": "The server registers /healthz, /readyz and /resize; I will add an httpGet readinessProbe on /readyz and a livenessProbe on /healthz with sensible initialDelay and period, driven from values.yaml.",
+      "candidates": [
+        {
+          "id": "p13-r08-c1",
+          "kind": "file",
+          "text": "internal/server/http.go - HTTP server: router setup, handlers healthz, readyz, resize; middleware",
+          "tokens": 1200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r08-c2",
+          "kind": "file",
+          "text": "helm/resizer/templates/deployment.yaml - Deployment template: container, env, ports, resources placeholders",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r08-c3",
+          "kind": "doc",
+          "text": "Kubernetes documentation - Configure Liveness, Readiness and Startup Probes",
+          "tokens": 6000,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "Now add a PodDisruptionBudget with minAvailable 1.",
+      "assistant": "I will add a pdb.yaml template rendering a PodDisruptionBudget with minAvailable from values (default 1), modeled on the existing service template and gated by a values toggle.",
+      "candidates": [
+        {
+          "id": "p13-r09-c1",
+          "kind": "file",
+          "text": "helm/resizer/values.yaml - chart values: image repo/tag, replicaCount, service, resources, probes",
+          "tokens": 540,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r09-c2",
+          "kind": "file",
+          "text": "helm/resizer/templates/service.yaml - Service template: type, ports, selector labels",
+          "tokens": 300,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r09-c3",
+          "kind": "file",
+          "text": ".dockerignore - build context ignore list: .git, testdata, local binaries",
+          "tokens": 60,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "Now also set resource requests and limits so the PDB and scheduler behave sensibly.",
+      "assistant": "I will add resources.requests and resources.limits (cpu, memory) to the Deployment template sourced from values.yaml, so the scheduler can place pods and the disruption budget math is meaningful.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p13-r10-c1",
+          "kind": "file",
+          "text": "helm/resizer/templates/deployment.yaml - Deployment template: container, env, ports, probes, resources",
+          "tokens": 780,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r10-c2",
+          "kind": "file",
+          "text": "helm/resizer/values.yaml - chart values: image, replicaCount, service, resources, probes, pdb",
+          "tokens": 560,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "helm lint still errors. Here's the CI output.",
+      "assistant": "The lint output flags an unquoted image tag and a missing required field in Chart.yaml; I will quote the tag in the template and add the chart apiVersion and appVersion so lint passes.",
+      "candidates": [
+        {
+          "id": "p13-r11-c1",
+          "kind": "web_page",
+          "text": "github.com/media/resizer/actions/runs/5120 - CI run #5120: helm-lint job (failed)",
+          "tokens": 2500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r11-c2",
+          "kind": "file",
+          "text": "helm/resizer/Chart.yaml - chart metadata: name, version, description, type",
+          "tokens": 120,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r11-c3",
+          "kind": "file",
+          "text": "helm/resizer/values.yaml - chart values: image, replicaCount, service, resources, probes, pdb",
+          "tokens": 560,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "Lint is green. Render the template to confirm the probes and PDB look right.",
+      "assistant": "helm template renders the readiness and liveness probes on the Deployment and the PodDisruptionBudget with minAvailable 1, and the values override cleanly, so the chart is correct.",
+      "candidates": [
+        {
+          "id": "p13-r12-c1",
+          "kind": "file",
+          "text": "helm/resizer/templates/deployment.yaml - Deployment template: container, env, ports, probes, resources",
+          "tokens": 780,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r12-c2",
+          "kind": "file",
+          "text": "helm/resizer/templates/pdb.yaml - PodDisruptionBudget template: minAvailable from values, selector labels",
+          "tokens": 200,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "C",
+      "user": "I need images pushed to GHCR automatically when I tag a release like v1.4.0. Is there a release workflow?",
+      "assistant": "There is no release workflow yet - ci.yml only builds on push. I will add .github/workflows/release.yml triggered on v* tags that builds the slim image and pushes it to GHCR with semver tags.",
+      "candidates": [
+        {
+          "id": "p13-r13-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: jobs go-test, docker-build, helm-lint; triggers on push and pull_request",
+          "tokens": 600,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r13-c2",
+          "kind": "code_search",
+          "text": "'on:' in .github/workflows/ - 1 hit: .github/workflows/ci.yml:3",
+          "tokens": 300,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r13-c3",
+          "kind": "file",
+          "text": "Dockerfile - container build: pinned builder and distroless stages, static CGO-free binary, reproducible flags",
+          "tokens": 480,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r13-c4",
+          "kind": "file",
+          "text": "helm/resizer/templates/deployment.yaml - Deployment template: container, env, ports, probes, resources",
+          "tokens": 780,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "C",
+      "user": "Use docker/metadata-action to derive tags from the git tag - full semver, major.minor, and latest.",
+      "assistant": "I will add docker/metadata-action with semver patterns feeding docker/build-push-action, which builds the Dockerfile and pushes ghcr.io/media/resizer with the version, major.minor and latest tags.",
+      "candidates": [
+        {
+          "id": "p13-r14-c1",
+          "kind": "file",
+          "text": ".github/workflows/release.yml - release workflow: trigger on v* tags, build and push image job",
+          "tokens": 700,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r14-c2",
+          "kind": "web_page",
+          "text": "github.com/docker/metadata-action - docker/metadata-action: generate image tags and labels from git metadata",
+          "tokens": 2000,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r14-c3",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: jobs go-test, docker-build, helm-lint; triggers on push and pull_request",
+          "tokens": 600,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r14-c4",
+          "kind": "file",
+          "text": "docs/adr/0007-choose-go.md - architecture decision record: why Go was chosen for the resizer",
+          "tokens": 1500,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "C",
+      "user": "Sign the image with cosign and attach an SBOM on push.",
+      "assistant": "I will add a keyless cosign sign step using the GitHub OIDC token after the push, and turn on the build-push-action's SBOM and provenance attestations so they are attached to the image.",
+      "candidates": [
+        {
+          "id": "p13-r15-c1",
+          "kind": "file",
+          "text": ".github/workflows/release.yml - release workflow: v* trigger, metadata-action, build-push-action, GHCR login",
+          "tokens": 820,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r15-c2",
+          "kind": "web_page",
+          "text": "docs.sigstore.dev/cosign/signing/signing_with_containers - Signing containers with cosign (keyless)",
+          "tokens": 2200,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r15-c3",
+          "kind": "file",
+          "text": "helm/resizer/Chart.yaml - chart metadata: name, version, description, type, apiVersion, appVersion",
+          "tokens": 140,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "C",
+      "user": "anything I'm missing?",
+      "assistant": "Two things: lock the workflow permissions down to packages: write and id-token: write for the keyless signing, and add a concurrency guard so re-tagging the same version does not race. Want both?",
+      "tags": ["vague"],
+      "candidates": [
+        {
+          "id": "p13-r16-c1",
+          "kind": "file",
+          "text": ".github/workflows/release.yml - release workflow: v* trigger, metadata-action, build-push-action, cosign, SBOM",
+          "tokens": 880,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r16-c2",
+          "kind": "web_page",
+          "text": "docs.github.com/actions/using-jobs/assigning-permissions-to-jobs - Assigning permissions to jobs",
+          "tokens": 1500,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "Add both, then I'll cut v1.4.0 to test it.",
+      "assistant": "I will set the minimal permissions and a concurrency group keyed on the tag; then pushing v1.4.0 will build, push ghcr.io/media/resizer:1.4.0 and :1.4, and sign them keylessly.",
+      "candidates": [
+        {
+          "id": "p13-r17-c1",
+          "kind": "file",
+          "text": ".github/workflows/release.yml - release workflow: permissions, concurrency, metadata-action, build-push-action, cosign",
+          "tokens": 920,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r17-c2",
+          "kind": "file",
+          "text": "deploy/grafana/dashboards/resizer.json - Grafana dashboard: latency and throughput panels",
+          "tokens": 4000,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "Back to the chart - the liveness probe is too aggressive and pods restart under load. Let me retune initialDelaySeconds and failureThreshold.",
+      "assistant": "Under load the liveness probe trips before the service recovers. I will raise initialDelaySeconds and failureThreshold on the livenessProbe in deployment.yaml and expose those through values.yaml.",
+      "candidates": [
+        {
+          "id": "p13-r18-c1",
+          "kind": "file",
+          "text": "helm/resizer/templates/deployment.yaml - Deployment template: container, env, ports, probes, resources",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r18-c2",
+          "kind": "file",
+          "text": "helm/resizer/values.yaml - chart values: image, replicaCount, service, resources, probes, pdb",
+          "tokens": 560,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r18-c3",
+          "kind": "file",
+          "text": ".github/workflows/release.yml - release workflow: permissions, concurrency, metadata-action, build-push-action, cosign",
+          "tokens": 920,
+          "theme": "C",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "Also make the readiness probe fail fast so traffic drains during a deploy, and bump the PDB to minAvailable 50%.",
+      "assistant": "I will tighten the readinessProbe timeout and period for a fast drain and change the PodDisruptionBudget to minAvailable 50% in pdb.yaml, both wired through values.",
+      "candidates": [
+        {
+          "id": "p13-r19-c1",
+          "kind": "file",
+          "text": "helm/resizer/templates/pdb.yaml - PodDisruptionBudget template: minAvailable from values, selector labels",
+          "tokens": 210,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r19-c2",
+          "kind": "file",
+          "text": "helm/resizer/templates/deployment.yaml - Deployment template: container, env, ports, probes, resources",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r19-c3",
+          "kind": "web_page",
+          "text": "github.com/docker/metadata-action - docker/metadata-action: generate image tags and labels from git metadata",
+          "tokens": 2000,
+          "theme": "C",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "Re-run helm lint and helm template to confirm nothing broke.",
+      "assistant": "helm lint passes and helm template renders the retuned probes and the 50% PodDisruptionBudget correctly, so the chart is consistent again.",
+      "candidates": [
+        {
+          "id": "p13-r20-c1",
+          "kind": "web_page",
+          "text": "github.com/media/resizer/actions/runs/5240 - CI run #5240: helm-lint job (passed)",
+          "tokens": 2200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r20-c2",
+          "kind": "file",
+          "text": "helm/resizer/templates/deployment.yaml - Deployment template: container, env, ports, probes, resources",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "D",
+      "user": "New task: write the Deployment section of the README - how to build the image, the Helm values, and the tag-to-release flow.",
+      "assistant": "I will add a Deployment section to README.md covering docker build and run, the key Helm values (probes, resources, PDB) from values.yaml, and the tag-triggered release via release.yml.",
+      "candidates": [
+        {
+          "id": "p13-r21-c1",
+          "kind": "file",
+          "text": "README.md - project readme: overview, local development, configuration; no deployment section yet",
+          "tokens": 2500,
+          "theme": "D",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r21-c2",
+          "kind": "file",
+          "text": "helm/resizer/values.yaml - chart values: image, replicaCount, service, resources, probes, pdb",
+          "tokens": 560,
+          "theme": "D",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r21-c3",
+          "kind": "file",
+          "text": ".github/workflows/release.yml - release workflow: permissions, concurrency, metadata-action, build-push-action, cosign",
+          "tokens": 920,
+          "theme": "D",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r21-c4",
+          "kind": "web_page",
+          "text": "github.com/media/resizer/actions/runs/5240 - CI run #5240: helm-lint job (passed)",
+          "tokens": 2200,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "D",
+      "user": "Document the required env vars and the GHCR image path, with a copy-paste helm upgrade command.",
+      "assistant": "I will document the env vars the service reads from config, the ghcr.io/media/resizer image path, and a helm upgrade --install example with the common value overrides.",
+      "candidates": [
+        {
+          "id": "p13-r22-c1",
+          "kind": "file",
+          "text": "internal/config/config.go - configuration: env var bindings, defaults, Load() and validation",
+          "tokens": 600,
+          "theme": "D",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r22-c2",
+          "kind": "file",
+          "text": "helm/resizer/values.yaml - chart values: image, replicaCount, service, resources, probes, pdb",
+          "tokens": 560,
+          "theme": "D",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r22-c3",
+          "kind": "memory",
+          "text": "saved note: production images live at ghcr.io/media/resizer; the helm release name is resizer in namespace media",
+          "tokens": 150,
+          "theme": "D",
+          "gold": "useful"
+        },
+        {
+          "id": "p13-r22-c4",
+          "kind": "file",
+          "text": "scripts/benchmark_resize.sh - local benchmarking script for resize throughput",
+          "tokens": 400,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 23,
+      "theme": "D",
+      "user": "Add a troubleshooting note about the liveness probe tuning we just did.",
+      "assistant": "I will add a short troubleshooting note explaining the livenessProbe initialDelay and failureThreshold settings, why they were raised, and which values keys control them.",
+      "candidates": [
+        {
+          "id": "p13-r23-c1",
+          "kind": "file",
+          "text": "README.md - project readme: overview, local development, configuration, Deployment section (build, helm, release)",
+          "tokens": 3200,
+          "theme": "D",
+          "gold": "needed"
+        },
+        {
+          "id": "p13-r23-c2",
+          "kind": "file",
+          "text": "helm/resizer/values.yaml - chart values: image, replicaCount, service, resources, probes, pdb",
+          "tokens": 560,
+          "theme": "D",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 24,
+      "theme": "D",
+      "user": "Great, that's complete. Thanks!",
+      "assistant": "The Deployment section now covers the build, the Helm values and the tag-triggered release. Happy deploying.",
+      "candidates": []
+    }
+  ]
+}

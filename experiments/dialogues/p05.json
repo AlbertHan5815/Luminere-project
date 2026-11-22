@@ -1,0 +1,516 @@
+{
+  "id": "p05",
+  "category": "debugging",
+  "title": "Inventory handlers blocking the Tokio runtime, then request ids through sqlx",
+  "setting": "A developer maintains the inventory API of a warehouse-management product, written in Rust with Axum and sqlx.",
+  "stack": "Rust 1.79, Tokio, Axum, sqlx, PostgreSQL",
+  "themes": {
+    "A": "Requests hang under load because a handler blocks Tokio worker threads with synchronous work",
+    "B": "Add structured logging with tracing spans and a request id that propagates to the database layer"
+  },
+  "shifts": [
+    {
+      "round": 11,
+      "from": "A",
+      "to": "B",
+      "type": "explicit"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "under load the inventory API stops answering. tokio console shows the worker threads parked inside the adjust handler. where do I look",
+      "assistant": "I'll start at the adjust handler and whatever it calls synchronously. A blocking call on the runtime worker would stall every other request on that thread.",
+      "candidates": [
+        {
+          "id": "p05-r01-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/handlers/adjust.rs - adjust handler: parse body, apply_adjustment, write response",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r01-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/main.rs - server main: router, runtime, state",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p05-r01-c3",
+          "kind": "web_page",
+          "text": "docs.rs/tokio/latest/tokio/index.html - tokio: CPU-bound tasks and blocking code",
+          "tokens": 4800,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "apply_adjustment hashes the payload with sha2 on the async thread, then does the sqlx insert. is the hash the blocker",
+      "assistant": "sha2::Sha256::update on the request body runs before the await. For the large cycle-count payloads that is synchronous work on the worker.",
+      "candidates": [
+        {
+          "id": "p05-r02-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/domain/adjust.rs - apply_adjustment: hash payload, build row, insert",
+          "tokens": 2200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r02-c2",
+          "kind": "code_search",
+          "text": "Sha256 in crates/inventory-api - 3 hits: adjust.rs:44, adjust.rs:51, tests.rs:12",
+          "tokens": 340,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "how long is that hash, roughly, on a 8MB payload",
+      "assistant": "On a worker thread an 8MB sha2 digest is tens of milliseconds with no await, so a burst of those requests fills the runtime. I'll confirm the payload cap before moving it.",
+      "candidates": [
+        {
+          "id": "p05-r03-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/domain/adjust.rs - apply_adjustment: hash payload, build row, insert",
+          "tokens": 2200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r03-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/extractors/limits.rs - body limit extractor: MAX_BODY_BYTES",
+          "tokens": 480,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "move the digest onto spawn_blocking and keep the insert async. don't change the hash itself",
+      "assistant": "I'll wrap the digest in spawn_blocking and await it before the sqlx insert, so the worker is free while the hash runs.",
+      "candidates": [
+        {
+          "id": "p05-r04-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/domain/adjust.rs - apply_adjustment: hash payload, build row, insert",
+          "tokens": 2300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r04-c2",
+          "kind": "web_page",
+          "text": "docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html - tokio::task::spawn_blocking",
+          "tokens": 2200,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "is there any other sync work in that handler, or is the hash the only one",
+      "assistant": "The only synchronous CPU work is the digest. The sqlx call is already async, and the JSON extract is small compared with an 8MB body.",
+      "candidates": [
+        {
+          "id": "p05-r05-c1",
+          "kind": "code_search",
+          "text": "spawn_blocking|Sha256 in crates/inventory-api/src - 4 hits: adjust.rs:44, adjust.rs:60, recount.rs:22, tests.rs:12",
+          "tokens": 420,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r05-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/handlers/recount.rs - recount handler: parse CSV path, read file, insert",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "add a test that the handler still answers a second request while a large digest is running",
+      "assistant": "I'll add an integration test that starts a large adjust and asserts a small health request returns before the digest finishes.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p05-r06-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/tests/adjust_blocking.rs - integration test: concurrent health check during adjust",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r06-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/domain/adjust.rs - apply_adjustment: digest via spawn_blocking, then insert",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "the new test passes locally. staging still shows one blocked worker every few minutes. recount maybe",
+      "assistant": "recount.rs reads the CSV with std::fs::read before any await. That is the same class of block, on a different handler.",
+      "candidates": [
+        {
+          "id": "p05-r07-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/handlers/recount.rs - recount handler: parse CSV path, std::fs::read, insert",
+          "tokens": 1700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r07-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/tests/adjust_blocking.rs - integration test: concurrent health check during adjust",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "put that file read on spawn_blocking too. the path is already validated",
+      "assistant": "I'll move std::fs::read into spawn_blocking and keep the row insert on the async pool.",
+      "candidates": [
+        {
+          "id": "p05-r08-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/handlers/recount.rs - recount handler: parse CSV path, std::fs::read, insert",
+          "tokens": 1700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r08-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/domain/adjust.rs - apply_adjustment: digest via spawn_blocking, then insert",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "load test after both changes: p99 went from 1.8s back to 40ms. ship it?",
+      "assistant": "Both blocking calls are off the worker threads and the new test covers the adjust path. I'd ship these two handlers and leave the rest of the crate alone.",
+      "candidates": [
+        {
+          "id": "p05-r09-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/handlers/recount.rs - recount handler: file read via spawn_blocking",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r09-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/domain/adjust.rs - apply_adjustment: digest via spawn_blocking, then insert",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r09-c3",
+          "kind": "doc",
+          "text": "Warehouse inventory API notes - Load test 2026-11-21",
+          "tokens": 3600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "shipped as 0.9.4. thanks",
+      "assistant": "0.9.4 is the two spawn_blocking moves. Health checks stay responsive during large adjusts.",
+      "candidates": []
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "switching tasks: add tracing spans and a request id that shows up in the sqlx queries. we can't tell which request took which connection",
+      "assistant": "I'll add a tracing span on the way in and a request id layer, then thread that id into the sqlx instrumentation.",
+      "candidates": [
+        {
+          "id": "p05-r11-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/Cargo.toml - package inventory-api: axum, tokio, sqlx, sha2",
+          "tokens": 600,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r11-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/main.rs - server main: router, runtime, state",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r11-c3",
+          "kind": "file",
+          "text": "crates/inventory-api/src/domain/adjust.rs - apply_adjustment: digest via spawn_blocking, then insert",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "stale"
+        },
+        {
+          "id": "p05-r11-c4",
+          "kind": "file",
+          "text": "crates/inventory-api/src/handlers/recount.rs - recount handler: file read via spawn_blocking",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "use the tracing crate we already have. request id should be a uuid on a tower layer, not a header we invent in each handler",
+      "assistant": "There is no tower layer yet. I'll add one that generates the id, puts it on the span, and echoes it on the response.",
+      "candidates": [
+        {
+          "id": "p05-r12-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/main.rs - server main: router, runtime, state",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r12-c2",
+          "kind": "web_page",
+          "text": "docs.rs/tower-http/latest/tower_http/request_id/index.html - tower_http::request_id",
+          "tokens": 3400,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p05-r12-c3",
+          "kind": "file",
+          "text": "crates/inventory-api/tests/adjust_blocking.rs - integration test: concurrent health check during adjust",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "propagate it into sqlx. I want the id as a span field on the query, not only on the HTTP span",
+      "assistant": "sqlx can emit tracing spans per query. I'll turn that on and attach the current request id as a field so the two spans join.",
+      "candidates": [
+        {
+          "id": "p05-r13-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/db.rs - pool builder: PgPoolOptions, connect",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r13-c2",
+          "kind": "web_page",
+          "text": "docs.rs/sqlx/latest/sqlx/index.html - sqlx tracing feature",
+          "tokens": 5200,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "and the other one?",
+      "assistant": "The other half is the HTTP layer: the request id is on the span, and the sqlx query span does not copy it yet. I'll attach it in the pool callback.",
+      "tags": [
+        "vague"
+      ],
+      "candidates": [
+        {
+          "id": "p05-r14-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/db.rs - pool builder: PgPoolOptions, connect",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r14-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/main.rs - server main: router, request id layer",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "does the id show up for both adjust and recount, or only the routes I wrapped",
+      "assistant": "The layer is on the whole router, so both handlers inherit it. A query made outside a request, like the startup migration, will have an empty id.",
+      "candidates": [
+        {
+          "id": "p05-r15-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/main.rs - server main: router, request id layer",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r15-c2",
+          "kind": "code_search",
+          "text": "request_id in crates/inventory-api/src - 2 hits: main.rs:40, db.rs:28",
+          "tokens": 300,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "add a test that the response header and the query span carry the same id",
+      "assistant": "I'll add a test that sends one adjust and asserts the x-request-id header matches the field recorded on the sqlx span.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p05-r16-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/tests/request_id.rs - integration test: header matches query span field",
+          "tokens": 1200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r16-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/db.rs - pool builder: query span fields, request id",
+          "tokens": 1300,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "keep the log line to one line of JSON. ops already parses that shape",
+      "assistant": "The fmt layer is already JSON. I'll add request_id to the field list and leave the format string alone so the parser still sees one object per line.",
+      "candidates": [
+        {
+          "id": "p05-r17-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/telemetry.rs - tracing subscriber: fmt JSON layer, env filter",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r17-c2",
+          "kind": "doc",
+          "text": "Warehouse platform logging standard - JSON log fields",
+          "tokens": 5400,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "show me one sample line from a local request so I can hand it to ops",
+      "assistant": "A local adjust emits one JSON object with request_id, the span name, and the sqlx statement as a field. I'll copy that shape into the ticket.",
+      "candidates": [
+        {
+          "id": "p05-r18-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/tests/fixtures/adjust_log_line.json - sample JSON log line: request_id, span, statement",
+          "tokens": 200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r18-c2",
+          "kind": "file",
+          "text": "crates/inventory-api/src/telemetry.rs - tracing subscriber: fmt JSON layer, env filter",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "sqlx statements in the logs include the bound sku. is that ok or should we turn targets off",
+      "assistant": "The statement field currently includes the bound sku. I'll switch the sqlx span to the statement template only, so the sku stays out of the log.",
+      "candidates": [
+        {
+          "id": "p05-r19-c1",
+          "kind": "file",
+          "text": "crates/inventory-api/src/db.rs - pool builder: query span fields, request id",
+          "tokens": 1300,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p05-r19-c2",
+          "kind": "web_page",
+          "text": "docs.rs/tracing/latest/tracing/index.html - tracing span fields",
+          "tokens": 4100,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "good, that's the shape we want. thanks",
+      "assistant": "Request ids now match from the response header to the query span, and the log line stays one JSON object without bound values.",
+      "candidates": []
+    }
+  ]
+}

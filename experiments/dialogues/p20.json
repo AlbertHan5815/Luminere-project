@@ -1,0 +1,683 @@
+{
+  "id": "p20",
+  "category": "refactoring",
+  "title": "Expand-and-contract migration to move customers.address into an addresses table, replace the invoice JDBC queries with jOOQ, fix the nightly backfill lock timeouts, then return to run the contract step",
+  "setting": "A backend developer works on the subscription-billing service of a streaming platform, refactoring its data layer with an AI coding assistant.",
+  "stack": "Kotlin, Spring Boot 3, PostgreSQL 16, Flyway, jOOQ",
+  "themes": {
+    "A": "Zero-downtime migration that moves customers.address into a separate addresses table with a backfill (expand and contract)",
+    "B": "Replace the hand-written JDBC queries in the invoice module with jOOQ generated code",
+    "C": "Fix the nightly backfill job that fails with lock timeouts after the migration"
+  },
+  "shifts": [
+    {"round": 10, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 16, "from": "B", "to": "C", "type": "explicit"},
+    {"round": 20, "from": "C", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "We need to move customers.address into its own addresses table with zero downtime - expand and contract. Start by reading the Customer model and the latest migration so we can plan the steps.",
+      "assistant": "I'll read the Customer entity and the most recent Flyway migration to pick the next version, then plan it as expand (new table plus dual-write), backfill, and a later contract that drops the column.",
+      "candidates": [
+        {
+          "id": "p20-r01-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/Customer.kt - Customer JPA entity: id, name, email, address fields, @OneToMany subscriptions",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r01-c2",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V11__add_invoice_index.sql - latest Flyway migration before this work: index on invoice",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r01-c3",
+          "kind": "web_page",
+          "text": "martinfowler.com/bliki/ParallelChange.html - Parallel change (expand and contract)",
+          "tokens": 2200,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Write the expand migration: a new addresses table with a customer_id FK, nullable for now. Keep customers.address in place.",
+      "assistant": "I'll add V12__create_addresses.sql creating addresses(id, customer_id FK, line1, line2, city, postal_code, country) with a nullable customer_id and an index on customer_id, leaving the old column untouched.",
+      "candidates": [
+        {
+          "id": "p20-r02-c1",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V12__create_addresses.sql - expand migration: create addresses table, customer_id FK, index (to be written)",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r02-c2",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/Customer.kt - Customer entity: id, name, email, address fields, @OneToMany subscriptions",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r02-c3",
+          "kind": "web_page",
+          "text": "documentation.red-gate.com/flyway/flyway-concepts/migrations - Flyway migrations: naming and ordering",
+          "tokens": 2600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "Add the Address entity and wire dual-write: when a customer's address is set, write both the old column and the new table.",
+      "assistant": "I'll add Address.kt mapped to the new table, a @OneToOne from Customer, and update CustomerService so saves write the legacy column and upsert the addresses row in the same transaction.",
+      "candidates": [
+        {
+          "id": "p20-r03-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/Address.kt - Address entity (new): id, customerId, line1/line2, city, postalCode, country",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r03-c2",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/Customer.kt - Customer entity: id, name, email, address fields, @OneToMany subscriptions",
+          "tokens": 910,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r03-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/CustomerService.kt - customer service: createCustomer, updateCustomer, getCustomer; transactional writes",
+          "tokens": 1500,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Now the backfill migration: copy every existing customers.address into the addresses table in batches.",
+      "assistant": "I'll add V13__backfill_addresses.sql that inserts into addresses from customers where the row is missing, batched by id range so it does not lock the whole table.",
+      "candidates": [
+        {
+          "id": "p20-r04-c1",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V13__backfill_addresses.sql - backfill migration: insert addresses from customers in id-range batches (to be written)",
+          "tokens": 500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r04-c2",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/CustomerRepository.kt - Spring Data repository: findById, findByEmail, save; address accessors",
+          "tokens": 800,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r04-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/notifications/EmailSender.kt - subscription email sender: sendRenewalNotice(), sendReceipt()",
+          "tokens": 700,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "Make reads prefer the addresses table and fall back to the legacy column while the backfill runs.",
+      "assistant": "I'll change getCustomer in CustomerService to read from the addresses relation and fall back to the legacy column when the row is not yet backfilled, going through CustomerRepository for the lookup.",
+      "candidates": [
+        {
+          "id": "p20-r05-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/CustomerService.kt - customer service: createCustomer, updateCustomer, getCustomer; dual-write and read fallback",
+          "tokens": 1520,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r05-c2",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/CustomerRepository.kt - Spring Data repository: findById, findByEmail, findAddressByCustomerId, save",
+          "tokens": 820,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "Now add a test that the backfill copies every address and that dual-write keeps the two in sync.",
+      "assistant": "I'll add a Testcontainers-backed test in CustomerServiceTest that seeds legacy rows, runs the migration, and asserts every customer has a matching addresses row and that updates hit both.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p20-r06-c1",
+          "kind": "file",
+          "text": "src/test/kotlin/com/stream/billing/customer/CustomerServiceTest.kt - customer service tests: create/update/read scenarios, address assertions",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r06-c2",
+          "kind": "file",
+          "text": "src/test/kotlin/com/stream/billing/TestcontainersConfig.kt - test config: PostgreSQL container, Flyway migrate, datasource wiring",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r06-c3",
+          "kind": "web_page",
+          "text": "java.testcontainers.org/modules/databases/postgres/ - Testcontainers PostgreSQL module",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "Write the contract migration that drops customers.address, but we will not run it yet. First, where is the column still read?",
+      "assistant": "I'll add V14__drop_customer_address.sql as the eventual contract step; the search shows getAddress is still read in BillingService, CustomerService and the customer controller, so those must move off it before we apply it.",
+      "candidates": [
+        {
+          "id": "p20-r07-c1",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V14__drop_customer_address.sql - contract migration: drop customers.address column (deferred, to be written)",
+          "tokens": 200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r07-c2",
+          "kind": "code_search",
+          "text": "getAddress in src/ - 3 hits: billing/BillingService.kt:22, customer/CustomerService.kt:40, web/CustomerController.kt:18",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "Move BillingService off the legacy column so it reads the address from the new relation.",
+      "assistant": "I'll update BillingService to pull the address through the customer's addresses relation; the search for the raw address_line references confirms what still needs switching in the SQL fragments.",
+      "candidates": [
+        {
+          "id": "p20-r08-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/billing/BillingService.kt - billing service: buildInvoiceLines, resolveBillingAddress, applyTax; reads customer address",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r08-c2",
+          "kind": "code_search",
+          "text": "address_line in src/ - 2 hits: billing/BillingService.kt:25, invoice/InvoiceQueries.kt:15",
+          "tokens": 260,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "flyway validate is clean and V12 and V13 are in. Safe to deploy expand plus backfill now and hold V14 for a later release, right?",
+      "assistant": "Yes - ship V12, V13 and the dual-write/read-fallback first, let the backfill finish in production, and only apply V14 once nothing reads the legacy column; that is the whole point of expand and contract.",
+      "candidates": []
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "The invoice module's hand-written JDBC strings are a maintenance nightmare - too easy to break on a schema change. Generate jOOQ from the schema and replace them.",
+      "assistant": "I'll set up the jOOQ code generator against the Flyway-migrated schema and start replacing InvoiceRepository's JDBC with the generated DSL; let me read the current repository and the build file.",
+      "candidates": [
+        {
+          "id": "p20-r10-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/invoice/InvoiceRepository.kt - invoice repository: findUnpaid, findByCustomer, insert, markPaid; raw JDBC via jdbcTemplate",
+          "tokens": 1800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r10-c2",
+          "kind": "file",
+          "text": "build.gradle.kts - Gradle build: Kotlin/Spring plugins, dependencies, Flyway and test configuration",
+          "tokens": 1200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r10-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/Customer.kt - Customer entity: id, name, email, address fields, @OneToMany subscriptions",
+          "tokens": 910,
+          "theme": "A",
+          "gold": "stale"
+        },
+        {
+          "id": "p20-r10-c4",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V14__drop_customer_address.sql - contract migration: drop customers.address column (deferred)",
+          "tokens": 200,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "Set up the jOOQ gradle plugin and point codegen at the migrated database. Where does that config go in the build?",
+      "assistant": "I'll add the jOOQ gradle plugin and a generation config in build.gradle.kts that runs Flyway first and generates into build/generated, targeting the billing schema.",
+      "candidates": [
+        {
+          "id": "p20-r11-c1",
+          "kind": "file",
+          "text": "build.gradle.kts - Gradle build: plugins block, jOOQ codegen config, Flyway task wiring, dependencies",
+          "tokens": 1250,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r11-c2",
+          "kind": "doc",
+          "text": "jOOQ 3.19 manual - Code generation configuration (Gradle)",
+          "tokens": 20000,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r11-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/CustomerService.kt - customer service: dual-write and read fallback for addresses",
+          "tokens": 1520,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "Replace findUnpaid and findByCustomer in InvoiceRepository with the generated jOOQ DSL. What raw SQL is in there now?",
+      "assistant": "The search shows jdbcTemplate across InvoiceRepository and InvoiceQueries; I'll rewrite findUnpaid and findByCustomer with the generated INVOICE table and the jOOQ DSLContext.",
+      "candidates": [
+        {
+          "id": "p20-r12-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/invoice/InvoiceRepository.kt - invoice repository: findUnpaid, findByCustomer, insert, markPaid; raw JDBC",
+          "tokens": 1810,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r12-c2",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/invoice/InvoiceQueries.kt - SQL fragments: UNPAID_BY_CUSTOMER, TOTALS_BY_PERIOD, RowMapper definitions",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r12-c3",
+          "kind": "code_search",
+          "text": "jdbcTemplate in invoice/ - 4 hits: invoice/InvoiceRepository.kt:20, invoice/InvoiceRepository.kt:55, invoice/InvoiceQueries.kt:12, invoice/InvoiceQueries.kt:40",
+          "tokens": 320,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Map the jOOQ records back to our Invoice domain type. Show the generated table so I can see the column fields.",
+      "assistant": "I'll map the generated INVOICE record into the Invoice domain class in a small mapper; the generated references file lists the fields to pull.",
+      "candidates": [
+        {
+          "id": "p20-r13-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/invoice/Invoice.kt - Invoice domain type: id, customerId, amount, status, issuedAt, lines",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r13-c2",
+          "kind": "file",
+          "text": "build/generated/jooq/com/stream/billing/jooq/tables/references.kt - generated jOOQ table/field references: INVOICE, CUSTOMER, ADDRESSES, SUBSCRIPTION",
+          "tokens": 6000,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r13-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/health/HealthIndicator.kt - actuator health checks: check(), database ping",
+          "tokens": 500,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "Finish off the remaining JDBC call. Anything still on jdbcTemplate in the invoice package?",
+      "assistant": "One jdbcTemplate call is left in InvoiceQueries for the period totals; I'll convert it to the jOOQ DSL with aggregate functions and drop the RowMapper.",
+      "candidates": [
+        {
+          "id": "p20-r14-c1",
+          "kind": "code_search",
+          "text": "jdbcTemplate in invoice/ - 1 hit: invoice/InvoiceQueries.kt:40",
+          "tokens": 240,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r14-c2",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/invoice/InvoiceRepository.kt - invoice repository: findUnpaid, findByCustomer, insert, markPaid; jOOQ DSLContext",
+          "tokens": 1700,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r14-c3",
+          "kind": "web_page",
+          "text": "www.jooq.org/doc/latest/manual/sql-building/ - jOOQ DSL: building SQL queries and aggregates",
+          "tokens": 3200,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "Update the invoice repository tests to run against the generated code with a Testcontainers database.",
+      "assistant": "I'll point InvoiceRepositoryTest at the Testcontainers Postgres, run codegen in the test setup, and assert findUnpaid and the totals query return the same results as before.",
+      "candidates": [
+        {
+          "id": "p20-r15-c1",
+          "kind": "file",
+          "text": "src/test/kotlin/com/stream/billing/invoice/InvoiceRepositoryTest.kt - invoice repository tests: findUnpaid, findByCustomer, totals; fixture invoices",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r15-c2",
+          "kind": "file",
+          "text": "src/test/kotlin/com/stream/billing/JooqTestConfig.kt - test config: DSLContext bean, Testcontainers datasource, Flyway migrate",
+          "tokens": 450,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "C",
+      "user": "Different problem now: the nightly backfill job is failing with 'canceling statement due to lock timeout' after the migration went out. Look at the job and the log.",
+      "assistant": "I'll read BackfillAddressesJob and the failed job log; a lock timeout on a batch backfill usually means it is competing with live writes on the same customer rows.",
+      "candidates": [
+        {
+          "id": "p20-r16-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/jobs/BackfillAddressesJob.kt - scheduled backfill job: run(), nextBatch(), batch UPDATE/INSERT, transaction handling",
+          "tokens": 1300,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r16-c2",
+          "kind": "web_page",
+          "text": "gitlab.com/stream/billing/-/jobs/84213 - nightly-backfill pipeline job #84213",
+          "tokens": 9000,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r16-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/invoice/InvoiceRepository.kt - invoice repository: findUnpaid, findByCustomer, insert, markPaid; jOOQ DSLContext",
+          "tokens": 1700,
+          "theme": "B",
+          "gold": "stale"
+        },
+        {
+          "id": "p20-r16-c4",
+          "kind": "file",
+          "text": "build.gradle.kts - Gradle build: plugins, jOOQ codegen config, Flyway task wiring, dependencies",
+          "tokens": 1250,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "The job takes a big transaction and updates thousands of rows at once. Confirm that is the contention and find the blocking query.",
+      "assistant": "The job wraps the whole batch in one transaction holding row locks while the app updates the same customers; pg_locks during the run would show that overlap, so I'll shrink the batch and transaction scope.",
+      "candidates": [
+        {
+          "id": "p20-r17-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/jobs/BackfillAddressesJob.kt - backfill job: run(), nextBatch(), batch UPDATE/INSERT, transaction handling",
+          "tokens": 1310,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r17-c2",
+          "kind": "web_page",
+          "text": "www.postgresql.org/docs/16/view-pg-locks.html - pg_locks system view",
+          "tokens": 2600,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r17-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/invoice/InvoiceQueries.kt - SQL fragments and RowMapper definitions (pre-jOOQ)",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "Rework the job: small batches, a short per-batch transaction, and SELECT ... FOR UPDATE SKIP LOCKED so it skips rows the app is editing. Set a lock_timeout too.",
+      "assistant": "I'll change nextBatch to claim rows with FOR UPDATE SKIP LOCKED, commit each small batch, and set a lock_timeout on the job's connection so a contended row is retried later rather than blocking.",
+      "candidates": [
+        {
+          "id": "p20-r18-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/jobs/BackfillAddressesJob.kt - backfill job: run(), nextBatch(), batch UPDATE/INSERT, commit cadence",
+          "tokens": 1320,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r18-c2",
+          "kind": "web_search",
+          "text": "search 'postgres lock timeout batch update' - SKIP LOCKED for queue-like workloads (crunchydata.com); lock_timeout parameter (postgresql.org)",
+          "tokens": 480,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r18-c3",
+          "kind": "file",
+          "text": "docs/runbooks/payment-retry.md - runbook: retrying failed payment captures",
+          "tokens": 800,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "Add a retry with backoff around a batch that still times out, and a test that a locked row is skipped and picked up next run.",
+      "assistant": "I'll wrap each batch in a bounded retry with exponential backoff and add a test that holds a lock on one row and asserts the job skips it and completes it on the following run.",
+      "candidates": [
+        {
+          "id": "p20-r19-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/jobs/BackfillAddressesJob.kt - backfill job: run(), nextBatch(), retry/backoff, batch UPDATE/INSERT",
+          "tokens": 1330,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r19-c2",
+          "kind": "file",
+          "text": "src/test/kotlin/com/stream/billing/jobs/BackfillJobTest.kt - backfill job tests: batch progress, skip-locked behavior, retry on timeout",
+          "tokens": 900,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "Back to the address migration - the backfill job is stable now, so let's run the contract step and drop customers.address. Confirm nothing still reads it.",
+      "assistant": "I'll finalize V14__drop_customer_address.sql to drop the column; the search shows the only remaining reference is the historical backfill migration, so application code is clear and we can apply it.",
+      "candidates": [
+        {
+          "id": "p20-r20-c1",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V14__drop_customer_address.sql - contract migration: drop customers.address column",
+          "tokens": 220,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r20-c2",
+          "kind": "code_search",
+          "text": "customers.address in src/ - 1 hit: db/migration/V13__backfill_addresses.sql:6",
+          "tokens": 260,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r20-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/jobs/BackfillAddressesJob.kt - backfill job: run(), nextBatch(), retry/backoff, batch claim and commit",
+          "tokens": 1330,
+          "theme": "C",
+          "gold": "stale"
+        },
+        {
+          "id": "p20-r20-c4",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/invoice/InvoiceRepository.kt - invoice repository: findUnpaid, findByCustomer, markPaid; jOOQ DSLContext",
+          "tokens": 1700,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "Now remove the dual-write: CustomerService should read and write only the addresses table, and drop the address field from the Customer entity.",
+      "assistant": "I'll strip the legacy address field from Customer.kt and update CustomerService so reads and writes go solely through the addresses relation; Address stays the single source of truth.",
+      "candidates": [
+        {
+          "id": "p20-r21-c1",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/CustomerService.kt - customer service: createCustomer, updateCustomer, getCustomer; addresses-only reads and writes",
+          "tokens": 1480,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r21-c2",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/Customer.kt - Customer entity: id, name, email, @OneToOne address, @OneToMany subscriptions",
+          "tokens": 880,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r21-c3",
+          "kind": "file",
+          "text": "src/main/kotlin/com/stream/billing/customer/Address.kt - Address entity: id, customerId, line1/line2, city, postalCode, country",
+          "tokens": 410,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "Run flyway validate against a fresh database and add a CHANGELOG entry for the whole data-layer refactor.",
+      "assistant": "flyway validate passes on a clean database through V14, so the expand-and-contract is complete; I'll add a CHANGELOG.md entry covering the addresses migration, the jOOQ invoice queries and the backfill job fix.",
+      "candidates": [
+        {
+          "id": "p20-r22-c1",
+          "kind": "file",
+          "text": "src/main/resources/application.yml - app config: datasource, Flyway settings (locations, baseline, validate), jOOQ SQL dialect",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p20-r22-c2",
+          "kind": "file",
+          "text": "CHANGELOG.md - keep-a-changelog file: Unreleased section and prior release headings and entries",
+          "tokens": 700,
+          "theme": "*",
+          "gold": "useful"
+        },
+        {
+          "id": "p20-r22-c3",
+          "kind": "memory",
+          "text": "saved note: expand-and-contract plan - V12 create + V13 backfill + dual-write shipped; V14 drop deferred until the nightly backfill job was stable",
+          "tokens": 190,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    }
+  ]
+}

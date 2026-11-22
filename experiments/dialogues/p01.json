@@ -1,0 +1,615 @@
+{
+  "id": "p01",
+  "category": "debugging",
+  "title": "Duplicate order confirmations after Redis restarts, dry-run search index rebuilds, then crash-safe confirmation retries",
+  "setting": "A backend developer maintains the order platform of an online furniture shop: a Django monolith with Celery workers on Redis, and works with an AI coding assistant inside the repository.",
+  "stack": "Python 3.11, Django 4.2, Celery 5, Redis, PostgreSQL 15",
+  "themes": {
+    "A": "Celery task send_order_confirmation runs twice for some orders after the Redis broker restarts (visibility timeout, acks_late, idempotency)",
+    "B": "Add a --dry-run option to the rebuild_search_index management command"
+  },
+  "shifts": [
+    {
+      "round": 12,
+      "from": "A",
+      "to": "B",
+      "type": "explicit"
+    },
+    {
+      "round": 18,
+      "from": "B",
+      "to": "A",
+      "type": "return"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "Some paid orders get two confirmation emails after the Redis broker restarts. Start with task 9f1d: the worker received the same task id on both sides of the restart.",
+      "assistant": "I'll trace send_order_confirmation from publication through acknowledgement and compare the worker lifecycle around the reconnect. The task, Celery configuration, and restart log should distinguish redelivery from a second enqueue.",
+      "candidates": [
+        {
+          "id": "p01-r01-c1",
+          "kind": "file",
+          "text": "orders/tasks.py - Celery order tasks: send_order_confirmation, expire_unpaid_order, sync_fulfillment",
+          "tokens": 1380,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r01-c2",
+          "kind": "file",
+          "text": "shop/celery.py - Celery application: app setup, task discovery, worker signal handlers",
+          "tokens": 740,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r01-c3",
+          "kind": "file",
+          "text": "artifacts/celery-worker-restart.log - Celery worker log: task lifecycle, broker reconnect, worker shutdown",
+          "tokens": 5820,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r01-c4",
+          "kind": "file",
+          "text": "catalog/recommendations.py - product recommendation service: similar_products, recently_viewed, rank_candidates",
+          "tokens": 2140,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "orders/tasks.py sets acks_late=True. If SMTP accepts the message and the worker dies before ack, can Redis hand out that task again?",
+      "assistant": "Yes. A late-acked task has at-least-once delivery, so a worker loss after the external side effect but before the acknowledgement leaves a duplicate-execution window. Visibility timeout controls when it becomes eligible again; it does not make SMTP exactly once.",
+      "candidates": []
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "Search every send_order_confirmation.delay or apply_async call. I want to know whether checkout completion and payment capture can both enqueue it.",
+      "assistant": "I'll enumerate every producer and inspect the guards around the checkout and payment paths. That separates duplicate publication from broker redelivery before we change retry behavior.",
+      "candidates": [
+        {
+          "id": "p01-r03-c1",
+          "kind": "code_search",
+          "text": "'send_order_confirmation' in repository - 4 hits: orders/signals.py:27, payments/services/capture.py:118, orders/tasks.py:34, tests/orders/test_tasks.py:52",
+          "tokens": 520,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r03-c2",
+          "kind": "file",
+          "text": "orders/signals.py - order lifecycle signal handlers: enqueue_order_confirmation, record_order_created",
+          "tokens": 610,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p01-r03-c3",
+          "kind": "file",
+          "text": "inventory/signals.py - stock signal handlers: reserve_stock, release_stock, update_availability",
+          "tokens": 860,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Use our config and official Celery 5 docs only; do not use Stack Overflow. Check Redis visibility_timeout and worker reconnect behavior.",
+      "assistant": "I'll compare the broker transport and late-ack settings with the official Redis broker and worker shutdown guidance. That will show which restart path can expose an unacknowledged task again.",
+      "tags": [
+        "ban"
+      ],
+      "keyword_edits": {
+        "block": [
+          "Stack Overflow"
+        ]
+      },
+      "candidates": [
+        {
+          "id": "p01-r04-c1",
+          "kind": "file",
+          "text": "shop/settings.py - Django settings: Celery broker transport, task acknowledgement, worker options",
+          "tokens": 4260,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r04-c2",
+          "kind": "doc",
+          "text": "Celery 5.3 documentation - Redis broker: Visibility timeout",
+          "tokens": 9180,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r04-c3",
+          "kind": "file",
+          "text": "deploy/celery-worker.yaml - worker deployment: command, shutdown settings, environment variables",
+          "tokens": 990,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "The first receipt sent mail at 10:14:08; the same task id was received again at 10:15:09. What does that timing rule out?",
+      "assistant": "The unchanged task id argues against a second producer, and the 61-second gap matches the configured 60-second visibility timeout. Treat this as broker redelivery and keep looking at the acknowledgement-side crash window.",
+      "candidates": [
+        {
+          "id": "p01-r05-c1",
+          "kind": "file",
+          "text": "shop/settings.py - Django settings: Celery broker transport, task acknowledgement, worker options",
+          "tokens": 4260,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r05-c2",
+          "kind": "file",
+          "text": "artifacts/celery-worker-restart.log - Celery worker log: task receipt, mail call, acknowledgement, reconnect",
+          "tokens": 5820,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p01-r05-c3",
+          "kind": "web_search",
+          "text": "search 'Celery Redis same task id after restart' - Redis visibility timeout (Celery docs); Duplicate Celery task (Stack Overflow)",
+          "tokens": 460,
+          "theme": "A",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "Can we reproduce by stopping the worker after fake SMTP accepts, then restarting it against Redis? Keep the scenario under tests/integration/.",
+      "assistant": "I'll add a worker-level integration scenario with a controlled stop after the fake SMTP acceptance, followed by a worker restart and redelivery. The assertion should be against the durable delivery record, not just a task result.",
+      "candidates": [
+        {
+          "id": "p01-r06-c1",
+          "kind": "file",
+          "text": "tests/integration/test_celery_redelivery.py - Celery integration tests: worker restart fixture, Redis broker fixture",
+          "tokens": 2680,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r06-c2",
+          "kind": "file",
+          "text": "docker-compose.test.yml - integration services: PostgreSQL, Redis, Celery worker, mail sink",
+          "tokens": 1120,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "Before coding, does increasing visibility_timeout fix correctness, or does it only make the duplicate less likely?",
+      "assistant": "It only delays redelivery and can reduce the observed frequency. It cannot close the interval between SMTP acceptance and the broker acknowledgement, so correctness still needs a durable idempotency boundary.",
+      "candidates": []
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "Add the small regression test first: invoke send_order_confirmation twice for one order and assert the locmem backend contains one confirmation.",
+      "assistant": "I'll add a deterministic task test using an order fixture and the task's public signature. It will call the task twice for the same order and assert one confirmation message.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p01-r08-c1",
+          "kind": "file",
+          "text": "tests/orders/test_tasks.py - order task tests: confirmation delivery, retries, expired-order handling",
+          "tokens": 1940,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r08-c2",
+          "kind": "file",
+          "text": "orders/tasks.py - Celery order tasks: send_order_confirmation, expire_unpaid_order, sync_fulfillment",
+          "tokens": 1380,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r08-c3",
+          "kind": "file",
+          "text": "tests/factories/orders.py - test factories: OrderFactory, OrderItemFactory, PaymentFactory",
+          "tokens": 780,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "We already have OrderEvent. Can that be the durable key instead of taking a Redis lock around the task?",
+      "assistant": "Yes. OrderEvent already provides a database uniqueness boundary by order and event kind, so it is safer than a cache lock for this case. Claim the confirmation event in transaction.atomic and treat a uniqueness conflict as an already-claimed delivery.",
+      "candidates": [
+        {
+          "id": "p01-r09-c1",
+          "kind": "file",
+          "text": "orders/models.py - order domain models: Order, OrderItem, OrderEvent, OrderEvent.Status",
+          "tokens": 4860,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r09-c2",
+          "kind": "file",
+          "text": "orders/migrations/0048_order_event.py - schema migration: OrderEvent model and database constraints",
+          "tokens": 680,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "Patch send_order_confirmation so concurrent redeliveries cannot both call the notification adapter. PostgreSQL 15 and transaction.atomic are available.",
+      "assistant": "I'll atomically claim the confirmation OrderEvent and return when another execution already owns it, then call the notification adapter only for the winner. That closes concurrent execution, while the later chaos test still needs to cover a process death after the external call.",
+      "candidates": [
+        {
+          "id": "p01-r10-c1",
+          "kind": "file",
+          "text": "orders/tasks.py - Celery order tasks: send_order_confirmation, expire_unpaid_order, sync_fulfillment",
+          "tokens": 1380,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r10-c2",
+          "kind": "file",
+          "text": "orders/models.py - order domain models: Order, OrderItem, OrderEvent, OrderEvent.Status",
+          "tokens": 4860,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r10-c3",
+          "kind": "file",
+          "text": "orders/services/notifications.py - order notification adapter: send_confirmation, build_confirmation, delivery_key",
+          "tokens": 1760,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "A",
+      "user": "Run the focused task and Redis-restart tests. Also state what still happens if the worker disappears after the mail gateway accepts the request.",
+      "assistant": "The focused unit and integration tests pass. The database claim stops concurrent workers, but a hard failure after external acceptance can still replay the adapter call, so downstream idempotency is required to close that final window.",
+      "candidates": [
+        {
+          "id": "p01-r11-c1",
+          "kind": "file",
+          "text": "artifacts/pytest-order-confirmation.txt - pytest output: order task tests and Redis restart integration scenario",
+          "tokens": 2380,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r11-c2",
+          "kind": "doc",
+          "text": "Celery 5.3 documentation - Tasks: Retry, acknowledgements, and idempotency",
+          "tokens": 12600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "Park the broker bug. Switch to catalog/management/commands/rebuild_search_index.py and add a --dry-run option without changing normal rebuilds.",
+      "assistant": "I'll inspect Command.add_arguments and Command.handle, then keep the current rebuild path untouched unless --dry-run is present. The dry path should reuse the same selection logic and skip all index writes.",
+      "candidates": [
+        {
+          "id": "p01-r12-c1",
+          "kind": "file",
+          "text": "catalog/management/commands/rebuild_search_index.py - Django management command: Command.add_arguments, Command.handle",
+          "tokens": 1640,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r12-c2",
+          "kind": "file",
+          "text": "orders/tasks.py - Celery order tasks: send_order_confirmation, claim_confirmation_event, expire_unpaid_order",
+          "tokens": 1510,
+          "theme": "A",
+          "gold": "stale"
+        },
+        {
+          "id": "p01-r12-c3",
+          "kind": "file",
+          "text": "tests/orders/test_tasks.py - order task tests: test_repeated_delivery_sends_once, retry cases, expired-order handling",
+          "tokens": 2180,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Dry run must build the same queryset, print each object that would be reindexed, and never call the search backend. How is the command currently split?",
+      "assistant": "The command owns index selection in handle and delegates writes to the catalog search service. I'll extract one shared object-selection path, send it either to the dry-run printer or the existing bulk indexing call, and keep filtering identical.",
+      "candidates": [
+        {
+          "id": "p01-r13-c1",
+          "kind": "file",
+          "text": "catalog/management/commands/rebuild_search_index.py - Django management command: Command.add_arguments, Command.handle, _selected_indexes",
+          "tokens": 1640,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r13-c2",
+          "kind": "file",
+          "text": "catalog/search.py - search indexing service: rebuild_objects, bulk_index, index_aliases",
+          "tokens": 3520,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p01-r13-c3",
+          "kind": "file",
+          "text": "catalog/models.py - catalog models: Product, Category, ProductQuerySet, searchable",
+          "tokens": 5320,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "Implement the parser flag and the branch. Output one stable 'model:pk' identifier per line so scripts can diff two dry runs.",
+      "assistant": "I'll add the boolean option in add_arguments and route selected objects through a stable model-label and primary-key formatter when it is set. The live branch will continue to call the existing rebuild service.",
+      "candidates": [
+        {
+          "id": "p01-r14-c1",
+          "kind": "file",
+          "text": "catalog/management/commands/rebuild_search_index.py - Django management command: Command.add_arguments, Command.handle, _selected_indexes",
+          "tokens": 1640,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r14-c2",
+          "kind": "doc",
+          "text": "Django 4.2 documentation - Writing custom django-admin commands",
+          "tokens": 8460,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "Okay, and the other one?",
+      "assistant": "Do you mean the --all path rather than a named index? I would apply the same dry-run output and no-write guarantee there, but I want to confirm that is the branch you mean.",
+      "tags": [
+        "vague"
+      ],
+      "candidates": [
+        {
+          "id": "p01-r15-c1",
+          "kind": "memory",
+          "text": "earlier chat: dry-run needs equivalent behavior for named indexes and the --all path",
+          "tokens": 110,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "Yes, the --all path. It batches with QuerySet.iterator(); preserve ordering and print the final object count without materializing everything.",
+      "assistant": "I'll stream the same ordered querysets through iterator(), increment a counter as identifiers are written, and print the total at the end. Tests will cover ordering, count, and zero calls to the backend for --all --dry-run.",
+      "candidates": [
+        {
+          "id": "p01-r16-c1",
+          "kind": "file",
+          "text": "catalog/management/commands/rebuild_search_index.py - Django management command: Command.add_arguments, Command.handle, _iter_objects",
+          "tokens": 1860,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r16-c2",
+          "kind": "file",
+          "text": "tests/catalog/test_rebuild_search_index.py - management command tests: named indexes, all indexes, backend calls, command output",
+          "tokens": 2740,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r16-c3",
+          "kind": "doc",
+          "text": "Django 4.2 QuerySet API reference - iterator()",
+          "tokens": 6340,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "Run the management-command tests and update --help to say explicitly that no documents are written. No changelog entry.",
+      "assistant": "The command tests pass for named and --all dry runs, including order and total output. I'll make the option help text state that it lists selected objects without writing search documents.",
+      "candidates": [
+        {
+          "id": "p01-r17-c1",
+          "kind": "file",
+          "text": "artifacts/pytest-rebuild-search-index.txt - pytest output: rebuild_search_index management command tests",
+          "tokens": 1720,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r17-c2",
+          "kind": "file",
+          "text": "catalog/management/commands/rebuild_search_index.py - Django management command: Command.add_arguments, Command.handle, _iter_objects",
+          "tokens": 1860,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "Back to duplicate confirmations. Review the OrderEvent guard against the production failure window we left open.",
+      "assistant": "I'll return to the task's claim and completion sequence and check exactly where the external request sits relative to database state. The unresolved case is a process death after gateway acceptance but before local completion is durable.",
+      "candidates": [
+        {
+          "id": "p01-r18-c1",
+          "kind": "file",
+          "text": "orders/tasks.py - Celery order tasks: send_order_confirmation, claim_confirmation_event, complete_confirmation_event",
+          "tokens": 1510,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r18-c2",
+          "kind": "file",
+          "text": "catalog/management/commands/rebuild_search_index.py - Django management command: Command.add_arguments, Command.handle, _iter_objects",
+          "tokens": 1860,
+          "theme": "B",
+          "gold": "stale"
+        },
+        {
+          "id": "p01-r18-c3",
+          "kind": "file",
+          "text": "tests/catalog/test_rebuild_search_index.py - management command tests: dry-run ordering, totals, backend calls",
+          "tokens": 2960,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "The in-process regression passes, but the chaos case still duplicates when SIGKILL lands after gateway acceptance. Reassess the guard.",
+      "assistant": "The unique event prevents concurrent claims but cannot prove whether the gateway accepted a request before the process died. Retrying that ambiguous event calls the adapter again, so the request needs a stable downstream idempotency key derived from the event.",
+      "candidates": [
+        {
+          "id": "p01-r19-c1",
+          "kind": "file",
+          "text": "artifacts/chaos-confirmation-retry.log - chaos-test log: worker termination, task retry, gateway request lifecycle",
+          "tokens": 4160,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p01-r19-c2",
+          "kind": "file",
+          "text": "orders/tasks.py - Celery order tasks: send_order_confirmation, claim_confirmation_event, complete_confirmation_event",
+          "tokens": 1510,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r19-c3",
+          "kind": "file",
+          "text": "orders/services/notifications.py - order notification adapter: send_confirmation, build_confirmation, delivery_key",
+          "tokens": 1760,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "Our mail gateway accepts Idempotency-Key and returns the original delivery id on a retry. Wire the OrderEvent UUID through the HTTP adapter.",
+      "assistant": "I'll pass the event UUID into send_confirmation, serialize it as the Idempotency-Key header, and persist the returned delivery id on the event. Every retry will therefore use the same gateway key.",
+      "candidates": [
+        {
+          "id": "p01-r20-c1",
+          "kind": "file",
+          "text": "orders/services/notifications.py - HTTP mail adapter: send_confirmation, _request_headers, DeliveryResponse",
+          "tokens": 1880,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r20-c2",
+          "kind": "web_page",
+          "text": "api.example.com/docs/idempotency - Mail Gateway API: Idempotent requests",
+          "tokens": 3840,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "Verify the crash retry calls the adapter twice with one key, reuses the gateway delivery id, and leaves OrderEvent in sent state.",
+      "assistant": "I'll make the retry coverage capture both adapter calls and assert an identical event UUID key, one returned delivery id, and the final sent transition. That directly covers the formerly ambiguous crash window.",
+      "candidates": [
+        {
+          "id": "p01-r21-c1",
+          "kind": "file",
+          "text": "tests/orders/test_notifications.py - notification tests: HTTP adapter requests, retry responses, OrderEvent transitions",
+          "tokens": 2480,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p01-r21-c2",
+          "kind": "file",
+          "text": "orders/models.py - order domain models: Order, OrderEvent, OrderEvent.Status, mark_sent",
+          "tokens": 4980,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "Run the focused suite once more and summarize behavior for a Redis restart plus a worker crash after gateway acceptance.",
+      "assistant": "The focused task, adapter, and restart tests pass. Redis may redeliver the late-acked task, but concurrent workers share one OrderEvent and crash retries send the same gateway idempotency key, so the gateway returns one delivery instead of creating another.",
+      "candidates": [
+        {
+          "id": "p01-r22-c1",
+          "kind": "file",
+          "text": "artifacts/pytest-confirmation-final.txt - pytest output: confirmation task, adapter idempotency, Redis restart, chaos retry",
+          "tokens": 3640,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    }
+  ]
+}

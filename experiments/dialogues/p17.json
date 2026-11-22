@@ -1,0 +1,758 @@
+{
+  "id": "p17",
+  "category": "refactoring",
+  "title": "Convert routes and services to strict TypeScript, replace callback DB helpers with async/await, return to finish the TS migration, then move ESLint to a typescript-eslint flat config",
+  "setting": "A developer migrates the Express API of a gym-membership startup from JavaScript to TypeScript, working with an AI coding assistant in the repository.",
+  "stack": "Node.js 20, Express 4, JavaScript to TypeScript, Jest",
+  "themes": {
+    "A": "Convert routes/ and services/ to TypeScript in strict mode, incrementally with allowJs",
+    "B": "Replace callback-style database helpers with async/await and fix unhandled promise rejections",
+    "C": "Move the ESLint configuration to a typescript-eslint flat config"
+  },
+  "shifts": [
+    {"round": 9, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 16, "from": "B", "to": "A", "type": "return"},
+    {"round": 20, "from": "A", "to": "C", "type": "explicit"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "We're moving this Express API from JS to TypeScript, incrementally. Set up the build with allowJs and strict on. Start from the package manifest and the app entry.",
+      "assistant": "I'll add a tsconfig.json with strict, allowJs and checkJs off, wire typescript and ts-node into package.json, and point the build at src/app.js as the entry while we migrate file by file.",
+      "candidates": [
+        {
+          "id": "p17-r01-c1",
+          "kind": "file",
+          "text": "package.json - project manifest: scripts (start, dev, test), dependencies express/pg, devDependencies jest",
+          "tokens": 820,
+          "theme": "*",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r01-c2",
+          "kind": "file",
+          "text": "src/app.js - Express app bootstrap: createApp(), middleware wiring, route mounting, error handler",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r01-c3",
+          "kind": "web_page",
+          "text": "www.typescriptlang.org/tsconfig - tsconfig reference: allowJs, checkJs, strict",
+          "tokens": 3400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Convert the first route file, src/routes/members.js, to members.ts and type the handlers.",
+      "assistant": "I'll rename src/routes/members.js to members.ts and type the handlers against the member service; it imports from src/services/memberService.js, so I'll check its exported shape too.",
+      "candidates": [
+        {
+          "id": "p17-r02-c1",
+          "kind": "file",
+          "text": "src/routes/members.js - members router: GET /members, GET /members/:id, POST /members, PATCH /members/:id handlers",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r02-c2",
+          "kind": "file",
+          "text": "src/services/memberService.js - member service: listMembers, getMember, createMember, updateMember; exported functions",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r02-c3",
+          "kind": "file",
+          "text": "src/legacy/importMembers.js - one-off CSV member import script: parseCsv(), importRow()",
+          "tokens": 900,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "tsc complains the Express Request/Response are implicitly any in members.ts. Add the @types and type them properly.",
+      "assistant": "I'll add @types/express and @types/node to devDependencies and import Request, Response, NextFunction into members.ts so the handler signatures are typed.",
+      "candidates": [
+        {
+          "id": "p17-r03-c1",
+          "kind": "file",
+          "text": "package.json - project manifest: scripts, dependencies express/pg, devDependencies typescript/ts-node/jest",
+          "tokens": 830,
+          "theme": "*",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r03-c2",
+          "kind": "file",
+          "text": "src/routes/members.ts - members router (converted): typed GET/POST/PATCH handlers calling the member service",
+          "tokens": 800,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r03-c3",
+          "kind": "doc",
+          "text": "DefinitelyTyped @types/express - Express Request, Response and NextFunction types",
+          "tokens": 6000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Now convert src/services/memberService.js and remove the implicit anys it introduces.",
+      "assistant": "I'll convert memberService.js to TypeScript, add a Member interface for the rows, and type the return values; billingService imports from it, so I'll keep its contract stable.",
+      "candidates": [
+        {
+          "id": "p17-r04-c1",
+          "kind": "file",
+          "text": "src/services/memberService.js - member service: listMembers, getMember, createMember, updateMember; exported functions",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r04-c2",
+          "kind": "file",
+          "text": "src/services/billingService.js - billing service: createInvoice, chargeMember, listInvoices; depends on member service",
+          "tokens": 1300,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r04-c3",
+          "kind": "web_page",
+          "text": "www.typescriptlang.org/tsconfig - strict family: noImplicitAny, strictNullChecks, strictFunctionTypes",
+          "tokens": 3000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "Wire the build and test scripts: ts-jest for the suite, a tsc --noEmit typecheck step, and a dev script with ts-node.",
+      "assistant": "I'll add ts-jest and set up jest.config.js with the ts-jest preset, add a typecheck script running tsc --noEmit, and a dev script via ts-node in package.json.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p17-r05-c1",
+          "kind": "file",
+          "text": "package.json - manifest: scripts (build, dev, test, typecheck), devDependencies typescript/ts-node/jest/ts-jest",
+          "tokens": 840,
+          "theme": "*",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r05-c2",
+          "kind": "file",
+          "text": "jest.config.js - Jest config: testEnvironment node, testMatch, coverage settings",
+          "tokens": 250,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r05-c3",
+          "kind": "web_page",
+          "text": "kulshekhar.github.io/ts-jest/docs/ - ts-jest configuration and presets",
+          "tokens": 2600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "Convert src/routes/billing.js next and move the shared DTOs into src/types.",
+      "assistant": "I'll convert billing.js to billing.ts and extract the shared request/response shapes into src/types/index.ts so routes and services import one definition.",
+      "candidates": [
+        {
+          "id": "p17-r06-c1",
+          "kind": "file",
+          "text": "src/routes/billing.js - billing router: GET /invoices, POST /invoices, POST /members/:id/charge handlers",
+          "tokens": 650,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r06-c2",
+          "kind": "file",
+          "text": "src/types/index.ts - shared type barrel: Member, Invoice, Charge, ApiError interfaces",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r06-c3",
+          "kind": "file",
+          "text": "config/newrelic.js - New Relic APM agent config: app name, license key, logging",
+          "tokens": 300,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "A couple of files are still opted out with @ts-nocheck. Find them and remove the escape hatch, with real types.",
+      "assistant": "The search finds @ts-nocheck in billingService.ts and billing.ts; I'll remove both and fix the resulting errors, tightening the strict flags in tsconfig.json.",
+      "candidates": [
+        {
+          "id": "p17-r07-c1",
+          "kind": "file",
+          "text": "tsconfig.json - compiler options: strict, allowJs, checkJs, outDir, include/exclude globs",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r07-c2",
+          "kind": "code_search",
+          "text": "@ts-nocheck in src/ - 2 hits: src/services/billingService.ts:1, src/routes/billing.ts:1",
+          "tokens": 260,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r07-c3",
+          "kind": "file",
+          "text": "src/services/billingService.ts - billing service (converted): createInvoice, chargeMember, listInvoices",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "Nice, tsc compiles the first batch with allowJs on. Quick call: keep allowJs until everything's converted, or flip strict incrementally?",
+      "assistant": "Keep allowJs on until the last .js is gone, then do the strict tightening in one pass; otherwise you re-fix type errors in files you're about to rewrite anyway.",
+      "candidates": []
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "The db helpers still use callbacks and we're getting UnhandledPromiseRejection warnings in the logs. Move src/db to async/await.",
+      "assistant": "I'll convert the query helpers in src/db/index.js and src/db/members.js to return promises with async/await; let me read both to see the current callback signatures.",
+      "candidates": [
+        {
+          "id": "p17-r09-c1",
+          "kind": "file",
+          "text": "src/db/index.js - db access layer: pool setup, query(sql, params, cb), withTransaction(cb); callback-style helpers",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r09-c2",
+          "kind": "file",
+          "text": "src/db/members.js - member data access: findMember(id, cb), insertMember(data, cb), updateMember(id, data, cb)",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r09-c3",
+          "kind": "file",
+          "text": "src/routes/members.ts - members router (converted): typed GET/POST/PATCH handlers calling the member service",
+          "tokens": 800,
+          "theme": "A",
+          "gold": "stale"
+        },
+        {
+          "id": "p17-r09-c4",
+          "kind": "memory",
+          "text": "earlier chat: DB layer still on callbacks, agreed to migrate it after the routes are typed",
+          "tokens": 160,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "Use native async/await only - do not add Bluebird or any other promise library. Promisify the pool queries and fix the callbacks.",
+      "assistant": "I'll wrap the pg pool with its native promise API (no extra library) and rewrite the callback helpers; the search shows the remaining callback sites in src/db.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["Bluebird"]},
+      "candidates": [
+        {
+          "id": "p17-r10-c1",
+          "kind": "file",
+          "text": "src/db/index.js - db access layer: pool setup, query(sql, params, cb), withTransaction(cb); callback-style helpers",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r10-c2",
+          "kind": "code_search",
+          "text": "callback in src/db - 3 hits: src/db/index.js:12, src/db/members.js:8, src/db/billing.js:5",
+          "tokens": 300,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r10-c3",
+          "kind": "file",
+          "text": "tsconfig.json - compiler options: strict, allowJs, checkJs, outDir, include/exclude globs",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "Convert src/db/members.js the same way and make sure every rejection is awaited or caught.",
+      "assistant": "I'll make findMember, insertMember and updateMember async and return promises; util.promisify covers any leftover node-style callbacks that remain.",
+      "candidates": [
+        {
+          "id": "p17-r11-c1",
+          "kind": "file",
+          "text": "src/db/members.js - member data access: findMember(id, cb), insertMember(data, cb), updateMember(id, data, cb)",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r11-c2",
+          "kind": "web_page",
+          "text": "nodejs.org/api/util.html - util.promisify",
+          "tokens": 1800,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r11-c3",
+          "kind": "web_search",
+          "text": "search 'promisify pg pool callbacks node' - Why we dropped Bluebird for native promises (nodeweekly.com); util.promisify guide (nodejs.org)",
+          "tokens": 520,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "Add a top-level unhandledRejection handler and route errors through one place. Where does the app wire its error handling?",
+      "assistant": "src/app.js mounts the error middleware; I'll add process.on('unhandledRejection') in the bootstrap and make src/middleware/errorHandler.js the single error path.",
+      "candidates": [
+        {
+          "id": "p17-r12-c1",
+          "kind": "file",
+          "text": "src/app.js - Express app bootstrap: createApp(), middleware wiring, route mounting, error handler mount",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r12-c2",
+          "kind": "file",
+          "text": "src/middleware/errorHandler.js - error middleware: errorHandler(err, req, res, next), status mapping, logging",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r12-c3",
+          "kind": "web_page",
+          "text": "expressjs.com/en/guide/error-handling.html - Express error handling",
+          "tokens": 2400,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "hmm, what about the other ones that still call it directly?",
+      "assistant": "The search for db.query shows direct callers in billingService.ts and memberService.ts plus members.js; I'll switch those call sites to await the promise-returning helpers.",
+      "tags": ["vague"],
+      "candidates": [
+        {
+          "id": "p17-r13-c1",
+          "kind": "code_search",
+          "text": "db.query( in src/ - 3 hits: src/services/billingService.ts:22, src/services/memberService.ts:40, src/db/members.js:15",
+          "tokens": 320,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r13-c2",
+          "kind": "file",
+          "text": "src/services/billingService.ts - billing service: createInvoice, chargeMember, listInvoices; direct db.query calls",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r13-c3",
+          "kind": "file",
+          "text": "src/db/members.js - member data access: findMember, insertMember, updateMember (mid-conversion)",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r13-c4",
+          "kind": "file",
+          "text": "src/utils/email.js - transactional email sender: sendWelcome(), sendReceipt(), SMTP transport",
+          "tokens": 600,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "The db tests broke now that the helpers return promises. Update src/db/__tests__/members.test.js to await them.",
+      "assistant": "I'll update the test to await findMember/insertMember and assert on resolved values instead of callback spies; the member service is the unit under test for the integration cases.",
+      "candidates": [
+        {
+          "id": "p17-r14-c1",
+          "kind": "file",
+          "text": "src/db/__tests__/members.test.js - db member tests: findMember, insertMember, updateMember cases; callback-based mocks",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r14-c2",
+          "kind": "file",
+          "text": "src/services/memberService.ts - member service (converted): listMembers, getMember, createMember, updateMember",
+          "tokens": 1200,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r14-c3",
+          "kind": "web_search",
+          "text": "search 'mock promise-returning db in jest' - Migrating from Bluebird to native promises (freecodecamp.org); Testing asynchronous code (jestjs.io)",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "Confirm there are no unhandled rejections left anywhere before I move on.",
+      "assistant": "The search for unhandledRejection shows only the new handler in app.js and server.js, and every db call now has an await or a catch, so the warnings are resolved.",
+      "candidates": [
+        {
+          "id": "p17-r15-c1",
+          "kind": "code_search",
+          "text": "unhandledRejection in src/ - 2 hits: src/app.js:31, src/server.js:12",
+          "tokens": 280,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r15-c2",
+          "kind": "file",
+          "text": "src/app.js - Express app bootstrap: createApp(), middleware wiring, process.on('unhandledRejection') handler",
+          "tokens": 920,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "A",
+      "user": "Back to the TypeScript migration - we still have src/routes/sessions.js and src/services/scheduleService.js on plain JS. Convert both.",
+      "assistant": "I'll convert sessions.js and scheduleService.js to TypeScript and type their exports; let me read both to map the handlers and service functions.",
+      "candidates": [
+        {
+          "id": "p17-r16-c1",
+          "kind": "file",
+          "text": "src/routes/sessions.js - sessions router: GET /sessions, POST /sessions/book, DELETE /sessions/:id handlers",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r16-c2",
+          "kind": "file",
+          "text": "src/services/scheduleService.js - schedule service: listSlots, bookSlot, cancelBooking; exported functions",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r16-c3",
+          "kind": "file",
+          "text": "src/db/index.js - db access layer: pool setup, async query(sql, params), withTransaction(fn)",
+          "tokens": 1420,
+          "theme": "B",
+          "gold": "stale"
+        },
+        {
+          "id": "p17-r16-c4",
+          "kind": "file",
+          "text": "src/middleware/errorHandler.js - error middleware: errorHandler(err, req, res, next), status mapping, logging",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "A",
+      "user": "scheduleService.ts now trips strictNullChecks on the slot lookups. Tighten the types so undefined is handled.",
+      "assistant": "I'll narrow the return types to Slot | undefined and guard the lookups; the strict flags in tsconfig.json drive this, so I'll confirm they're all on.",
+      "candidates": [
+        {
+          "id": "p17-r17-c1",
+          "kind": "file",
+          "text": "tsconfig.json - compiler options: strict, strictNullChecks, allowJs, outDir, include/exclude",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r17-c2",
+          "kind": "file",
+          "text": "src/services/scheduleService.ts - schedule service (converted): listSlots, bookSlot, cancelBooking",
+          "tokens": 1300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r17-c3",
+          "kind": "doc",
+          "text": "TypeScript handbook - strictNullChecks and type narrowing",
+          "tokens": 9000,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r17-c4",
+          "kind": "file",
+          "text": "src/db/members.js - member data access: async findMember, insertMember, updateMember",
+          "tokens": 1120,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "Everything under src is TS now except a few scripts. Turn off allowJs and fix the include/exclude so stray .js is caught.",
+      "assistant": "I'll set allowJs false in tsconfig.json and scope include to src; the search shows the remaining require()-based scripts I need to exclude or convert.",
+      "candidates": [
+        {
+          "id": "p17-r18-c1",
+          "kind": "file",
+          "text": "tsconfig.json - compiler options: strict, allowJs, outDir, rootDir, include/exclude globs",
+          "tokens": 310,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r18-c2",
+          "kind": "code_search",
+          "text": "require( in src/ - 3 hits: src/server.js:4, src/db/seed.js:7, src/scripts/backfill.js:2",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r18-c3",
+          "kind": "file",
+          "text": "package.json - manifest: scripts (build, dev, test, typecheck), dependencies and devDependencies",
+          "tokens": 840,
+          "theme": "*",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "Last thing for the migration: consolidate the shared types and confirm tsc --noEmit is clean.",
+      "assistant": "I'll fold the remaining inline interfaces into src/types/index.ts and re-export them; the only @ts-nocheck left is one backfill script, which is out of scope, so the typecheck is otherwise clean.",
+      "candidates": [
+        {
+          "id": "p17-r19-c1",
+          "kind": "file",
+          "text": "src/types/index.ts - shared type barrel: Member, Invoice, Charge, Slot, Booking, ApiError interfaces",
+          "tokens": 440,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r19-c2",
+          "kind": "code_search",
+          "text": "@ts-nocheck in src/ - 1 hit: src/scripts/backfill.js:1",
+          "tokens": 240,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "C",
+      "user": "New task, different area: migrate our ESLint setup from the old .eslintrc.js to the new flat config (eslint.config.js) using typescript-eslint.",
+      "assistant": "I'll read .eslintrc.js to port its extends and rules, then scaffold eslint.config.js with tseslint.config(); the eslint and plugin versions in package.json decide the exact API.",
+      "candidates": [
+        {
+          "id": "p17-r20-c1",
+          "kind": "file",
+          "text": ".eslintrc.js - legacy ESLint config: env, parserOptions, extends, plugins, rules overrides",
+          "tokens": 400,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r20-c2",
+          "kind": "file",
+          "text": "package.json - manifest: devDependencies eslint, @typescript-eslint/*, eslint-config-airbnb-base; lint script",
+          "tokens": 850,
+          "theme": "*",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r20-c3",
+          "kind": "web_search",
+          "text": "search 'eslint flat config typescript-eslint' - Configuration Files (eslint.org); Flat config setup (typescript-eslint.io)",
+          "tokens": 480,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r20-c4",
+          "kind": "file",
+          "text": "src/routes/members.ts - members router (converted): typed GET/POST/PATCH handlers",
+          "tokens": 800,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "C",
+      "user": "Write eslint.config.js with tseslint.config(), keep the rule set we had, and point the type-aware rules at tsconfig.json.",
+      "assistant": "I'll build eslint.config.js from tseslint.config() with the recommended-type-checked set plus our rule overrides from the old config, and set languageOptions.parserOptions.project to ./tsconfig.json.",
+      "candidates": [
+        {
+          "id": "p17-r21-c1",
+          "kind": "file",
+          "text": ".eslintrc.js - legacy ESLint config: env, parserOptions, extends, plugins, custom rules to port",
+          "tokens": 400,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r21-c2",
+          "kind": "web_page",
+          "text": "typescript-eslint.io/getting-started/typed-linting - Linting with type information (flat config)",
+          "tokens": 2800,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r21-c3",
+          "kind": "file",
+          "text": ".eslintignore - ESLint ignore patterns: dist, coverage, node_modules",
+          "tokens": 60,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r21-c4",
+          "kind": "file",
+          "text": "src/db/index.js - db access layer: pool setup, async query(sql, params), withTransaction(fn)",
+          "tokens": 1420,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "C",
+      "user": "eslint reports no-floating-promises all over the async code now. Enable the rule properly and fix or ignore the call sites.",
+      "assistant": "no-floating-promises is a type-aware rule, so I'll make sure the config enables it and the project is set; then I'll await or void the flagged calls rather than disabling the rule.",
+      "candidates": [
+        {
+          "id": "p17-r22-c1",
+          "kind": "file",
+          "text": "eslint.config.js - flat config: tseslint.config() with recommended-type-checked, languageOptions.parserOptions.project, rule overrides",
+          "tokens": 520,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r22-c2",
+          "kind": "file",
+          "text": "package.json - manifest: lint and lint:fix scripts, eslint and plugin devDependencies",
+          "tokens": 850,
+          "theme": "*",
+          "gold": "useful"
+        },
+        {
+          "id": "p17-r22-c3",
+          "kind": "web_page",
+          "text": "typescript-eslint.io/rules/no-floating-promises - no-floating-promises rule",
+          "tokens": 1600,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 23,
+      "theme": "C",
+      "user": "Update the CI lint step to run eslint with the flat config and drop the old --ext flags.",
+      "assistant": "I'll update the lint job in .github/workflows/ci.yml to call eslint . (flat config needs no --ext), matching the lint script we set in package.json.",
+      "candidates": [
+        {
+          "id": "p17-r23-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - CI workflow: install, typecheck, lint and test jobs on Node 20",
+          "tokens": 700,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p17-r23-c2",
+          "kind": "memory",
+          "text": "saved note: flat config migration steps - install typescript-eslint, add eslint.config.js, delete .eslintrc.js and .eslintignore",
+          "tokens": 180,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    }
+  ]
+}

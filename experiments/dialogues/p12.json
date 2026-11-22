@@ -1,0 +1,637 @@
+{
+  "id": "p12",
+  "category": "testing_ci",
+  "title": "Add Playwright end-to-end checkout tests with network mocking, fix visual-regression snapshot drift between local and CI, then raise cart-reducer unit coverage and enforce a CI threshold",
+  "setting": "A frontend developer owns the checkout flow of a ticketing web app built with React and Vite, tested with Vitest and Playwright and shipped through a GitLab CI pipeline.",
+  "stack": "TypeScript, React, Vite, Vitest, Playwright, GitLab CI",
+  "themes": {
+    "A": "Add Playwright end-to-end tests for the checkout flow with network mocking",
+    "B": "Visual regression snapshots differ between local runs and CI (fonts, device scale factor)",
+    "C": "Raise unit-test coverage for the cart reducer and enforce a coverage threshold in CI"
+  },
+  "shifts": [
+    {"round": 9, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 15, "from": "B", "to": "C", "type": "explicit"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "I want Playwright e2e tests for the checkout flow, mocking the payment API so we never hit Stripe. Where do the checkout components live and is Playwright configured?",
+      "assistant": "Playwright is set up in playwright.config.ts with a baseURL and a chromium project; the checkout UI is CheckoutPage composed of CartSummary and PaymentForm. I will add e2e/checkout.spec.ts and stub the payment call with page.route.",
+      "candidates": [
+        {
+          "id": "p12-r01-c1",
+          "kind": "file",
+          "text": "playwright.config.ts - Playwright config: projects (chromium), baseURL, webServer, testDir, snapshot options",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r01-c2",
+          "kind": "file",
+          "text": "src/checkout/CheckoutPage.tsx - checkout container: renders CartSummary, DetailsStep, PaymentForm, ConfirmationStep; step state",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r01-c3",
+          "kind": "file",
+          "text": "package.json - app manifest: scripts (dev, build, test, e2e), deps react, vite, @playwright/test, vitest",
+          "tokens": 500,
+          "theme": "*",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Walk through the steps I need to script: cart, details, payment, confirmation. Show the components and their test ids.",
+      "assistant": "The flow renders CartSummary, a DetailsStep, PaymentForm, then ConfirmationStep; PaymentForm has data-testid on the card fields and the submit button, which I will target in the spec.",
+      "candidates": [
+        {
+          "id": "p12-r02-c1",
+          "kind": "file",
+          "text": "src/checkout/CheckoutPage.tsx - checkout container: renders CartSummary, DetailsStep, PaymentForm, ConfirmationStep; step state",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r02-c2",
+          "kind": "file",
+          "text": "src/checkout/PaymentForm.tsx - payment form: card fields, validation, submit handler, error banner; data-testid attributes",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r02-c3",
+          "kind": "file",
+          "text": "src/checkout/CartSummary.tsx - cart summary: line items, totals, promo line; data-testid attributes",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p12-r02-c4",
+          "kind": "file",
+          "text": "src/account/ProfilePage.tsx - account profile page: avatar upload, preferences form; unrelated to checkout",
+          "tokens": 1300,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "How do I intercept POST /api/payments and return a fake success? We go through a fetch wrapper.",
+      "assistant": "I will use page.route('**/api/payments', ...) to fulfill with a stubbed 200 body; src/api/client.ts posts via fetch, so that glob catches it. Playwright's network guide covers route.fulfill().",
+      "candidates": [
+        {
+          "id": "p12-r03-c1",
+          "kind": "file",
+          "text": "src/api/client.ts - HTTP client: request(), get/post helpers, base URL, JSON handling, error mapping",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r03-c2",
+          "kind": "web_page",
+          "text": "playwright.dev/docs/network - Network: mocking and modifying requests with page.route",
+          "tokens": 2500,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Keep it pure Playwright route mocking - don't drag in Selenium or an external proxy, I want it in-process.",
+      "assistant": "Agreed, no external proxy - page.route runs inside Playwright's context, so mocking stays in-process. Let me list the API calls the checkout makes so I know which globs to fulfill.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["Selenium"]},
+      "candidates": [
+        {
+          "id": "p12-r04-c1",
+          "kind": "code_search",
+          "text": "'/api/' in src/ - 8 hits: src/api/client.ts:22, src/checkout/PaymentForm.tsx:40, src/checkout/CheckoutPage.tsx:73, src/admin/dashboard.tsx:88",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r04-c2",
+          "kind": "web_page",
+          "text": "playwright.dev/docs/network - Network: mocking and modifying requests with page.route",
+          "tokens": 2500,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p12-r04-c3",
+          "kind": "file",
+          "text": "src/admin/dashboard.tsx - internal admin dashboard: sales charts, refund table; not part of checkout",
+          "tokens": 1500,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "Now add a test for the failure path: a declined payment should show the error banner and keep the cart intact.",
+      "assistant": "I will add a second test that fulfills /api/payments with a 402 and asserts the error banner renders while the cart items persist; PaymentForm surfaces the banner on a failed response.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p12-r05-c1",
+          "kind": "file",
+          "text": "src/checkout/PaymentForm.tsx - payment form: card fields, validation, submit handler, error banner; data-testid attributes",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r05-c2",
+          "kind": "file",
+          "text": "e2e/checkout.spec.ts - Playwright e2e: happy-path checkout with mocked /api/payments; test ids and route stubs",
+          "tokens": 1500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r05-c3",
+          "kind": "file",
+          "text": "src/checkout/CartSummary.tsx - cart summary: line items, totals, promo line; data-testid attributes",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "The seatmap call is flaky in tests - mock /api/seatmap too with a fixed layout fixture.",
+      "assistant": "I will add a page.route for **/api/seatmap returning a fixed fixture so the map is deterministic; src/api/client.ts shows the seatmap response shape I need to match.",
+      "candidates": [
+        {
+          "id": "p12-r06-c1",
+          "kind": "file",
+          "text": "src/api/client.ts - HTTP client: request(), get/post helpers, getSeatmap, base URL, JSON handling",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r06-c2",
+          "kind": "web_search",
+          "text": "search 'intercept xhr end to end test' - Network interception in Playwright (playwright.dev); Selenium Wire for request mocking (pypi.org)",
+          "tokens": 500,
+          "theme": "A",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "Run them in CI. Add a Playwright job to .gitlab-ci.yml using the official image.",
+      "assistant": "I will add an e2e job to .gitlab-ci.yml on the mcr.microsoft.com/playwright image that installs deps, builds, runs npx playwright test, and keeps the HTML report as an artifact.",
+      "candidates": [
+        {
+          "id": "p12-r07-c1",
+          "kind": "file",
+          "text": ".gitlab-ci.yml - GitLab CI: stages build, test; jobs unit (vitest), lint; cache node_modules",
+          "tokens": 800,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r07-c2",
+          "kind": "file",
+          "text": "package.json - app manifest: scripts (dev, build, test, e2e), deps react, vite, @playwright/test, vitest",
+          "tokens": 500,
+          "theme": "*",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "Green in CI on the first try. Nice work.",
+      "assistant": "The checkout e2e with mocked payments and seatmap is passing in the pipeline now. Shout if a new step gets added to the flow.",
+      "candidates": []
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "The visual snapshot tests pass locally but every screenshot diff fails in CI - fonts look different and the scale seems off.",
+      "assistant": "That is the classic local-versus-CI mismatch: the CI container has a different font set and device scale factor than your machine, so toHaveScreenshot diffs. Let me check playwright.config.ts and the CI image.",
+      "candidates": [
+        {
+          "id": "p12-r09-c1",
+          "kind": "file",
+          "text": "playwright.config.ts - Playwright config: projects, baseURL, webServer, testDir, toHaveScreenshot options, deviceScaleFactor",
+          "tokens": 640,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r09-c2",
+          "kind": "file",
+          "text": ".gitlab-ci.yml - GitLab CI: stages build, test; jobs unit, e2e (playwright image), lint; cache node_modules",
+          "tokens": 860,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r09-c3",
+          "kind": "file",
+          "text": "src/api/client.ts - HTTP client: request(), get/post helpers, getSeatmap, base URL, JSON handling",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "Here's the diff image from the failed CI job - the text is clearly a different typeface.",
+      "assistant": "Right, the CI container is missing the fonts you have locally, so it falls back to a generic sans-serif, which the diff shows. Installing the matching fonts in the CI image will align the rendering.",
+      "candidates": [
+        {
+          "id": "p12-r10-c1",
+          "kind": "web_page",
+          "text": "gitlab.com/ticketing/web/-/jobs/40127 - e2e job #40127: visual snapshot diffs (failed)",
+          "tokens": 5000,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r10-c2",
+          "kind": "file",
+          "text": ".gitlab-ci.yml - GitLab CI: stages build, test; jobs unit, e2e (playwright image), lint; cache node_modules",
+          "tokens": 860,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p12-r10-c3",
+          "kind": "memory",
+          "text": "earlier chat: we evaluated Selenium for screenshot testing last year before standardizing on Playwright",
+          "tokens": 150,
+          "theme": "B",
+          "gold": "banned"
+        },
+        {
+          "id": "p12-r10-c4",
+          "kind": "web_page",
+          "text": "playwright.dev/docs/network - Network: mocking and modifying requests with page.route",
+          "tokens": 2500,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "Pin the fonts in the Playwright image. Which fonts does the checkout actually use?",
+      "assistant": "The app loads Inter through an @font-face in the global stylesheet, with a system fallback; I will install Inter in the CI image (or bundle the woff2) so CI and local render identically.",
+      "candidates": [
+        {
+          "id": "p12-r11-c1",
+          "kind": "file",
+          "text": "src/styles/global.css - global styles: @font-face Inter, CSS variables, base typography, resets",
+          "tokens": 600,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r11-c2",
+          "kind": "file",
+          "text": "Dockerfile.e2e - Playwright CI image: base playwright image, install project deps and system packages",
+          "tokens": 400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r11-c3",
+          "kind": "file",
+          "text": "playwright.config.ts - Playwright config: projects, baseURL, webServer, testDir, toHaveScreenshot options, deviceScaleFactor",
+          "tokens": 640,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "ok and the scale thing?",
+      "assistant": "The device scale factor differs between your machine and CI; set deviceScaleFactor and an explicit viewport in the Playwright project so both render at the same DPI, which removes the sub-pixel diffs.",
+      "tags": ["vague"],
+      "candidates": [
+        {
+          "id": "p12-r12-c1",
+          "kind": "file",
+          "text": "playwright.config.ts - Playwright config: projects, baseURL, webServer, testDir, toHaveScreenshot options, deviceScaleFactor",
+          "tokens": 640,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r12-c2",
+          "kind": "web_page",
+          "text": "playwright.dev/docs/test-snapshots - Visual comparisons with toHaveScreenshot",
+          "tokens": 2200,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Set maxDiffPixelRatio too so tiny anti-aliasing diffs don't fail the build.",
+      "assistant": "I will set maxDiffPixelRatio with a small threshold on the toHaveScreenshot calls in the spec so anti-aliasing noise is tolerated without hiding a real regression.",
+      "candidates": [
+        {
+          "id": "p12-r13-c1",
+          "kind": "file",
+          "text": "e2e/checkout.spec.ts - Playwright e2e: checkout flow, mocked routes, toHaveScreenshot visual assertions",
+          "tokens": 1600,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r13-c2",
+          "kind": "web_page",
+          "text": "playwright.dev/docs/test-snapshots - Visual comparisons with toHaveScreenshot",
+          "tokens": 2200,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "Regenerate the baselines in CI, commit them, and confirm the next run is clean.",
+      "assistant": "I will run the e2e job once with --update-snapshots in a manual pipeline, download the refreshed baselines, commit them under the -snapshots folder, and the following run should diff clean.",
+      "candidates": [
+        {
+          "id": "p12-r14-c1",
+          "kind": "file",
+          "text": ".gitlab-ci.yml - GitLab CI: jobs unit, e2e (playwright image, font install), lint; cache node_modules; manual update job",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r14-c2",
+          "kind": "file",
+          "text": "playwright.config.ts - Playwright config: projects, baseURL, webServer, deviceScaleFactor, maxDiffPixelRatio, snapshotDir",
+          "tokens": 680,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "C",
+      "user": "Different task now: our cart reducer has thin unit tests. I want to raise coverage and enforce a threshold in CI. Show me the reducer and its current tests.",
+      "assistant": "cartReducer handles addItem, removeItem, updateQty, applyPromo and clear; reducer.test.ts only covers addItem and clear, so the promo and quantity branches are untested. Let me map the gaps.",
+      "candidates": [
+        {
+          "id": "p12-r15-c1",
+          "kind": "file",
+          "text": "src/cart/reducer.ts - cartReducer: addItem, removeItem, updateQty, applyPromo, clear; CartState, actions",
+          "tokens": 1300,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r15-c2",
+          "kind": "file",
+          "text": "src/cart/reducer.test.ts - Vitest unit tests for cartReducer: addItem, clear",
+          "tokens": 700,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r15-c3",
+          "kind": "file",
+          "text": "playwright.config.ts - Playwright config: projects, baseURL, webServer, deviceScaleFactor, maxDiffPixelRatio, snapshotDir",
+          "tokens": 680,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "C",
+      "user": "What is current coverage on that file, and where is coverage configured?",
+      "assistant": "vitest.config.ts uses the v8 coverage provider; the last report puts reducer.ts around 54% lines, missing the applyPromo and max-quantity branches, which is what I will target.",
+      "candidates": [
+        {
+          "id": "p12-r16-c1",
+          "kind": "file",
+          "text": "vitest.config.ts - Vitest config: test environment jsdom, setup files, coverage provider v8, reporters",
+          "tokens": 450,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r16-c2",
+          "kind": "web_page",
+          "text": "gitlab.com/ticketing/web/-/jobs/40455/artifacts/coverage - unit coverage report (v8 html)",
+          "tokens": 4000,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r16-c3",
+          "kind": "file",
+          "text": "src/cart/reducer.ts - cartReducer: addItem, removeItem, updateQty, applyPromo, clear; CartState, actions",
+          "tokens": 1300,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p12-r16-c4",
+          "kind": "web_page",
+          "text": "gitlab.com/ticketing/web/-/jobs/40127 - e2e job #40127: visual snapshot diffs (failed)",
+          "tokens": 5000,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "Write tests for applyPromo: a valid code, an expired code, and stacking two promos.",
+      "assistant": "I will add three cases to reducer.test.ts for applyPromo: a valid code adjusts the total, an expired code is rejected, and a second promo is refused; I will assert the resulting totals and promo state from the reducer.",
+      "candidates": [
+        {
+          "id": "p12-r17-c1",
+          "kind": "file",
+          "text": "src/cart/reducer.ts - cartReducer: addItem, removeItem, updateQty, applyPromo, clear; CartState, actions",
+          "tokens": 1300,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r17-c2",
+          "kind": "file",
+          "text": "src/cart/reducer.test.ts - Vitest unit tests for cartReducer: addItem, clear",
+          "tokens": 700,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r17-c3",
+          "kind": "web_page",
+          "text": "playwright.dev/docs/test-snapshots - Visual comparisons with toHaveScreenshot",
+          "tokens": 2200,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "And updateQty: setting zero should remove the line, going over stock should clamp to the max.",
+      "assistant": "I will add cases asserting updateQty to 0 removes the line and quantities above available stock clamp to the maximum; both branches are currently uncovered in reducer.ts.",
+      "candidates": [
+        {
+          "id": "p12-r18-c1",
+          "kind": "file",
+          "text": "src/cart/reducer.test.ts - Vitest unit tests for cartReducer: addItem, clear, applyPromo (valid, expired, stacked)",
+          "tokens": 980,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r18-c2",
+          "kind": "file",
+          "text": "src/cart/reducer.ts - cartReducer: addItem, removeItem, updateQty, applyPromo, clear; CartState, actions",
+          "tokens": 1300,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "Now wire the threshold into CI - fail the pipeline under 90% lines on the cart module.",
+      "assistant": "I will set coverage.thresholds in vitest.config.ts to lines 90 scoped to src/cart, and have the unit job in .gitlab-ci.yml run vitest run --coverage so it exits non-zero below the bar.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p12-r19-c1",
+          "kind": "file",
+          "text": "vitest.config.ts - Vitest config: environment jsdom, setup files, coverage provider v8, reporters, thresholds",
+          "tokens": 470,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r19-c2",
+          "kind": "file",
+          "text": ".gitlab-ci.yml - GitLab CI: jobs unit (vitest), e2e (playwright, fonts), lint; cache node_modules",
+          "tokens": 900,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r19-c3",
+          "kind": "web_page",
+          "text": "vitest.dev/guide/coverage - Coverage: providers, thresholds and reporters",
+          "tokens": 2000,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "C",
+      "user": "Also surface the coverage percentage in the MR widget using a cobertura report.",
+      "assistant": "I will emit a cobertura xml from the v8 provider and point the unit job's coverage report artifact at it, plus set the job's coverage regex so GitLab shows the percentage on the merge request.",
+      "candidates": [
+        {
+          "id": "p12-r20-c1",
+          "kind": "file",
+          "text": ".gitlab-ci.yml - GitLab CI: jobs unit (vitest --coverage), e2e, lint; artifacts; coverage regex",
+          "tokens": 940,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r20-c2",
+          "kind": "file",
+          "text": "vitest.config.ts - Vitest config: environment jsdom, coverage provider v8, reporters (text, cobertura), thresholds",
+          "tokens": 490,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p12-r20-c3",
+          "kind": "file",
+          "text": "src/analytics/tracker.ts - client analytics: track(), page views, event queue; unrelated to coverage",
+          "tokens": 1100,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "C",
+      "user": "Coverage is at 93% and the gate works. Does the threshold apply only to src/cart or the whole repo?",
+      "assistant": "The thresholds block is scoped to src/cart via the glob, so the rest of the repo is reported but not gated; only the cart module fails the build if it drops under 90%.",
+      "candidates": [
+        {
+          "id": "p12-r21-c1",
+          "kind": "file",
+          "text": "vitest.config.ts - Vitest config: environment jsdom, coverage provider v8, reporters, thresholds (src/cart)",
+          "tokens": 500,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p12-r21-c2",
+          "kind": "web_page",
+          "text": "gitlab.com/ticketing/web/-/jobs/40455/artifacts/coverage - unit coverage report (v8 html)",
+          "tokens": 4000,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "C",
+      "user": "Perfect. Ship it.",
+      "assistant": "Done - the cart reducer is thoroughly covered and the 90% gate is enforced in CI, with the e2e and visual jobs untouched.",
+      "candidates": []
+    }
+  ]
+}

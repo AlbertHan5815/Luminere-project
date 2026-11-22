@@ -1,0 +1,521 @@
+{
+  "id": "p10",
+  "category": "feature",
+  "title": "Saved-search emails, an N+1 on the listings index, then a live sold update",
+  "setting": "A full-stack developer works on a second-hand bicycle marketplace built with Rails and Hotwire.",
+  "stack": "Ruby 3.3, Rails 7.1, Sidekiq, PostgreSQL, Hotwire (Turbo, Stimulus)",
+  "themes": {
+    "A": "Add saved searches with a daily email alert sent by a Sidekiq job",
+    "B": "Fix N+1 queries on the listings index page",
+    "C": "Push a live Turbo Stream update to open listing pages when a listing is sold"
+  },
+  "shifts": [
+    {
+      "round": 10,
+      "from": "A",
+      "to": "B",
+      "type": "explicit"
+    },
+    {
+      "round": 15,
+      "from": "B",
+      "to": "A",
+      "type": "return"
+    },
+    {
+      "round": 18,
+      "from": "A",
+      "to": "C",
+      "type": "implicit"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "add saved searches. a rider saves a query and gets one email a day if new listings match. marketplace is the rails bike one",
+      "assistant": "I'll look at the listing search and the Sidekiq jobs we already run, so the daily mail can reuse both.",
+      "candidates": [
+        {
+          "id": "p10-r01-c1",
+          "kind": "file",
+          "text": "app/models/listing.rb - Listing: title, price, city, sold_at",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r01-c2",
+          "kind": "file",
+          "text": "app/controllers/listings_controller.rb - ListingsController: index, show",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "search params to save: query, city, max_price. same ones the index action already accepts",
+      "assistant": "I'll persist those three on SavedSearch and build the daily scope from the same filtering the index uses.",
+      "candidates": [
+        {
+          "id": "p10-r02-c1",
+          "kind": "file",
+          "text": "app/controllers/listings_controller.rb - ListingsController: index filters",
+          "tokens": 1500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r02-c2",
+          "kind": "file",
+          "text": "app/models/saved_search.rb - SavedSearch: user, query, city, max_price",
+          "tokens": 500,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "migration for saved_searches and a last_notified_at column so we don't re-mail old bikes",
+      "assistant": "The migration will add the three filters plus last_notified_at, which the job advances after a send.",
+      "candidates": [
+        {
+          "id": "p10-r03-c1",
+          "kind": "file",
+          "text": "db/migrate/202611200900_create_saved_searches.rb - migration: saved_searches",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "job runs daily at 07:00 in the sidekiq-cron schedule. one mail per saved search, skip when nothing is new",
+      "assistant": "I'll add the cron entry and a job that sends only when listings newer than last_notified_at exist.",
+      "candidates": [
+        {
+          "id": "p10-r04-c1",
+          "kind": "file",
+          "text": "config/sidekiq.yml - Sidekiq cron schedule",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r04-c2",
+          "kind": "file",
+          "text": "app/jobs/saved_search_mail_job.rb - job: match listings, mail, stamp last_notified_at",
+          "tokens": 800,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "mailer copy next: subject with the city, body is a list of titles and prices",
+      "assistant": "I'll add the mailer method and a text template with one line per listing.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p10-r05-c1",
+          "kind": "file",
+          "text": "app/mailers/saved_search_mailer.rb - mailer: daily_matches",
+          "tokens": 450,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r05-c2",
+          "kind": "file",
+          "text": "app/views/saved_search_mailer/daily_matches.text.erb - text body: title and price per listing",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "index the listings the job scans. it will look at created_at plus city a lot",
+      "assistant": "I'll add a composite index on city and created_at in a follow-up migration.",
+      "candidates": [
+        {
+          "id": "p10-r06-c1",
+          "kind": "file",
+          "text": "db/migrate/202611201000_index_listings_city_created.rb - index listings on city, created_at",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r06-c2",
+          "kind": "file",
+          "text": "app/models/listing.rb - Listing: title, price, city, sold_at, scopes",
+          "tokens": 1700,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "don't mail sold bikes. sold_at set means gone",
+      "assistant": "The scope will require sold_at nil in addition to the saved filters.",
+      "candidates": [
+        {
+          "id": "p10-r07-c1",
+          "kind": "file",
+          "text": "app/jobs/saved_search_mail_job.rb - job: unsold matches since last_notified_at",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "job spec should cover no matches, two matches, and a sold one that is skipped",
+      "assistant": "I'll write those three examples against the job with a frozen clock.",
+      "candidates": [
+        {
+          "id": "p10-r08-c1",
+          "kind": "file",
+          "text": "spec/jobs/saved_search_mail_job_spec.rb - job spec: no match, matches, sold skipped",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r08-c2",
+          "kind": "file",
+          "text": "app/jobs/saved_search_mail_job.rb - job: unsold matches since last_notified_at",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "saved search is ready",
+      "assistant": "Daily mail goes out at 07:00 for unsold matches only, and last_notified_at stops repeats.",
+      "candidates": []
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "the listings index is doing an N+1. every row loads the seller. can you look",
+      "assistant": "I'll read the controller query and the view. The seller is probably touched per row without an includes.",
+      "candidates": [
+        {
+          "id": "p10-r10-c1",
+          "kind": "file",
+          "text": "app/controllers/listings_controller.rb - ListingsController: index filters",
+          "tokens": 1500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r10-c2",
+          "kind": "file",
+          "text": "app/views/listings/index.html.erb - index view: title, price, seller name",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r10-c3",
+          "kind": "file",
+          "text": "app/jobs/saved_search_mail_job.rb - job: unsold matches since last_notified_at",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "bullet train? no. just the query. log is log/development.log from the last page load",
+      "assistant": "The log shows one users query per listing. includes(:seller) on the index scope removes that.",
+      "candidates": [
+        {
+          "id": "p10-r11-c1",
+          "kind": "file",
+          "text": "log/development.log - request log: listings index queries",
+          "tokens": 6000,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r11-c2",
+          "kind": "file",
+          "text": "app/models/listing.rb - Listing: scopes for sale and by city",
+          "tokens": 1800,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "add includes on the index scope only. the show page is already one record",
+      "assistant": "I'll change the index scope and leave show as a plain find.",
+      "candidates": [
+        {
+          "id": "p10-r12-c1",
+          "kind": "file",
+          "text": "app/controllers/listings_controller.rb - ListingsController: index with includes",
+          "tokens": 1600,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "spec that asserts the query count. there is a helper for that somewhere in spec/support",
+      "assistant": "I'll use the existing query counter and assert the index does a constant number of queries for three listings.",
+      "candidates": [
+        {
+          "id": "p10-r13-c1",
+          "kind": "file",
+          "text": "spec/support/query_counter.rb - helper: count SQL queries around a block",
+          "tokens": 400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r13-c2",
+          "kind": "file",
+          "text": "spec/requests/listings_index_spec.rb - request spec: index filters",
+          "tokens": 1000,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "query count is flat. good",
+      "assistant": "Index loads sellers in one extra query regardless of how many rows the page has.",
+      "candidates": []
+    },
+    {
+      "round": 15,
+      "theme": "A",
+      "user": "back to saved search: the mail should use the same includes, it has the same shape",
+      "assistant": "I'll add includes(:seller) to the job scope so the mailer doesn't repeat the index bug.",
+      "candidates": [
+        {
+          "id": "p10-r15-c1",
+          "kind": "file",
+          "text": "app/jobs/saved_search_mail_job.rb - job: unsold matches, includes seller",
+          "tokens": 1000,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r15-c2",
+          "kind": "file",
+          "text": "app/controllers/listings_controller.rb - ListingsController: index with includes",
+          "tokens": 1600,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "A",
+      "user": "and stamp last_notified_at even when the mailer raises, or we'll retry forever. do it after a successful send only, actually. ignore me, after success",
+      "assistant": "last_notified_at moves forward only after deliver_now returns, so a failure retries the same window.",
+      "candidates": [
+        {
+          "id": "p10-r16-c1",
+          "kind": "file",
+          "text": "app/jobs/saved_search_mail_job.rb - job: send, then stamp last_notified_at",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "A",
+      "user": "good catch on the retry. saved search is actually done now",
+      "assistant": "The job includes the seller and only advances the timestamp after a successful send.",
+      "candidates": []
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "listings should update live when one is marked sold, for anyone with that page open. turbo streams, we already use them on messages",
+      "assistant": "I'll look at the sold action and the messages stream, and broadcast a replace on the listing.",
+      "candidates": [
+        {
+          "id": "p10-r18-c1",
+          "kind": "file",
+          "text": "app/models/listing.rb - Listing: sold_at, scopes",
+          "tokens": 1900,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r18-c2",
+          "kind": "file",
+          "text": "app/views/messages/_message.html.erb - message partial with turbo stream broadcasts",
+          "tokens": 700,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p10-r18-c3",
+          "kind": "file",
+          "text": "app/jobs/saved_search_mail_job.rb - job: send, then stamp last_notified_at",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "no jQuery. last time a stream example pulled it in and the importmap broke. broadcast from the model on sold_at change",
+      "assistant": "I'll broadcast from the model callback and keep jQuery out of the importmap.",
+      "keyword_edits": {
+        "block": [
+          "jQuery"
+        ]
+      },
+      "tags": [
+        "ban"
+      ],
+      "candidates": [
+        {
+          "id": "p10-r19-c1",
+          "kind": "file",
+          "text": "app/models/listing.rb - Listing: after_update_commit broadcast",
+          "tokens": 2000,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r19-c2",
+          "kind": "file",
+          "text": "app/javascript/application.js - importmap entry: turbo, stimulus",
+          "tokens": 300,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p10-r19-c3",
+          "kind": "web_page",
+          "text": "jquery.com/ - jQuery",
+          "tokens": 4000,
+          "theme": "C",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "C",
+      "user": "the index row partial is listings/_row. replace that dom id when sold",
+      "assistant": "The broadcast will target the row dom id and render the sold state into it.",
+      "candidates": [
+        {
+          "id": "p10-r20-c1",
+          "kind": "file",
+          "text": "app/views/listings/_row.html.erb - listing row: title, price, sold badge",
+          "tokens": 500,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r20-c2",
+          "kind": "file",
+          "text": "app/models/listing.rb - Listing: after_update_commit broadcast",
+          "tokens": 2000,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "C",
+      "user": "only broadcast the sold transition. a price edit should not repaint every open index",
+      "assistant": "The callback will check saved_change_to_sold_at so a price update does nothing.",
+      "candidates": [
+        {
+          "id": "p10-r21-c1",
+          "kind": "file",
+          "text": "app/models/listing.rb - Listing: broadcast only when sold_at changes",
+          "tokens": 2100,
+          "theme": "C",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "C",
+      "user": "system spec: open the index, mark sold in another session, row flips. we have a cuprite helper",
+      "assistant": "I'll drive two sessions with the existing cuprite setup and assert the badge appears without a reload.",
+      "candidates": [
+        {
+          "id": "p10-r22-c1",
+          "kind": "file",
+          "text": "spec/system/listing_sold_stream_spec.rb - system spec: sold badge arrives over turbo",
+          "tokens": 900,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p10-r22-c2",
+          "kind": "file",
+          "text": "spec/support/cuprite.rb - cuprite driver setup",
+          "tokens": 400,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p10-r22-c3",
+          "kind": "web_page",
+          "text": "api.jquery.com/ready/ - jQuery .ready()",
+          "tokens": 3600,
+          "theme": "C",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 23,
+      "theme": "C",
+      "user": "stream works. thanks, that's a good day's work",
+      "assistant": "Sold listings now replace their row over a Turbo stream, and the daily search mail is unchanged.",
+      "candidates": []
+    }
+  ]
+}

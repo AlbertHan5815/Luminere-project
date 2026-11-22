@@ -1,0 +1,610 @@
+{
+  "id": "p14",
+  "category": "testing_ci",
+  "title": "Migrate the integration tests from H2 to Testcontainers PostgreSQL, fix the wall-clock-dependent flaky OrderTimeoutTest, then return to enable Testcontainers container reuse",
+  "setting": "A backend developer works on the order service of a grocery-delivery company, a Spring Boot application built with Maven and tested with JUnit 5 on a GitHub Actions pipeline.",
+  "stack": "Java 17, Maven, JUnit 5, Testcontainers, GitHub Actions",
+  "themes": {
+    "A": "Move the integration tests from the H2 in-memory database to Testcontainers PostgreSQL",
+    "B": "Fix the flaky OrderTimeoutTest that depends on wall-clock time"
+  },
+  "shifts": [
+    {"round": 11, "from": "A", "to": "B", "type": "implicit"},
+    {"round": 18, "from": "B", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "Our integration tests run on H2 but prod is Postgres, and we keep tripping over dialect differences. I want the IT suite on Testcontainers Postgres. Where is the test datasource configured?",
+      "assistant": "The IT datasource is H2 in src/test/resources/application-test.yml, wired through AbstractIntegrationTest; I will replace it with a PostgreSQLContainer and point Spring's datasource at the container.",
+      "candidates": [
+        {
+          "id": "p14-r01-c1",
+          "kind": "file",
+          "text": "src/test/resources/application-test.yml - test Spring config: H2 datasource url, jpa ddl-auto, flyway settings",
+          "tokens": 150,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r01-c2",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/AbstractIntegrationTest.java - base IT class: Spring context setup, H2 datasource wiring",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r01-c3",
+          "kind": "file",
+          "text": "pom.xml - Maven build: dependencies (spring-boot, h2, postgresql driver, junit), surefire and failsafe plugins",
+          "tokens": 1800,
+          "theme": "*",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Add the Testcontainers deps - the BOM, junit-jupiter and postgresql modules. Show the pom.",
+      "assistant": "pom.xml has com.h2database as a test dependency and the postgresql driver at runtime; I will add the testcontainers-bom plus the junit-jupiter and postgresql test modules, keeping the driver.",
+      "candidates": [
+        {
+          "id": "p14-r02-c1",
+          "kind": "file",
+          "text": "pom.xml - Maven build: dependencies (spring-boot, h2, postgresql driver, junit), surefire and failsafe plugins",
+          "tokens": 1800,
+          "theme": "*",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r02-c2",
+          "kind": "web_page",
+          "text": "testcontainers.com/modules/databases/postgres - Testcontainers PostgreSQL module",
+          "tokens": 2000,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r02-c3",
+          "kind": "web_search",
+          "text": "search 'testcontainers postgres spring boot' - PostgreSQL Module (testcontainers.com); Spring Boot Testcontainers support (spring.io)",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "Wire a PostgreSQLContainer in the base class with @Container and @DynamicPropertySource.",
+      "assistant": "I will make AbstractIntegrationTest start a static PostgreSQLContainer (postgres:16) and register the jdbc url, username and password through @DynamicPropertySource so every IT shares it.",
+      "candidates": [
+        {
+          "id": "p14-r03-c1",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/AbstractIntegrationTest.java - base IT class: Spring context setup, H2 datasource wiring",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r03-c2",
+          "kind": "doc",
+          "text": "Testcontainers for Java documentation - JUnit 5 Quickstart: @Container and @Testcontainers",
+          "tokens": 5000,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r03-c3",
+          "kind": "file",
+          "text": "src/test/resources/application-test.yml - test Spring config: H2 datasource url, jpa ddl-auto, flyway settings",
+          "tokens": 150,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Our migrations are Flyway. Do any use H2-specific SQL that'll break on Postgres?",
+      "assistant": "Grep for H2-isms finds a MERGE in V7 and an IDENTITY clause in V3; the DeliveryController hit is only a comment, not SQL, so the migrations are the ones to fix.",
+      "candidates": [
+        {
+          "id": "p14-r04-c1",
+          "kind": "code_search",
+          "text": "'MERGE' in . - 3 hits: src/main/resources/db/migration/V7__inventory.sql:12, V3__orders.sql:31, src/main/java/com/grocery/order/DeliveryController.java:140",
+          "tokens": 350,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r04-c2",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V1__init.sql - Flyway migration: initial schema, orders and inventory tables",
+          "tokens": 500,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r04-c3",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/DeliveryController.java - delivery tracking REST controller: status endpoints; unrelated to migrations",
+          "tokens": 1600,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "Fix V3__orders.sql and V7__inventory.sql for Postgres.",
+      "assistant": "I will change the IDENTITY clause in V3 to GENERATED ... AS IDENTITY and rewrite the MERGE in V7 as INSERT ... ON CONFLICT, both valid on Postgres 16.",
+      "candidates": [
+        {
+          "id": "p14-r05-c1",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V3__orders.sql - Flyway migration: orders table, identity column, indexes",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r05-c2",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V7__inventory.sql - Flyway migration: inventory upsert, stock adjustments",
+          "tokens": 350,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "Now convert OrderRepositoryIT to use the base class and drop the H2 annotations.",
+      "assistant": "I will have OrderRepositoryIT extend AbstractIntegrationTest, remove the @AutoConfigureTestDatabase H2 replacement, and keep the repository assertions intact.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p14-r06-c1",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderRepositoryIT.java - integration test: save, findByStatus, pagination; @AutoConfigureTestDatabase",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r06-c2",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/AbstractIntegrationTest.java - base IT class: static PostgreSQLContainer, @DynamicPropertySource",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "There's also a @Sql seed script that's H2 flavored.",
+      "assistant": "test-data.sql uses H2 timestamp syntax; I will switch it to Postgres timestamp literals so the @Sql seed loads against the container.",
+      "candidates": [
+        {
+          "id": "p14-r07-c1",
+          "kind": "file",
+          "text": "src/test/resources/test-data.sql - test seed data: orders, line items, inventory rows",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r07-c2",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderRepositoryIT.java - integration test: extends AbstractIntegrationTest; save, findByStatus, pagination",
+          "tokens": 1350,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "Make CI run these - does GitHub Actions support Docker for Testcontainers out of the box?",
+      "assistant": "Yes, the ubuntu runners ship Docker, so Testcontainers works with no service block; ci.yml already runs mvn verify, so the ITs will start the container. I may set TESTCONTAINERS_RYUK and reuse flags.",
+      "candidates": [
+        {
+          "id": "p14-r08-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: setup-java, mvn verify; triggers push and pull_request",
+          "tokens": 500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r08-c2",
+          "kind": "web_page",
+          "text": "java.testcontainers.org/supported_docker_environment/continuous_integration/gh_actions - Testcontainers on GitHub Actions",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r08-c3",
+          "kind": "memory",
+          "text": "saved note: GitHub Actions ubuntu runners provide Docker, so Testcontainers needs no extra service container in CI",
+          "tokens": 160,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "Add a Maven cache and make sure failsafe actually runs the *IT classes.",
+      "assistant": "I will add actions/setup-java with cache: maven and confirm the failsafe-plugin include pattern matches **/*IT.java; surefire runs the unit tests and failsafe runs the ITs during verify.",
+      "candidates": [
+        {
+          "id": "p14-r09-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: setup-java, mvn verify; triggers push and pull_request",
+          "tokens": 520,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r09-c2",
+          "kind": "file",
+          "text": "pom.xml - Maven build: dependencies (spring-boot, h2, postgresql, testcontainers, junit), surefire and failsafe plugins",
+          "tokens": 1900,
+          "theme": "*",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "Green in CI. The H2 dependency can go now.",
+      "assistant": "I will remove com.h2database from pom.xml since nothing uses it anymore; the whole IT suite runs on Testcontainers Postgres.",
+      "candidates": [
+        {
+          "id": "p14-r10-c1",
+          "kind": "file",
+          "text": "pom.xml - Maven build: dependencies (spring-boot, h2, postgresql, testcontainers, junit), surefire and failsafe plugins",
+          "tokens": 1900,
+          "theme": "*",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "OrderTimeoutTest fails about one run in five - it asserts an order times out after 30 minutes but sometimes still sees it pending. It leans on the real clock.",
+      "assistant": "Right, OrderTimeoutService calls Instant.now() directly, so the test races real time. I will inject a java.time.Clock so the test can advance time deterministically; let me read the service and the test.",
+      "candidates": [
+        {
+          "id": "p14-r11-c1",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderTimeoutTest.java - unit test: order times out after 30 minutes, async status assertions",
+          "tokens": 1200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r11-c2",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/OrderTimeoutService.java - timeout service: scans pending orders, Instant.now comparisons, markTimedOut",
+          "tokens": 1000,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r11-c3",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/AbstractIntegrationTest.java - base IT class: static PostgreSQLContainer, @DynamicPropertySource",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "Inject a Clock bean and use clock.instant() everywhere in the timeout logic.",
+      "assistant": "I will add a Clock @Bean (Clock.systemUTC in prod) in the config and change OrderTimeoutService to use clock.instant(); then the test can supply a fixed Clock.",
+      "candidates": [
+        {
+          "id": "p14-r12-c1",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/OrderTimeoutService.java - timeout service: scans pending orders, Instant.now comparisons, markTimedOut",
+          "tokens": 1000,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r12-c2",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/config/AppConfig.java - Spring config: beans for scheduler, object mapper, task executor",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r12-c3",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/OrderService.java - order service: create, update status, cancel; calls timeout service",
+          "tokens": 1800,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r12-c4",
+          "kind": "file",
+          "text": "src/test/resources/application-test.yml - test Spring config: Testcontainers datasource placeholders, jpa, flyway",
+          "tokens": 160,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Now rewrite OrderTimeoutTest to use a fixed Clock and Clock.offset to jump 31 minutes.",
+      "assistant": "I will inject a fixed Clock into OrderTimeoutService under test, create the order, advance with Clock.offset by 31 minutes, and assert it transitions to TIMED_OUT, with no sleeping.",
+      "candidates": [
+        {
+          "id": "p14-r13-c1",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderTimeoutTest.java - unit test: order times out after 30 minutes, async status assertions",
+          "tokens": 1200,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r13-c2",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/OrderTimeoutService.java - timeout service: scans pending orders, clock.instant comparisons, markTimedOut",
+          "tokens": 1050,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r13-c3",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderRepositoryIT.java - integration test: extends AbstractIntegrationTest; save, findByStatus, pagination",
+          "tokens": 1350,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "There's a second flaky bit - it uses Thread.sleep(2000) waiting for an async status update.",
+      "assistant": "I will replace the Thread.sleep with Awaitility awaiting the status change under a timeout, so it waits only as long as needed instead of racing a fixed sleep.",
+      "candidates": [
+        {
+          "id": "p14-r14-c1",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderTimeoutTest.java - unit test: fixed-Clock timeout cases, Thread.sleep async wait",
+          "tokens": 1250,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r14-c2",
+          "kind": "web_page",
+          "text": "github.com/awaitility/awaitility/wiki/Usage - Awaitility usage: await, atMost, until conditions",
+          "tokens": 1500,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r14-c3",
+          "kind": "file",
+          "text": "pom.xml - Maven build: dependencies (spring-boot, postgresql, testcontainers, junit), surefire and failsafe plugins",
+          "tokens": 1900,
+          "theme": "*",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r14-c4",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/notification/EmailSender.java - order email notifications: send confirmation and cancellation; unrelated to timeout",
+          "tokens": 900,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "Add a boundary test: exactly 30 minutes should NOT time out, 30:01 should.",
+      "assistant": "I will add two cases on the fixed Clock: at exactly 30 minutes the order stays pending, at 30 minutes and one second it times out, pinning the boundary.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p14-r15-c1",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderTimeoutTest.java - unit test: fixed-Clock timeout cases, Awaitility async wait",
+          "tokens": 1300,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r15-c2",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/OrderTimeoutService.java - timeout service: scans pending orders, clock.instant comparisons, markTimedOut",
+          "tokens": 1050,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "Run it 50 times to confirm it's stable now.",
+      "assistant": "Looping mvn -Dtest=OrderTimeoutTest 50 times passes every run; dropping the real clock and the fixed sleep made it deterministic, per the surefire report.",
+      "candidates": [
+        {
+          "id": "p14-r16-c1",
+          "kind": "file",
+          "text": "target/surefire-reports/com.grocery.order.OrderTimeoutTest.txt - surefire report: OrderTimeoutTest results",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r16-c2",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderTimeoutTest.java - unit test: fixed-Clock boundary cases, Awaitility async wait",
+          "tokens": 1350,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "Great. Also make sure CI no longer special-cases this test.",
+      "assistant": "ci.yml wraps OrderTimeoutTest in a retry; I will remove that now that it is deterministic, so a genuine failure is not masked by the retry.",
+      "candidates": [
+        {
+          "id": "p14-r17-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: setup-java (maven cache), mvn verify, flaky-test retry step",
+          "tokens": 560,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r17-c2",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderTimeoutTest.java - unit test: fixed-Clock boundary cases, Awaitility async wait",
+          "tokens": 1350,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "A",
+      "user": "Back to Testcontainers - spinning a fresh Postgres per test class is slow. Can we reuse one container across the whole suite?",
+      "assistant": "Yes - keep the PostgreSQLContainer static and enable withReuse(true) plus the testcontainers.reuse.enable property, so the whole suite shares one database locally. Let me check the base class.",
+      "candidates": [
+        {
+          "id": "p14-r18-c1",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/AbstractIntegrationTest.java - base IT class: static PostgreSQLContainer, @DynamicPropertySource",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r18-c2",
+          "kind": "web_page",
+          "text": "java.testcontainers.org/features/reuse - Reusable containers (experimental)",
+          "tokens": 2000,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r18-c3",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderTimeoutTest.java - unit test: fixed-Clock boundary cases, Awaitility async wait",
+          "tokens": 1350,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "A",
+      "user": "Enable reuse, but make sure each test class starts from a clean schema - truncate or re-seed between classes.",
+      "assistant": "With reuse on, I will truncate the order and inventory tables (or re-apply the @Sql seed) in a @BeforeEach so a shared container does not leak rows between tests.",
+      "candidates": [
+        {
+          "id": "p14-r19-c1",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/AbstractIntegrationTest.java - base IT class: static reusable PostgreSQLContainer, @DynamicPropertySource",
+          "tokens": 760,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r19-c2",
+          "kind": "file",
+          "text": "src/test/resources/test-data.sql - test seed data: orders, line items, inventory rows (Postgres literals)",
+          "tokens": 320,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r19-c3",
+          "kind": "file",
+          "text": "src/main/java/com/grocery/order/OrderTimeoutService.java - timeout service: scans pending orders, clock.instant comparisons, markTimedOut",
+          "tokens": 1050,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "Does container reuse work on the GitHub Actions runners, or only locally?",
+      "assistant": "Reuse depends on the testcontainers.reuse.enable property, which Testcontainers ignores in CI by default so Ryuk can clean up; you get reuse locally and a fresh container in CI, which is exactly what we want. I will note that in the base class.",
+      "candidates": [
+        {
+          "id": "p14-r20-c1",
+          "kind": "web_page",
+          "text": "java.testcontainers.org/features/reuse - Reusable containers (experimental)",
+          "tokens": 2000,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p14-r20-c2",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: setup-java (maven cache), mvn verify",
+          "tokens": 540,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p14-r20-c3",
+          "kind": "file",
+          "text": "src/test/java/com/grocery/order/OrderTimeoutTest.java - unit test: fixed-Clock boundary cases, Awaitility async wait",
+          "tokens": 1350,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "Perfect - fast locally, clean in CI. Thanks for the help on both.",
+      "assistant": "The IT suite now runs on Testcontainers Postgres with local reuse, and OrderTimeoutTest is deterministic. Ping me if a new migration needs a Postgres tweak.",
+      "candidates": []
+    }
+  ]
+}

@@ -1,0 +1,505 @@
+{
+  "id": "p07",
+  "category": "feature",
+  "title": "A loan renewal endpoint, then per-API-key rate limiting",
+  "setting": "A backend developer works on the public API of a city library network: a Spring Boot service for loans, holds and members.",
+  "stack": "Java 21, Spring Boot 3.3, Spring Security, PostgreSQL, Flyway",
+  "themes": {
+    "A": "Add a POST /loans/{id}/renew endpoint with renewal limits, hold checks and validation errors",
+    "B": "Add per-API-key rate limiting to the public endpoints"
+  },
+  "shifts": [
+    {
+      "round": 14,
+      "from": "A",
+      "to": "B",
+      "type": "explicit"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "add POST /loans/{id}/renew. a loan can be renewed twice, and never when a hold exists. service is the library public API",
+      "assistant": "I'll read the loan controller and the loan entity so the new route follows the same error shape as checkout.",
+      "candidates": [
+        {
+          "id": "p07-r01-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/LoanController.java - LoanController: checkout, get, returnLoan",
+          "tokens": 2100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r01-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/Loan.java - Loan entity: id, copyId, memberId, dueDate, renewCount",
+          "tokens": 1400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "validation errors should be the problem+json type we already return, not a new shape",
+      "assistant": "Renewal will throw the existing ValidationException, which the advice already renders as problem+json.",
+      "candidates": [
+        {
+          "id": "p07-r02-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/web/ApiExceptionHandler.java - exception handler: ValidationException to problem+json",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r02-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/LoanController.java - LoanController: checkout, get, returnLoan",
+          "tokens": 2100,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "holds live in holds table. a hold on the same copy blocks renewal even if it is not first in line",
+      "assistant": "I'll check HoldRepository for a count by copy id. Any row is enough to refuse the renewal.",
+      "candidates": [
+        {
+          "id": "p07-r03-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/holds/HoldRepository.java - HoldRepository: findByCopyId, countByCopyId",
+          "tokens": 800,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r03-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/holds/Hold.java - Hold entity: id, copyId, memberId, placedAt",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "due date extends by the member's loan period, which depends on member type. don't hardcode 21 days",
+      "assistant": "LoanPeriod already maps member type to a number of days. Renewal should call that instead of a constant.",
+      "candidates": [
+        {
+          "id": "p07-r04-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/members/LoanPeriod.java - LoanPeriod: daysFor member type",
+          "tokens": 500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r04-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/members/Member.java - Member entity: id, type, email",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "add the service test first: ok, third renewal, and a hold present",
+      "assistant": "I'll write three cases against LoanService before wiring the controller.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p07-r05-c1",
+          "kind": "file",
+          "text": "src/test/java/lib/loans/LoanServiceTest.java - LoanService tests: checkout and return",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r05-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/LoanService.java - LoanService: checkout, returnLoan",
+          "tokens": 2600,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "third renewal should be 409, hold should be 409, missing loan 404. same titles as checkout",
+      "assistant": "I'll reuse ConflictException and NotFoundException so the titles stay identical to checkout.",
+      "candidates": [
+        {
+          "id": "p07-r06-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/web/ConflictException.java - ConflictException: title and status",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r06-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/LoanService.java - LoanService: checkout, returnLoan, renew",
+          "tokens": 3000,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "flyway next. renew_count is already a column, no migration. confirm that before I tell the DBA",
+      "assistant": "The baseline already has loans.renew_count. Renewal only updates it, so there is no new migration.",
+      "candidates": [
+        {
+          "id": "p07-r07-c1",
+          "kind": "file",
+          "text": "src/main/resources/db/migration/V12__loans.sql - loans table: renew_count, due_date, status",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r07-c2",
+          "kind": "code_search",
+          "text": "renew_count in src/main - 2 hits: Loan.java:28, V12__loans.sql:14",
+          "tokens": 280,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "security: members renew their own loans, staff renew any. checkout already does this split",
+      "assistant": "I'll copy the checkout authorization check: member id must match unless the caller has ROLE_STAFF.",
+      "candidates": [
+        {
+          "id": "p07-r08-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/LoanController.java - LoanController: checkout, get, returnLoan, renew",
+          "tokens": 2500,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r08-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/security/SecurityConfig.java - SecurityFilterChain: public routes, staff matcher",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "openapi snippet for the gateway lives in docs/openapi.yaml. add the path there too",
+      "assistant": "I'll add POST /loans/{id}/renew with the 200, 404, and 409 responses next to checkout.",
+      "candidates": [
+        {
+          "id": "p07-r09-c1",
+          "kind": "file",
+          "text": "docs/openapi.yaml - public API: loans and holds paths",
+          "tokens": 4800,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "add a MockMvc test for the staff versus member split",
+      "assistant": "I'll add a controller test with a member token and a staff token against the same loan id.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p07-r10-c1",
+          "kind": "file",
+          "text": "src/test/java/lib/loans/LoanControllerTest.java - MockMvc tests: checkout auth",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r10-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/LoanController.java - LoanController: checkout, get, returnLoan, renew",
+          "tokens": 2500,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "A",
+      "user": "controller test is green. service test is green",
+      "assistant": "Both layers agree: two renewals pass, the third and any hold return 409, and a missing loan returns 404.",
+      "candidates": [
+        {
+          "id": "p07-r11-c1",
+          "kind": "file",
+          "text": "src/test/java/lib/loans/LoanServiceTest.java - LoanService tests: renew ok, third, hold",
+          "tokens": 2800,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "A",
+      "user": "rename the method renewLoan so it doesn't clash with the HTTP verb in reviews",
+      "assistant": "I'll rename the service method to renewLoan and update the controller call.",
+      "candidates": [
+        {
+          "id": "p07-r12-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/LoanService.java - LoanService: checkout, returnLoan, renewLoan",
+          "tokens": 3100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r12-c2",
+          "kind": "code_search",
+          "text": "renew( in src/main/java/lib/loans - 2 hits: LoanService.java:140, LoanController.java:88",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "A",
+      "user": "renewal is ready to merge",
+      "assistant": "The route, the period lookup, the hold check, and both tests are in place.",
+      "candidates": []
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "new task: the public gateway wants per-API-key rate limiting. 60 requests a minute per key",
+      "assistant": "I'll look at how API keys are resolved today and where a filter can count requests before the controller.",
+      "candidates": [
+        {
+          "id": "p07-r14-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/security/ApiKeyFilter.java - API key filter: read header, load key, set principal",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r14-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/security/SecurityConfig.java - SecurityFilterChain: public routes, staff matcher",
+          "tokens": 1600,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p07-r14-c3",
+          "kind": "file",
+          "text": "src/main/java/lib/loans/LoanService.java - LoanService: checkout, returnLoan, renewLoan",
+          "tokens": 3100,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "count in redis if we already have a client. don't add a new dependency for this",
+      "assistant": "There is a StringRedisTemplate bean already. I'll use that with a per-minute key and no new library.",
+      "candidates": [
+        {
+          "id": "p07-r15-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/config/RedisConfig.java - RedisConfig: StringRedisTemplate bean",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r15-c2",
+          "kind": "file",
+          "text": "pom.xml - library-api: spring-boot 3.3, spring-data-redis, postgresql",
+          "tokens": 900,
+          "theme": "*",
+          "gold": "useful"
+        },
+        {
+          "id": "p07-r15-c3",
+          "kind": "file",
+          "text": "docs/openapi.yaml - public API: loans, holds, and renew paths",
+          "tokens": 5200,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "key format api-key:<id>:<yyyyMMddHHmm> so it expires with the minute. 61st request is 429",
+      "assistant": "I'll INCR that key, set a short TTL on the first hit, and return 429 when the count passes 60.",
+      "candidates": [
+        {
+          "id": "p07-r16-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/security/RateLimitFilter.java - rate limit filter: redis counter per api key",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r16-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/security/ApiKeyFilter.java - API key filter: read header, load key, set principal",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "429 body should still be problem+json, title Too Many Requests",
+      "assistant": "I'll throw a RateLimitException and add one branch in the existing handler so the body matches the other errors.",
+      "candidates": [
+        {
+          "id": "p07-r17-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/web/ApiExceptionHandler.java - exception handler: ValidationException to problem+json",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r17-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/web/RateLimitException.java - RateLimitException: 429, retry after",
+          "tokens": 280,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "staff using a session, not an API key, should not be limited. they aren't on this gateway",
+      "assistant": "The filter will no-op when the API key attribute is missing, so session calls pass straight through.",
+      "candidates": [
+        {
+          "id": "p07-r18-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/security/RateLimitFilter.java - rate limit filter: redis counter per api key",
+          "tokens": 1000,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "put the filter after the API key filter in the chain, otherwise the id is null",
+      "assistant": "I'll register it immediately after ApiKeyFilter in SecurityConfig so the key id is already on the request.",
+      "candidates": [
+        {
+          "id": "p07-r19-c1",
+          "kind": "file",
+          "text": "src/main/java/lib/security/SecurityConfig.java - SecurityFilterChain: public routes, filter order",
+          "tokens": 1800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r19-c2",
+          "kind": "file",
+          "text": "src/main/java/lib/security/ApiKeyFilter.java - API key filter: read header, load key, set principal",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "test the 61st call with a fake redis, the way the other redis tests do",
+      "assistant": "I'll follow the existing embedded-redis setup and assert call 60 succeeds and call 61 returns 429.",
+      "candidates": [
+        {
+          "id": "p07-r20-c1",
+          "kind": "file",
+          "text": "src/test/java/lib/security/RateLimitFilterTest.java - rate limit test: under and over the minute cap",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p07-r20-c2",
+          "kind": "file",
+          "text": "src/test/java/lib/support/EmbeddedRedis.java - test rule: embedded redis on a random port",
+          "tokens": 700,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "green. mention the limit in the openapi description, one line is enough",
+      "assistant": "I'll add one sentence on the API key security scheme: 60 requests per minute per key.",
+      "candidates": [
+        {
+          "id": "p07-r21-c1",
+          "kind": "file",
+          "text": "docs/openapi.yaml - public API: security schemes and loan paths",
+          "tokens": 5400,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "B",
+      "user": "that's the gateway change. thanks",
+      "assistant": "API keys are limited to 60 a minute in Redis, staff sessions are unchanged, and the 429 body matches the other errors.",
+      "candidates": []
+    }
+  ]
+}

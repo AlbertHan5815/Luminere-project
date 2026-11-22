@@ -1,0 +1,596 @@
+{
+  "id": "p06",
+  "category": "feature",
+  "title": "Invoice date-range filter, a hydration mismatch, CSV export, then the changelog",
+  "setting": "A frontend developer works on the billing dashboard of a B2B SaaS product built with the Next.js App Router.",
+  "stack": "TypeScript, React 18, Next.js 14 App Router, Tailwind, Prisma",
+  "themes": {
+    "A": "Add a date-range filter with URL query state to the invoices table page",
+    "B": "Fix a hydration mismatch warning on the settings page caused by date formatting on server and client",
+    "C": "Add CSV export of the currently filtered invoices",
+    "D": "Update CHANGELOG.md and the component documentation for the new filter and export"
+  },
+  "shifts": [
+    {
+      "round": 9,
+      "from": "A",
+      "to": "B",
+      "type": "implicit"
+    },
+    {
+      "round": 13,
+      "from": "B",
+      "to": "A",
+      "type": "return"
+    },
+    {
+      "round": 16,
+      "from": "A",
+      "to": "C",
+      "type": "explicit"
+    },
+    {
+      "round": 21,
+      "from": "C",
+      "to": "D",
+      "type": "implicit"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "invoices page needs a date-range filter that lives in the URL, so a refresh keeps it. table is in app/invoices/page.tsx",
+      "assistant": "I'll read the page and the search-params helper. The range should round-trip through the query string the table already reads.",
+      "candidates": [
+        {
+          "id": "p06-r01-c1",
+          "kind": "file",
+          "text": "app/invoices/page.tsx - invoices page: table, loader, search params",
+          "tokens": 2200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r01-c2",
+          "kind": "file",
+          "text": "app/invoices/filters.ts - filter helpers: parseStatus, toQuery",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "from and to should be ISO dates. invalid values should fall back to the last 30 days, not throw",
+      "assistant": "I'll put the fallback in the parser so a bad query never reaches the Prisma call.",
+      "candidates": [
+        {
+          "id": "p06-r02-c1",
+          "kind": "file",
+          "text": "app/invoices/filters.ts - filter helpers: parseStatus, toQuery",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r02-c2",
+          "kind": "file",
+          "text": "lib/dates/range.ts - date range helpers: lastNDays, parseISODate",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "and please don't pull Moment.js into this. we already removed it from the bundle",
+      "assistant": "I'll use the existing date helpers and leave Moment.js out of the filter code.",
+      "keyword_edits": {
+        "block": [
+          "Moment.js"
+        ]
+      },
+      "tags": [
+        "ban"
+      ],
+      "candidates": [
+        {
+          "id": "p06-r03-c1",
+          "kind": "file",
+          "text": "lib/dates/range.ts - date range helpers: lastNDays, parseISODate",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r03-c2",
+          "kind": "file",
+          "text": "package.json - billing-dashboard: next 14.2.5, react 18.3.1, prisma 5.18",
+          "tokens": 500,
+          "theme": "*",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "the table component takes columns and rows. how do I pass the range without prop-drilling the whole search object",
+      "assistant": "The table already accepts a query object. I'll pass only from and to, which the page already has as strings.",
+      "candidates": [
+        {
+          "id": "p06-r04-c1",
+          "kind": "file",
+          "text": "components/data-table.tsx - DataTable: columns, rows, query",
+          "tokens": 2600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r04-c2",
+          "kind": "file",
+          "text": "app/invoices/page.tsx - invoices page: table, loader, search params",
+          "tokens": 2200,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "prisma query is in lib/invoices/queries.ts. add the createdAt filter there, not in the page",
+      "assistant": "I'll add the createdAt bounds to listInvoices and keep the page as a caller.",
+      "candidates": [
+        {
+          "id": "p06-r05-c1",
+          "kind": "file",
+          "text": "lib/invoices/queries.ts - invoice queries: listInvoices, getInvoice",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r05-c2",
+          "kind": "file",
+          "text": "prisma/schema.prisma - models: Invoice, Customer, LineItem",
+          "tokens": 3200,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "now add a test for the parser: missing, swapped, and garbage dates",
+      "assistant": "I'll add cases for a missing bound, from after to, and a non-date, all expecting the 30 day fallback.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p06-r06-c1",
+          "kind": "file",
+          "text": "app/invoices/filters.test.ts - parser tests: status and date query",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r06-c2",
+          "kind": "file",
+          "text": "app/invoices/filters.ts - filter helpers: parseStatus, parseRange, toQuery",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "the empty state still says no invoices even when the range is the reason. tweak the copy",
+      "assistant": "I'll branch the empty state on whether a range was applied, using the same parsed flags the table gets.",
+      "candidates": [
+        {
+          "id": "p06-r07-c1",
+          "kind": "file",
+          "text": "app/invoices/empty-state.tsx - EmptyState: title, hint",
+          "tokens": 480,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r07-c2",
+          "kind": "file",
+          "text": "app/invoices/page.tsx - invoices page: table, range filter, loader",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "filter works on refresh. nice",
+      "assistant": "The range survives a reload because it is read back from the query string in the page loader.",
+      "candidates": []
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "settings page throws a hydration mismatch. the formatted member-since date differs between server and client",
+      "assistant": "I'll look at the settings page and the formatter. A locale or timezone difference between server and client would produce exactly that warning.",
+      "candidates": [
+        {
+          "id": "p06-r09-c1",
+          "kind": "file",
+          "text": "app/settings/page.tsx - settings page: profile form, member since",
+          "tokens": 1600,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r09-c2",
+          "kind": "file",
+          "text": "lib/dates/format.ts - formatters: formatDay, formatDateTime",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r09-c3",
+          "kind": "file",
+          "text": "app/invoices/filters.ts - filter helpers: parseStatus, parseRange, toQuery",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "someone suggested Moment.js locale formatting for this. ignore that, we are not adding it back",
+      "assistant": "I'll keep the fix inside formatDay and not add Moment.js. The mismatch is the server using UTC while the client uses the local zone.",
+      "candidates": [
+        {
+          "id": "p06-r10-c1",
+          "kind": "file",
+          "text": "lib/dates/format.ts - formatters: formatDay, formatDateTime",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r10-c2",
+          "kind": "web_search",
+          "text": "search 'react hydration mismatch date format' - Hydration failed because the server rendered text (react.dev); Date formatting mismatch (nextjs.org)",
+          "tokens": 700,
+          "theme": "none",
+          "gold": "irrelevant"
+        },
+        {
+          "id": "p06-r10-c3",
+          "kind": "web_page",
+          "text": "momentjs.com/docs/ - Moment.js documentation",
+          "tokens": 8400,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "format the day in UTC on both sides. the product is a billing date, not a local clock time",
+      "assistant": "I'll pin formatDay to UTC so the server render and the client render produce the same string.",
+      "candidates": [
+        {
+          "id": "p06-r11-c1",
+          "kind": "file",
+          "text": "lib/dates/format.ts - formatters: formatDay, formatDateTime",
+          "tokens": 860,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r11-c2",
+          "kind": "file",
+          "text": "app/settings/page.tsx - settings page: profile form, member since",
+          "tokens": 1600,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "warning is gone. leave the time-of-day formatter alone, that one is client only",
+      "assistant": "formatDateTime stays as it is. Only formatDay is pinned to UTC.",
+      "candidates": [
+        {
+          "id": "p06-r12-c1",
+          "kind": "file",
+          "text": "lib/dates/format.ts - formatters: formatDay in UTC, formatDateTime",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "A",
+      "user": "back to the invoices filter: the chip should say the range in the same UTC day format",
+      "assistant": "I'll render the chip with formatDay so it matches the dates in the query string.",
+      "candidates": [
+        {
+          "id": "p06-r13-c1",
+          "kind": "file",
+          "text": "app/invoices/range-chip.tsx - RangeChip: from, to, clear link",
+          "tokens": 520,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r13-c2",
+          "kind": "file",
+          "text": "lib/dates/format.ts - formatters: formatDay in UTC, formatDateTime",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "A",
+      "user": "chip looks right. also clear the params when you hit the x, don't leave an empty from=",
+      "assistant": "The clear link will drop from and to entirely instead of setting them to empty strings.",
+      "candidates": [
+        {
+          "id": "p06-r14-c1",
+          "kind": "file",
+          "text": "app/invoices/range-chip.tsx - RangeChip: from, to, clear link",
+          "tokens": 560,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r14-c2",
+          "kind": "file",
+          "text": "app/invoices/filters.ts - filter helpers: parseStatus, parseRange, toQuery",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "A",
+      "user": "good. filter is done enough",
+      "assistant": "The range parser, the query, the chip, and the tests are in place.",
+      "candidates": []
+    },
+    {
+      "round": 16,
+      "theme": "C",
+      "user": "next: CSV export of whatever the table is currently showing, same from and to. button on the page",
+      "assistant": "I'll add an export route that calls the same listInvoices filter and streams CSV, plus a button that links to it with the current query.",
+      "candidates": [
+        {
+          "id": "p06-r16-c1",
+          "kind": "file",
+          "text": "app/invoices/page.tsx - invoices page: table, range filter, loader",
+          "tokens": 2500,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r16-c2",
+          "kind": "file",
+          "text": "lib/invoices/queries.ts - invoice queries: listInvoices, getInvoice",
+          "tokens": 1900,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r16-c3",
+          "kind": "file",
+          "text": "app/invoices/range-chip.tsx - RangeChip: from, to, clear link",
+          "tokens": 560,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "columns: number, customer, status, total, created. totals in cents in the database, dollars in the file",
+      "assistant": "I'll map totalCents to a dollar string in the CSV row builder and keep the database query unchanged.",
+      "candidates": [
+        {
+          "id": "p06-r17-c1",
+          "kind": "file",
+          "text": "lib/invoices/csv.ts - CSV helpers: HEADER, toRow",
+          "tokens": 640,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r17-c2",
+          "kind": "file",
+          "text": "prisma/schema.prisma - models: Invoice, Customer, LineItem",
+          "tokens": 3200,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "stream it. some accounts have 50k invoices and I don't want that buffered",
+      "assistant": "The route will return a ReadableStream that writes the header and then rows, instead of building one string.",
+      "candidates": [
+        {
+          "id": "p06-r18-c1",
+          "kind": "file",
+          "text": "app/invoices/export/route.ts - GET export route: auth, listInvoices, CSV response",
+          "tokens": 1100,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r18-c2",
+          "kind": "web_page",
+          "text": "nextjs.org/docs/app/building-your-application/routing/route-handlers - Route Handlers",
+          "tokens": 6200,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "what about the filename?",
+      "assistant": "I'll name it invoices-<from>-<to>.csv from the same parsed range, so the file matches the filter chip.",
+      "tags": [
+        "vague"
+      ],
+      "candidates": [
+        {
+          "id": "p06-r19-c1",
+          "kind": "file",
+          "text": "app/invoices/export/route.ts - GET export route: auth, listInvoices, CSV response",
+          "tokens": 1200,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r19-c2",
+          "kind": "file",
+          "text": "lib/invoices/csv.ts - CSV helpers: HEADER, toRow, filename",
+          "tokens": 720,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "C",
+      "user": "export matches the table. ship the button as a link, not a form",
+      "assistant": "The button is an anchor to the export route with the current search string, so it downloads without a server action.",
+      "candidates": [
+        {
+          "id": "p06-r20-c1",
+          "kind": "file",
+          "text": "app/invoices/export-button.tsx - ExportButton: href from current search params",
+          "tokens": 400,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r20-c2",
+          "kind": "file",
+          "text": "app/invoices/page.tsx - invoices page: table, range filter, export link",
+          "tokens": 2600,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "D",
+      "user": "please update CHANGELOG and the component docs for the filter and the export",
+      "assistant": "I'll add a changelog entry and a short section on the invoices page components, using the files we just added.",
+      "candidates": [
+        {
+          "id": "p06-r21-c1",
+          "kind": "file",
+          "text": "CHANGELOG.md - changelog: unreleased section",
+          "tokens": 1400,
+          "theme": "D",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r21-c2",
+          "kind": "file",
+          "text": "docs/components/invoices.md - invoices components: table, filters, export",
+          "tokens": 900,
+          "theme": "D",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r21-c3",
+          "kind": "file",
+          "text": "lib/invoices/csv.ts - CSV helpers: HEADER, toRow, filename",
+          "tokens": 720,
+          "theme": "C",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "D",
+      "user": "changelog style is the keep-a-changelog one already at the top. don't invent a new heading",
+      "assistant": "I'll add bullets under the existing Unreleased heading and leave the older releases as they are.",
+      "candidates": [
+        {
+          "id": "p06-r22-c1",
+          "kind": "file",
+          "text": "CHANGELOG.md - changelog: unreleased section, keep-a-changelog headings",
+          "tokens": 1500,
+          "theme": "D",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 23,
+      "theme": "D",
+      "user": "docs should mention the URL params and the UTC day format, since that confused review",
+      "assistant": "I'll document from, to, and the UTC formatting next to the component list.",
+      "candidates": [
+        {
+          "id": "p06-r23-c1",
+          "kind": "file",
+          "text": "docs/components/invoices.md - invoices components: table, filters, export",
+          "tokens": 1100,
+          "theme": "D",
+          "gold": "needed"
+        },
+        {
+          "id": "p06-r23-c2",
+          "kind": "file",
+          "text": "lib/dates/format.ts - formatters: formatDay in UTC, formatDateTime",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 24,
+      "theme": "D",
+      "user": "docs look right. thanks, that's the whole billing pass",
+      "assistant": "Changelog and component docs now cover the range filter and the CSV export.",
+      "candidates": []
+    }
+  ]
+}

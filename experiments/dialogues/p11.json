@@ -1,0 +1,628 @@
+{
+  "id": "p11",
+  "category": "testing_ci",
+  "title": "Deflake the order-dependent pytest integration suite, then speed up the GitHub Actions CI with caching and a matrix split, then return to isolate the test database per matrix group",
+  "setting": "A backend developer maintains the appointment-booking API of a dental clinic chain, a FastAPI service tested with pytest and Docker Compose and shipped through a GitHub Actions pipeline.",
+  "stack": "Python 3.12, FastAPI, pytest, Docker Compose, GitHub Actions",
+  "themes": {
+    "A": "Integration tests fail randomly in GitHub Actions because tests share database state and depend on order",
+    "B": "Speed up the CI workflow with dependency caching and a test matrix split"
+  },
+  "shifts": [
+    {"round": 12, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 20, "from": "B", "to": "A", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "Our pytest integration suite is green locally but fails randomly on GitHub Actions - a different test each run. Feels like they share Postgres state. Where do we set up the DB fixtures?",
+      "assistant": "The shared state comes from the session-scoped engine in tests/conftest.py that never truncates tables between tests, so the integration tests see each other's rows. Let me read the fixtures and the tests that assume an empty table.",
+      "candidates": [
+        {
+          "id": "p11-r01-c1",
+          "kind": "file",
+          "text": "tests/conftest.py - pytest fixtures: engine (session scope), db_session, client, seed_clinic; Postgres test-database setup",
+          "tokens": 1000,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r01-c2",
+          "kind": "file",
+          "text": "tests/integration/test_appointments.py - integration tests: test_create_appointment, test_list_by_day, test_cancel, test_double_booking",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r01-c3",
+          "kind": "file",
+          "text": "app/db.py - database setup: engine, SessionLocal, Base, get_db dependency; reads DATABASE_URL from settings",
+          "tokens": 280,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Here is the latest red run on Actions. Which tests collided this time?",
+      "assistant": "Run #8714 shows test_list_by_day expected three rows but got five - leftover rows from test_create_appointment, which ran earlier in that shuffle. So it is ordering plus no per-test cleanup, as suspected.",
+      "candidates": [
+        {
+          "id": "p11-r02-c1",
+          "kind": "web_page",
+          "text": "github.com/clinic/booking-api/actions/runs/8714 - CI run #8714: integration-tests job (failed)",
+          "tokens": 6200,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r02-c2",
+          "kind": "code_search",
+          "text": "'def test_' in tests/integration/ - 11 hits: tests/integration/test_appointments.py:14, test_appointments.py:41, test_scheduling.py:9, test_scheduling.py:52",
+          "tokens": 440,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "What does our pytest config actually do - any ordering plugin or addopts that matter here?",
+      "assistant": "pytest.ini sets addopts and loads pytest-randomly, so the order is reshuffled each run; combined with the session engine and no truncation, that is the flakiness. The test database is brought up by docker-compose.test.yml.",
+      "candidates": [
+        {
+          "id": "p11-r03-c1",
+          "kind": "file",
+          "text": "pytest.ini - pytest configuration: addopts, testpaths, markers (integration), plugin options",
+          "tokens": 130,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r03-c2",
+          "kind": "file",
+          "text": "docker-compose.test.yml - CI test stack: db (postgres:16) service, api test runner, env, volumes",
+          "tokens": 420,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Let's make each test isolated. Wrap every test in a transaction and roll it back in the db_session fixture.",
+      "assistant": "I will change db_session in conftest.py to open a connection, begin a nested transaction, bind the session to it, and roll back on teardown so nothing persists. SQLAlchemy's join-into-an-external-transaction pattern keeps savepoints working for code that commits.",
+      "candidates": [
+        {
+          "id": "p11-r04-c1",
+          "kind": "file",
+          "text": "tests/conftest.py - pytest fixtures: engine, db_session, client, seed_clinic; Postgres test-database setup",
+          "tokens": 1000,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r04-c2",
+          "kind": "web_page",
+          "text": "docs.sqlalchemy.org/en/20/orm/session_transaction.html - Joining a Session into an External Transaction",
+          "tokens": 3000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "Better, but test_double_booking still fails when run alone - it expects a patient row that test_create_appointment used to create.",
+      "assistant": "Right, it leaned on an implicit seed from another test. I will give test_double_booking its own patient through the seed_clinic factory instead of depending on test_create_appointment, and check test_scheduling for the same coupling.",
+      "candidates": [
+        {
+          "id": "p11-r05-c1",
+          "kind": "file",
+          "text": "tests/integration/test_appointments.py - integration tests: test_create_appointment, test_list_by_day, test_cancel, test_double_booking",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r05-c2",
+          "kind": "file",
+          "text": "tests/integration/test_scheduling.py - integration tests: test_slot_conflict, test_reschedule, test_working_hours",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "Do any tests hardcode primary keys like id == 1? Those break the moment ordering changes.",
+      "assistant": "Grep found four assertions assuming id == 1, in test_appointments, test_scheduling and a conftest helper; one hit is in an unrelated billing module. I will switch the test assertions to use the ids returned by the factories.",
+      "candidates": [
+        {
+          "id": "p11-r06-c1",
+          "kind": "code_search",
+          "text": "'id == 1' in . - 5 hits: tests/integration/test_appointments.py:58, test_scheduling.py:31, tests/conftest.py:22, app/billing/invoice.py:44, invoice.py:77",
+          "tokens": 360,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r06-c2",
+          "kind": "file",
+          "text": "app/billing/invoice.py - invoice calculation: line_items, subtotal, apply_tax, total; unrelated to the test suite",
+          "tokens": 1400,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "Now add an autouse fixture that truncates all tables and restarts identity sequences between tests, as a safety net.",
+      "assistant": "I will add an autouse function-scoped fixture in conftest.py that runs TRUNCATE ... RESTART IDENTITY CASCADE over the mapped tables after each test, so even a stray commit outside the rollback cannot leak rows.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p11-r07-c1",
+          "kind": "file",
+          "text": "tests/conftest.py - pytest fixtures: engine, db_session (transactional rollback), client, seed_clinic; Postgres test-database setup",
+          "tokens": 1050,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r07-c2",
+          "kind": "web_page",
+          "text": "postgresql.org/docs/16/sql-truncate.html - TRUNCATE",
+          "tokens": 2400,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "All green across 20 shuffles locally now. But does CI actually shuffle, or run in file order? Check the workflow's test step.",
+      "assistant": "The test job in ci.yml runs plain pytest -q with pytest-randomly installed, so it does shuffle, but without a fixed seed, which is why the failures were impossible to reproduce. Let me confirm the dev dependencies.",
+      "candidates": [
+        {
+          "id": "p11-r08-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: jobs test (checkout, setup-python, install, pytest) and lint; triggers push, pull_request",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r08-c2",
+          "kind": "file",
+          "text": "requirements-dev.txt - development dependencies: pytest, pytest-randomly, httpx, coverage",
+          "tokens": 110,
+          "theme": "*",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "Pin a seed so red runs reproduce, and upload the junit xml as an artifact.",
+      "assistant": "I will set --randomly-seed from a workflow input with a default, write --junitxml=report.xml, and add an upload step so every run stores report.xml for download.",
+      "candidates": [
+        {
+          "id": "p11-r09-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: jobs test (checkout, setup-python, install, pytest) and lint; triggers push, pull_request",
+          "tokens": 720,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r09-c2",
+          "kind": "doc",
+          "text": "GitHub Actions documentation - Storing and sharing data from a workflow: upload-artifact",
+          "tokens": 4000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "That reproduces the last failure now. Nice.",
+      "assistant": "Good - re-run with that seed to confirm a fix deterministically. Ping me if a new ordering bug shows up.",
+      "candidates": []
+    },
+    {
+      "round": 11,
+      "theme": "A",
+      "user": "Could the test db keep a volume across steps in CI and leak rows between jobs?",
+      "assistant": "The CI database in docker-compose.test.yml uses a throwaway volume, so it starts empty each run; the dev stack's db in docker-compose.yml does keep pgdata, but that stack is not used in CI, so no cross-job leak there.",
+      "candidates": [
+        {
+          "id": "p11-r11-c1",
+          "kind": "file",
+          "text": "docker-compose.test.yml - CI test stack: db (postgres:16) service, api test runner, env, tmpfs volume",
+          "tokens": 430,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r11-c2",
+          "kind": "file",
+          "text": "docker-compose.yml - local dev stack: api, db (postgres:16, named volume pgdata), adminer",
+          "tokens": 520,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r11-c3",
+          "kind": "file",
+          "text": "docs/runbooks/db-restore.md - runbook: restore the production Postgres database from a nightly backup",
+          "tokens": 1800,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "Let's park the flakiness, it's solid now. CI takes 9 minutes - I want to cache pip deps and split the suite into a matrix. Start with caching the dependencies.",
+      "assistant": "I will enable pip caching, either cache: pip on actions/setup-python keyed by the requirements files, or an explicit actions/cache on the wheel directory. Let me look at the current install step to pick the cleaner one.",
+      "candidates": [
+        {
+          "id": "p11-r12-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: jobs test and lint; install step pip install -r requirements.txt; no caching configured",
+          "tokens": 760,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r12-c2",
+          "kind": "file",
+          "text": "requirements.txt - runtime dependencies: fastapi, uvicorn, sqlalchemy, psycopg, pydantic-settings",
+          "tokens": 90,
+          "theme": "*",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r12-c3",
+          "kind": "web_page",
+          "text": "github.com/actions/setup-python - actions/setup-python: set up Python with built-in pip caching",
+          "tokens": 2100,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r12-c4",
+          "kind": "file",
+          "text": "tests/conftest.py - pytest fixtures: engine, db_session (transactional rollback), autouse truncate+restart, client, seed_clinic",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Use actions/cache for the pip wheel directory directly. Don't pull anything from our old Travis config - that file is gone and I don't want its layout.",
+      "assistant": "Understood, GitHub Actions only. I will add an actions/cache step keyed on hashFiles of the requirements files, caching the pip wheel dir, placed before the install step so a warm cache skips the downloads.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["Travis"]},
+      "candidates": [
+        {
+          "id": "p11-r13-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: jobs test and lint; install step pip install -r requirements.txt; no caching configured",
+          "tokens": 760,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r13-c2",
+          "kind": "web_page",
+          "text": "github.com/actions/cache - actions/cache: cache dependencies and build outputs in GitHub Actions",
+          "tokens": 2000,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r13-c3",
+          "kind": "file",
+          "text": "requirements-dev.txt - development dependencies: pytest, pytest-randomly, httpx, coverage",
+          "tokens": 110,
+          "theme": "*",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r13-c4",
+          "kind": "file",
+          "text": "pytest.ini - pytest configuration: addopts, testpaths, markers (integration), plugin options",
+          "tokens": 130,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "Cache hits now. Split the tests into a 2-way matrix with pytest-split so two runners share the work.",
+      "assistant": "I will add strategy.matrix over group [1, 2], install pytest-split, and run pytest --splits 2 --group ${{ matrix.group }}, storing the durations file so the two groups stay balanced across runs.",
+      "candidates": [
+        {
+          "id": "p11-r14-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: cached install, test and lint jobs; single pytest run, no matrix",
+          "tokens": 820,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r14-c2",
+          "kind": "web_page",
+          "text": "pytest-split.readthedocs.io - pytest-split: split a test suite into groups of similar duration",
+          "tokens": 1800,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r14-c3",
+          "kind": "web_search",
+          "text": "search 'pytest split tests across ci jobs' - pytest-split: splitting your suite (readthedocs); Migrating a Travis matrix to GitHub Actions (dev.to)",
+          "tokens": 520,
+          "theme": "B",
+          "gold": "banned"
+        },
+        {
+          "id": "p11-r14-c4",
+          "kind": "file",
+          "text": "tests/integration/test_scheduling.py - integration tests: test_slot_conflict, test_reschedule, test_working_hours",
+          "tokens": 1200,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "Each matrix job needs its own Postgres. Use a service container per job instead of docker-compose in CI.",
+      "assistant": "I will add a services: postgres:16 block to the test job so every matrix leg gets a fresh database on localhost, point DATABASE_URL at it, and drop docker-compose from the CI path entirely.",
+      "candidates": [
+        {
+          "id": "p11-r15-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: cached install, 2-way pytest-split matrix, test and lint jobs",
+          "tokens": 880,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r15-c2",
+          "kind": "web_page",
+          "text": "docs.github.com/actions/using-containerized-services/about-service-containers - About service containers",
+          "tokens": 3500,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r15-c3",
+          "kind": "file",
+          "text": "scripts/import_legacy_patients.py - one-off ETL that imports patient records from the old clinic system",
+          "tokens": 1600,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "Now also cache the Docker build layers for the api image using buildx and the gha cache backend.",
+      "assistant": "I will switch the image build to docker/build-push-action with cache-from: type=gha and cache-to: type=gha,mode=max, and set up buildx first; the Dockerfile already copies requirements and installs before copying app code, so the dependency layer caches well.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p11-r16-c1",
+          "kind": "file",
+          "text": "Dockerfile - API image: python:3.12-slim base, install requirements, copy app, uvicorn entrypoint",
+          "tokens": 350,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r16-c2",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: cached install, matrix, postgres service, test and lint jobs; image build step",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r16-c3",
+          "kind": "web_page",
+          "text": "github.com/docker/build-push-action - docker/build-push-action: build and push images with GitHub Actions cache",
+          "tokens": 2200,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "CI is at 4 minutes. Does the pip cache key bust when requirements-dev.txt changes, not just requirements.txt?",
+      "assistant": "Yes - the key uses hashFiles over the requirements glob, so editing requirements-dev.txt changes the hash and invalidates the cache. That keeps us under the time budget we set earlier.",
+      "candidates": [
+        {
+          "id": "p11-r17-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: cached install (hashFiles key), matrix, postgres service, image build",
+          "tokens": 920,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r17-c2",
+          "kind": "file",
+          "text": "requirements-dev.txt - development dependencies: pytest, pytest-randomly, pytest-split, httpx, coverage",
+          "tokens": 120,
+          "theme": "*",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r17-c3",
+          "kind": "memory",
+          "text": "saved note: CI time budget is under 5 minutes; cache pip wheels and Docker layers to hit it",
+          "tokens": 120,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "hmm, what else can we trim?",
+      "assistant": "A few options from the current workflow: run lint and tests as parallel jobs instead of back to back, skip the slow build on draft PRs, and avoid reinstalling when the cache hits. Want me to split lint and test into parallel jobs?",
+      "tags": ["vague"],
+      "candidates": [
+        {
+          "id": "p11-r18-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: cached install, matrix, postgres service, image build, lint and test jobs",
+          "tokens": 920,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p11-r18-c2",
+          "kind": "web_search",
+          "text": "search 'speed up github actions python ci' - Faster Python CI with caching (github blog); Parallelizing jobs in Actions (docs.github.com)",
+          "tokens": 560,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "Yes, and cancel superseded runs on the same branch.",
+      "assistant": "I will add a top-level concurrency group keyed on the ref with cancel-in-progress true, so a new push cancels the previous run, and move lint into its own job that runs alongside the test matrix.",
+      "candidates": [
+        {
+          "id": "p11-r19-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: cached install, matrix, postgres service, image build, lint and test jobs",
+          "tokens": 940,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r19-c2",
+          "kind": "web_page",
+          "text": "docs.github.com/actions/using-jobs/using-concurrency - Using concurrency to cancel in-progress runs",
+          "tokens": 1500,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "A",
+      "user": "Back to the flaky suite - each matrix group now shuffles with its own random seed. Could a test pass in group 1's order but fail in group 2's?",
+      "assistant": "Each group only runs its own subset, so cross-group order cannot interact; but each leg should log its seed so a red leg reproduces. Within a leg the rollback and truncate fixtures keep order safe. Let me re-check conftest and how the split assigns tests.",
+      "candidates": [
+        {
+          "id": "p11-r20-c1",
+          "kind": "file",
+          "text": "tests/conftest.py - pytest fixtures: engine, db_session (transactional rollback), autouse truncate+restart, client, seed_clinic",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r20-c2",
+          "kind": "file",
+          "text": "tests/integration/test_appointments.py - integration tests: test_create_appointment, test_list_by_day, test_cancel, test_double_booking",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r20-c3",
+          "kind": "web_page",
+          "text": "pytest-split.readthedocs.io - pytest-split: split a test suite into groups of similar duration",
+          "tokens": 1800,
+          "theme": "B",
+          "gold": "stale"
+        },
+        {
+          "id": "p11-r20-c4",
+          "kind": "memory",
+          "text": "earlier chat: the old Travis matrix built three Python versions before we moved to GitHub Actions",
+          "tokens": 140,
+          "theme": "B",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "A",
+      "user": "Make each leg print its randomly-seed in the job summary, and pin DATABASE_URL to the per-job service so there is no ambiguity about which db it hit.",
+      "assistant": "I will echo the resolved --randomly-seed into the job summary per leg and set DATABASE_URL to the service container's localhost DSN in the job env, which app/db.py reads through settings, so each leg is fully reproducible.",
+      "candidates": [
+        {
+          "id": "p11-r21-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions CI: cached install, 2-way split matrix, postgres service, image build, lint and test jobs",
+          "tokens": 960,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r21-c2",
+          "kind": "file",
+          "text": "app/db.py - database setup: engine, SessionLocal, Base, get_db dependency; reads DATABASE_URL from settings",
+          "tokens": 280,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p11-r21-c3",
+          "kind": "web_page",
+          "text": "github.com/actions/cache - actions/cache: cache dependencies and build outputs in GitHub Actions",
+          "tokens": 2000,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "A",
+      "user": "Green 30 times in a row across both groups now. Thanks, that one was driving us nuts.",
+      "assistant": "Glad it is stable - deterministic seeds plus a fresh per-job database should keep it that way. Shout if the CI times creep back up.",
+      "candidates": []
+    }
+  ]
+}

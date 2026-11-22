@@ -1,0 +1,436 @@
+{
+  "id": "p09",
+  "category": "feature",
+  "title": "Leave-request statuses with an audit trail, then approval email from an outbox",
+  "setting": "A developer builds the internal leave-request service of a hospital group's HR department.",
+  "stack": "C# 12, .NET 8, ASP.NET Core minimal APIs, EF Core, SQL Server",
+  "themes": {
+    "A": "Add approval workflow states (Submitted, Approved, Rejected, Cancelled) with an audit-trail table",
+    "B": "Send an email notification when a request is approved, from a background service"
+  },
+  "shifts": [
+    {
+      "round": 12,
+      "from": "A",
+      "to": "B",
+      "type": "implicit"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "leave requests need states: Submitted, Approved, Rejected, Cancelled. today it's just a bool. service is the hospital HR one",
+      "assistant": "I'll read the request entity and the create endpoint. A status column plus an audit table fits the current shape better than more booleans.",
+      "candidates": [
+        {
+          "id": "p09-r01-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Models/LeaveRequest.cs - LeaveRequest: id, employeeId, start, end, approved",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r01-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Endpoints/LeaveEndpoints.cs - leave endpoints: create, get, list",
+          "tokens": 1600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "audit every transition: who, from, to, when. new table, don't overload the request row",
+      "assistant": "I'll add leave_request_events with those four fields and a request id, and write one row per change.",
+      "candidates": [
+        {
+          "id": "p09-r02-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/LeaveDb.cs - DbContext: LeaveRequests set",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r02-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Models/LeaveRequestEvent.cs - event model: requestId, actor, from, to, at",
+          "tokens": 500,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "ef migration. we use the script name style already in Data/Migrations",
+      "assistant": "I'll add the next migration in that folder: a status column and the events table.",
+      "candidates": [
+        {
+          "id": "p09-r03-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/Migrations/20261001_Initial.cs - initial migration: employees, leave_requests",
+          "tokens": 1800,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p09-r03-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/LeaveDb.cs - DbContext: LeaveRequests, LeaveRequestEvents",
+          "tokens": 1300,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "allowed moves: Submitted to Approved, Rejected, or Cancelled. Approved only to Cancelled. anything else is 409",
+      "assistant": "I'll put that table in the transition checker and return 409 from the endpoint when the pair isn't listed.",
+      "candidates": [
+        {
+          "id": "p09-r04-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Domain/Transitions.cs - allowed status pairs",
+          "tokens": 400,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r04-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Endpoints/LeaveEndpoints.cs - leave endpoints: create, get, list, decide",
+          "tokens": 1900,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "actor comes from the staff name claim, not from the body. the body can lie",
+      "assistant": "The endpoint will read the name claim and ignore any actor field on the payload.",
+      "candidates": [
+        {
+          "id": "p09-r05-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Endpoints/LeaveEndpoints.cs - leave endpoints: create, get, list, decide",
+          "tokens": 1900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r05-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Auth/Claims.cs - claim types: staff name, employee id",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "add a test for the illegal Approved to Submitted move and for a happy approve",
+      "assistant": "I'll test the checker directly for the illegal pair and the endpoint for a clean approve.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p09-r06-c1",
+          "kind": "file",
+          "text": "tests/LeaveApi.Tests/TransitionTests.cs - transition tests: submitted to approved",
+          "tokens": 700,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r06-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Domain/Transitions.cs - allowed status pairs",
+          "tokens": 450,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "cancelled requests stay in the list. add a status filter, default is all",
+      "assistant": "list will take an optional status and default to every row, including cancelled.",
+      "candidates": [
+        {
+          "id": "p09-r07-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Endpoints/LeaveEndpoints.cs - leave endpoints: create, get, list with status, decide",
+          "tokens": 2100,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "theme": "A",
+      "user": "index the events by request id. the detail page loads them every time",
+      "assistant": "The migration will add an index on leave_request_events.request_id.",
+      "candidates": [
+        {
+          "id": "p09-r08-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/Migrations/20261120_StatusAndEvents.cs - migration: status column, events table, index",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "A",
+      "user": "what about the old rows?",
+      "assistant": "Existing rows have approved true or false. The migration will set Approved to Approved and the rest to Submitted.",
+      "tags": [
+        "vague"
+      ],
+      "candidates": [
+        {
+          "id": "p09-r09-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/Migrations/20261120_StatusAndEvents.cs - migration: status column, events table, backfill",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r09-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Models/LeaveRequest.cs - LeaveRequest: status instead of approved bool",
+          "tokens": 950,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "A",
+      "user": "backfill should not write fake audit rows. we don't know who flipped the bool",
+      "assistant": "The migration will only set the status column. No event rows for the historical values.",
+      "candidates": [
+        {
+          "id": "p09-r10-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/Migrations/20261120_StatusAndEvents.cs - migration: status column, events table, backfill",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "A",
+      "user": "states are in. I'll demo it tomorrow",
+      "assistant": "Create, decide, and list-by-status are covered, and the audit rows only exist for new transitions.",
+      "candidates": []
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "also send an email when a request is approved. a background service, not inside the request",
+      "assistant": "I'll look at the hosted services we already have and the approve path, so the mail send sits off the HTTP call.",
+      "candidates": [
+        {
+          "id": "p09-r12-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Program.cs - host: endpoints, db, authentication",
+          "tokens": 1000,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r12-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Endpoints/LeaveEndpoints.cs - leave endpoints: create, get, list, decide",
+          "tokens": 2100,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p09-r12-c3",
+          "kind": "file",
+          "text": "src/LeaveApi/Domain/Transitions.cs - allowed status pairs",
+          "tokens": 450,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "write a row to an outbox table in the same transaction as the approval, and have the worker read that",
+      "assistant": "The decide handler will insert an outbox row next to the event, and a hosted service will drain it.",
+      "candidates": [
+        {
+          "id": "p09-r13-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Models/OutboxMessage.cs - outbox: id, type, payload, createdAt, sentAt",
+          "tokens": 400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r13-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/LeaveDb.cs - DbContext: requests, events, outbox",
+          "tokens": 1400,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r13-c3",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/Migrations/20261120_StatusAndEvents.cs - migration: status column, events table, backfill",
+          "tokens": 1100,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "B",
+      "user": "template is plain text: name, dates, approver. from address is leave-bot@hr.example.com",
+      "assistant": "I'll build that body from the request and the actor, and send through the SMTP client the facilities app already uses.",
+      "candidates": [
+        {
+          "id": "p09-r14-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Mail/ApprovalMail.cs - mail body: employee, dates, approver",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r14-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Mail/SmtpOptions.cs - smtp options: host, port, from address",
+          "tokens": 300,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "B",
+      "user": "worker polls every 10 seconds, marks sent_at, and leaves failed rows for the next pass",
+      "assistant": "The hosted service will select unsent rows, send, and set sent_at only after the client returns.",
+      "candidates": [
+        {
+          "id": "p09-r15-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Mail/OutboxWorker.cs - hosted service: poll outbox, send, stamp sentAt",
+          "tokens": 900,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "B",
+      "user": "test the worker with a fake sender. don't hit real smtp",
+      "assistant": "I'll inject an IMailSender and assert the fake received one message and the row got a sent_at.",
+      "tags": [
+        "subtask"
+      ],
+      "candidates": [
+        {
+          "id": "p09-r16-c1",
+          "kind": "file",
+          "text": "tests/LeaveApi.Tests/OutboxWorkerTests.cs - worker test: fake sender, sent stamp",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p09-r16-c2",
+          "kind": "file",
+          "text": "src/LeaveApi/Mail/IMailSender.cs - sender interface: SendAsync",
+          "tokens": 200,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "B",
+      "user": "only Approved sends mail. rejected and cancelled stay silent",
+      "assistant": "The outbox insert lives in the approve branch only, so the other two transitions write an event and nothing else.",
+      "candidates": [
+        {
+          "id": "p09-r17-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Endpoints/LeaveEndpoints.cs - leave endpoints: decide writes outbox on approve",
+          "tokens": 2300,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "B",
+      "user": "register the worker in Program.cs next to the db health check",
+      "assistant": "I'll add it with AddHostedService beside the existing health check registration.",
+      "candidates": [
+        {
+          "id": "p09-r18-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Program.cs - host: endpoints, db, authentication, health check",
+          "tokens": 1100,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "B",
+      "user": "one migration for the outbox table, separate from the status one that already shipped",
+      "assistant": "I'll add a new migration that only creates the outbox table.",
+      "candidates": [
+        {
+          "id": "p09-r19-c1",
+          "kind": "file",
+          "text": "src/LeaveApi/Data/Migrations/20261121_Outbox.cs - migration: outbox_messages table",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "worker is behaving. thanks",
+      "assistant": "Approvals enqueue one outbox row and the worker sends the plain-text mail. Rejections stay silent.",
+      "candidates": []
+    }
+  ]
+}

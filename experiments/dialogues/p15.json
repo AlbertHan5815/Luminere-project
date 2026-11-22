@@ -1,0 +1,605 @@
+{
+  "id": "p15",
+  "category": "testing_ci",
+  "title": "Add dbt tests and a negative-order-total check to the orders mart, build only modified models in CI against a staging schema, fix the incremental model that duplicates late-arriving events, then return to harden the CI selection",
+  "setting": "An analytics engineer maintains the dbt project behind a subscription-box company's reporting warehouse, running dbt Core against PostgreSQL with a GitHub Actions pipeline.",
+  "stack": "SQL (PostgreSQL 16), dbt Core 1.8, Python, GitHub Actions",
+  "themes": {
+    "A": "Add dbt tests (unique, not_null, relationships) and a custom test for negative order totals",
+    "B": "Run dbt build in CI only for modified models (state:modified) against a staging schema",
+    "C": "Fix an incremental model that duplicates rows when events arrive late"
+  },
+  "shifts": [
+    {"round": 8, "from": "A", "to": "B", "type": "explicit"},
+    {"round": 14, "from": "B", "to": "C", "type": "implicit"},
+    {"round": 20, "from": "C", "to": "B", "type": "return"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "theme": "A",
+      "user": "I want dbt tests on the orders mart - unique and not_null on the key columns, plus a relationship from orders to customers. Where do tests go for that model?",
+      "assistant": "Tests live in the model's schema.yml beside models/marts/orders.sql; I will add unique and not_null on order_id, not_null on customer_id, and a relationships test pointing at stg_customers.",
+      "candidates": [
+        {
+          "id": "p15-r01-c1",
+          "kind": "file",
+          "text": "models/marts/schema.yml - dbt properties: models orders and customers, column descriptions, existing tests",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r01-c2",
+          "kind": "file",
+          "text": "models/marts/orders.sql - orders mart model: joins staging orders and customers; final select",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r01-c3",
+          "kind": "file",
+          "text": "models/staging/stg_customers.sql - staging model for customers: renames, type casts, customer_id key",
+          "tokens": 500,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "theme": "A",
+      "user": "Add those. What columns does orders.sql actually expose?",
+      "assistant": "orders.sql selects order_id, customer_id, order_total, status and order_date; I will put unique and not_null on order_id, not_null on customer_id and order_total, and the relationships test on customer_id.",
+      "candidates": [
+        {
+          "id": "p15-r02-c1",
+          "kind": "file",
+          "text": "models/marts/orders.sql - orders mart model: joins staging orders and customers; final select",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r02-c2",
+          "kind": "file",
+          "text": "models/marts/schema.yml - dbt properties: models orders and customers, column descriptions, existing tests",
+          "tokens": 600,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "theme": "A",
+      "user": "Now a custom test: order_total must never be negative. Generic or singular?",
+      "assistant": "I will add a reusable generic test (test_non_negative) under macros/ and apply it to order_total in schema.yml; a singular test works too but a generic one can be reused on other amounts.",
+      "candidates": [
+        {
+          "id": "p15-r03-c1",
+          "kind": "file",
+          "text": "models/marts/schema.yml - dbt properties: models orders and customers, columns, unique/not_null/relationships tests",
+          "tokens": 650,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r03-c2",
+          "kind": "doc",
+          "text": "dbt documentation - Writing custom generic data tests",
+          "tokens": 4000,
+          "theme": "A",
+          "gold": "useful"
+        },
+        {
+          "id": "p15-r03-c3",
+          "kind": "file",
+          "text": "macros/fiscal_calendar.sql - date spine macro for the fiscal calendar; unrelated to data tests",
+          "tokens": 700,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "theme": "A",
+      "user": "Actually add a singular test too, scoped to just this mart, so I can see the failing rows.",
+      "assistant": "I will add tests/assert_no_negative_order_totals.sql as a singular test selecting rows where order_total < 0 from orders; dbt fails the test if any rows come back.",
+      "tags": ["subtask"],
+      "candidates": [
+        {
+          "id": "p15-r04-c1",
+          "kind": "file",
+          "text": "models/marts/orders.sql - orders mart model: joins staging orders and customers; final select",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r04-c2",
+          "kind": "web_page",
+          "text": "docs.getdbt.com/docs/build/data-tests - Data tests: singular and generic",
+          "tokens": 2000,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "theme": "A",
+      "user": "Run dbt test on the orders model - any failures?",
+      "assistant": "dbt test --select orders runs the four schema tests plus the custom one; run_results shows not_null on customer_id failing with 12 rows, so some orders have a missing customer.",
+      "candidates": [
+        {
+          "id": "p15-r05-c1",
+          "kind": "file",
+          "text": "target/run_results.json - dbt run results artifact: per-node status, timing, failures from the last invocation",
+          "tokens": 3000,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r05-c2",
+          "kind": "file",
+          "text": "models/marts/schema.yml - dbt properties: orders tests (unique, not_null, relationships, non_negative), singular test",
+          "tokens": 720,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "theme": "A",
+      "user": "Those 12 are test orders from staging. Add a where filter to the not_null test to exclude is_test = true.",
+      "assistant": "I will add a where config (where: is_test = false) to the not_null test on customer_id in schema.yml so the known test orders are excluded from the check.",
+      "candidates": [
+        {
+          "id": "p15-r06-c1",
+          "kind": "file",
+          "text": "models/marts/schema.yml - dbt properties: orders tests (unique, not_null, relationships, non_negative), singular test",
+          "tokens": 720,
+          "theme": "A",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r06-c2",
+          "kind": "code_search",
+          "text": "'is_test' in models/staging/ - 2 hits: models/staging/stg_orders.sql:14, models/staging/stg_customers.sql:9",
+          "tokens": 300,
+          "theme": "A",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "theme": "A",
+      "user": "Green now. Commit the tests.",
+      "assistant": "Committed - orders now has unique, not_null, relationships, the non-negative generic test and the singular assertion, all passing.",
+      "candidates": []
+    },
+    {
+      "round": 8,
+      "theme": "B",
+      "user": "Switching topics: CI runs dbt build on every model and takes forever. I want it to build only modified models with state:modified against a staging schema. Is there a dbt CI workflow?",
+      "assistant": "ci.yml runs a full dbt build; I will switch it to dbt build --select state:modified+ using a stored prod manifest for comparison and target a staging schema. Let me check the workflow and the profile.",
+      "candidates": [
+        {
+          "id": "p15-r08-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions: dbt CI job (setup python, dbt deps, dbt build); triggers on pull_request",
+          "tokens": 600,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r08-c2",
+          "kind": "file",
+          "text": "profiles.yml - dbt profiles: dev and prod targets, Postgres host, schema, threads",
+          "tokens": 300,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r08-c3",
+          "kind": "file",
+          "text": "models/marts/schema.yml - dbt properties: orders tests (unique, not_null, relationships, non_negative), singular test",
+          "tokens": 720,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "theme": "B",
+      "user": "Where does the prod manifest come from for the state comparison?",
+      "assistant": "state:modified needs a baseline manifest.json from the last prod run; I will download it into a --state directory before the build so dbt can diff against it. dbt_project.yml defines the target-path where artifacts land.",
+      "candidates": [
+        {
+          "id": "p15-r09-c1",
+          "kind": "file",
+          "text": "dbt_project.yml - dbt project config: name, model paths, target-path, materializations, vars",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r09-c2",
+          "kind": "doc",
+          "text": "dbt documentation - Node selection: the state method and deferral",
+          "tokens": 3500,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p15-r09-c3",
+          "kind": "file",
+          "text": "models/marts/orders.sql - orders mart model: joins staging orders and customers; final select",
+          "tokens": 900,
+          "theme": "A",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "theme": "B",
+      "user": "Set the CI target to a staging schema named ci_pr_<number> so PRs don't collide.",
+      "assistant": "I will add a ci target in profiles.yml whose schema is ci_pr_${{ github.event.number }} and point the build job at it, so each PR gets its own schema. The workflow passes the target through.",
+      "candidates": [
+        {
+          "id": "p15-r10-c1",
+          "kind": "file",
+          "text": "profiles.yml - dbt profiles: dev, prod and ci targets, Postgres host, schema, threads",
+          "tokens": 340,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r10-c2",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions: dbt CI job (setup, deps, fetch manifest, dbt build --select state:modified+)",
+          "tokens": 720,
+          "theme": "B",
+          "gold": "needed"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "theme": "B",
+      "user": "ok and cleanup?",
+      "assistant": "I will add a final CI step that drops the PR schema (dbt run-operation drop_ci_schema, or psql DROP SCHEMA ci_pr_<n> CASCADE) with if: always() so it runs whether the build passes or fails.",
+      "tags": ["vague"],
+      "candidates": [
+        {
+          "id": "p15-r11-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions: dbt CI job (setup, deps, fetch manifest, dbt build --select state:modified+, ci schema)",
+          "tokens": 760,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r11-c2",
+          "kind": "file",
+          "text": "macros/drop_ci_schema.sql - run-operation macro: drops a named schema cascade",
+          "tokens": 300,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "theme": "B",
+      "user": "Also post the dbt test results as a PR comment.",
+      "assistant": "I will parse target/run_results.json after the build and post a summary comment with pass and fail counts using the GitHub CLI in a final ci.yml step.",
+      "candidates": [
+        {
+          "id": "p15-r12-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions: dbt CI job (manifest, state:modified build, ci schema, cleanup)",
+          "tokens": 800,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r12-c2",
+          "kind": "file",
+          "text": "target/run_results.json - dbt run results artifact: per-node status, timing, failures from the last invocation",
+          "tokens": 3000,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p15-r12-c3",
+          "kind": "file",
+          "text": "dashboards/looker/orders.view.lkml - Looker view for orders: dimensions and measures; not part of the dbt project",
+          "tokens": 1200,
+          "theme": "none",
+          "gold": "irrelevant"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "theme": "B",
+      "user": "Nice, PR builds are down to 2 minutes. Does state:modified also catch macro changes?",
+      "assistant": "Yes - state:modified includes models whose upstream macros changed, as long as the baseline manifest is from the same dbt version; a version mismatch forces a full build. The state docs list the modified subtypes.",
+      "candidates": [
+        {
+          "id": "p15-r13-c1",
+          "kind": "doc",
+          "text": "dbt documentation - Node selection: the state method and deferral",
+          "tokens": 3500,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r13-c2",
+          "kind": "file",
+          "text": "dbt_project.yml - dbt project config: name, model paths, target-path, materializations, vars",
+          "tokens": 500,
+          "theme": "B",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "theme": "C",
+      "user": "The fct_events incremental model duplicates rows - when events arrive late I get two rows for the same event_id. Here's the model.",
+      "assistant": "fct_events is incremental with a plain insert and no dedup, so a late event in a later run gets inserted again. I will move to a unique_key with delete+insert and a wider lookback. Let me read the model and its source.",
+      "candidates": [
+        {
+          "id": "p15-r14-c1",
+          "kind": "file",
+          "text": "models/marts/fct_events.sql - incremental events fact: is_incremental filter, insert of new events, event_id, event_ts",
+          "tokens": 1200,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r14-c2",
+          "kind": "file",
+          "text": "models/staging/stg_events.sql - staging model for events: renames, casts, event_id and event_ts",
+          "tokens": 700,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r14-c3",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions: dbt CI job (manifest, state:modified build, ci schema, cleanup, PR comment)",
+          "tokens": 840,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "theme": "C",
+      "user": "Fix it properly with dbt's incremental strategy - and don't cite random medium.com posts, use the dbt docs.",
+      "assistant": "Understood, dbt docs only. I will set the model to incremental with unique_key='event_id' and an incremental_strategy so a late event replaces the existing row instead of duplicating it.",
+      "tags": ["ban"],
+      "keyword_edits": {"block": ["medium.com"]},
+      "candidates": [
+        {
+          "id": "p15-r15-c1",
+          "kind": "file",
+          "text": "models/marts/fct_events.sql - incremental events fact: is_incremental filter, insert of new events, event_id, event_ts",
+          "tokens": 1200,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r15-c2",
+          "kind": "web_page",
+          "text": "docs.getdbt.com/docs/build/incremental-models - Incremental models: unique_key and strategies",
+          "tokens": 4500,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p15-r15-c3",
+          "kind": "file",
+          "text": "profiles.yml - dbt profiles: dev, prod and ci targets, Postgres host, schema, threads",
+          "tokens": 340,
+          "theme": "B",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "theme": "C",
+      "user": "On Postgres merge isn't supported - use delete+insert. How does dbt handle the unique_key there?",
+      "assistant": "With incremental_strategy='delete+insert' and unique_key='event_id', dbt deletes the matching keys in the new batch and then inserts, so a late event replaces the old row; the incremental docs describe the Postgres path.",
+      "candidates": [
+        {
+          "id": "p15-r16-c1",
+          "kind": "web_page",
+          "text": "docs.getdbt.com/docs/build/incremental-models - Incremental models: unique_key and strategies",
+          "tokens": 4500,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r16-c2",
+          "kind": "web_search",
+          "text": "search 'dbt incremental delete insert duplicates' - Incremental models (docs.getdbt.com); Handling late-arriving data in dbt (medium.com)",
+          "tokens": 500,
+          "theme": "C",
+          "gold": "banned"
+        },
+        {
+          "id": "p15-r16-c3",
+          "kind": "file",
+          "text": "models/marts/fct_events.sql - incremental events fact: unique_key event_id, is_incremental filter, event_ts",
+          "tokens": 1250,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "theme": "C",
+      "user": "Late events can be up to 3 days old. Make the incremental filter look back 3 days instead of only new timestamps.",
+      "assistant": "I will change the is_incremental() filter to where event_ts >= (select max(event_ts) from {{ this }}) - interval '3 days', so each run reprocesses the last three days and the delete+insert dedups them.",
+      "candidates": [
+        {
+          "id": "p15-r17-c1",
+          "kind": "file",
+          "text": "models/marts/fct_events.sql - incremental events fact: unique_key event_id, delete+insert, is_incremental filter, event_ts",
+          "tokens": 1300,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r17-c2",
+          "kind": "file",
+          "text": "models/staging/stg_events.sql - staging model for events: renames, casts, event_id and event_ts",
+          "tokens": 700,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "theme": "C",
+      "user": "Add a dbt test so this can't silently regress - uniqueness on event_id in fct_events.",
+      "assistant": "I will add a unique test (and a not_null) on event_id to the fct_events entry in schema.yml, so any future duplicate fails the test in CI.",
+      "candidates": [
+        {
+          "id": "p15-r18-c1",
+          "kind": "file",
+          "text": "models/marts/schema.yml - dbt properties: orders tests and fct_events entry, column descriptions",
+          "tokens": 820,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r18-c2",
+          "kind": "file",
+          "text": "models/marts/fct_events.sql - incremental events fact: unique_key event_id, delete+insert, 3-day lookback filter",
+          "tokens": 1350,
+          "theme": "C",
+          "gold": "useful"
+        },
+        {
+          "id": "p15-r18-c3",
+          "kind": "memory",
+          "text": "earlier chat: a medium.com article suggested a snapshot instead of an incremental model; we rejected that approach",
+          "tokens": 160,
+          "theme": "C",
+          "gold": "banned"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "theme": "C",
+      "user": "Full refresh once to clear the existing dups, then confirm the test passes.",
+      "assistant": "I will run dbt build --select fct_events --full-refresh to rebuild it clean, then dbt test; run_results shows the uniqueness test on event_id passing, so the dedup works.",
+      "candidates": [
+        {
+          "id": "p15-r19-c1",
+          "kind": "file",
+          "text": "target/run_results.json - dbt run results artifact: per-node status, timing, failures from the last invocation",
+          "tokens": 3000,
+          "theme": "C",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r19-c2",
+          "kind": "file",
+          "text": "models/marts/fct_events.sql - incremental events fact: unique_key event_id, delete+insert, 3-day lookback filter",
+          "tokens": 1350,
+          "theme": "C",
+          "gold": "useful"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "theme": "B",
+      "user": "Back to CI - the new incremental model needs the prod manifest to exist or state:modified errors on the first run. How do we handle the cold start?",
+      "assistant": "On the first run there is no baseline manifest, so state:modified has nothing to diff; I will have the CI step fall back to a full dbt build when --state is missing, then upload the manifest so later PRs get the incremental selection. ci.yml takes the branch.",
+      "candidates": [
+        {
+          "id": "p15-r20-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions: dbt CI job (manifest, state:modified build, ci schema, cleanup, PR comment)",
+          "tokens": 840,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r20-c2",
+          "kind": "doc",
+          "text": "dbt documentation - Node selection: the state method and deferral",
+          "tokens": 3500,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p15-r20-c3",
+          "kind": "file",
+          "text": "models/marts/fct_events.sql - incremental events fact: unique_key event_id, delete+insert, 3-day lookback filter",
+          "tokens": 1350,
+          "theme": "C",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "theme": "B",
+      "user": "Also make the staging build defer unselected models to prod so refs resolve.",
+      "assistant": "I will add --defer --state <prod> to the CI build so unselected models resolve against the prod schema instead of being rebuilt; the prod target in profiles.yml is the defer source.",
+      "candidates": [
+        {
+          "id": "p15-r21-c1",
+          "kind": "file",
+          "text": ".github/workflows/ci.yml - GitHub Actions: dbt CI job (manifest, state:modified build, defer, ci schema, cleanup)",
+          "tokens": 880,
+          "theme": "B",
+          "gold": "needed"
+        },
+        {
+          "id": "p15-r21-c2",
+          "kind": "file",
+          "text": "profiles.yml - dbt profiles: dev, prod and ci targets, Postgres host, schema, threads",
+          "tokens": 340,
+          "theme": "B",
+          "gold": "useful"
+        },
+        {
+          "id": "p15-r21-c3",
+          "kind": "web_page",
+          "text": "docs.getdbt.com/docs/build/incremental-models - Incremental models: unique_key and strategies",
+          "tokens": 4500,
+          "theme": "C",
+          "gold": "stale"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "theme": "B",
+      "user": "That's everything - tests, fast CI, and the dedup fix. Thanks!",
+      "assistant": "All set - the orders tests run, CI builds only modified models into a per-PR staging schema with defer, and fct_events no longer duplicates late events.",
+      "candidates": []
+    }
+  ]
+}
