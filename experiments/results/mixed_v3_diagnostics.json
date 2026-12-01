@@ -1,0 +1,184 @@
+{
+  "note": "diagnostic replays, not tested configurations",
+  "runs": {
+    "baseline": {
+      "candidates_kept": 0,
+      "needed_kept": 0,
+      "needed_total": 557,
+      "needed_recall_mean_over_dialogues": 0.0,
+      "needed_reasons": {
+        "too_long": 91,
+        "abandoned": 318,
+        "below_tau": 148
+      },
+      "all_reasons": {
+        "too_long": 212,
+        "below_tau": 277,
+        "abandoned": 530,
+        "blocked_keyword": 30
+      },
+      "shift": {
+        "tp": 47,
+        "fp": 360,
+        "fn": 2,
+        "tn": 7
+      },
+      "max_score": 0.2889
+    },
+    "no_rank_weight": {
+      "candidates_kept": 0,
+      "needed_kept": 0,
+      "needed_total": 557,
+      "needed_recall_mean_over_dialogues": 0.0,
+      "needed_reasons": {
+        "too_long": 91,
+        "abandoned": 318,
+        "below_tau": 148
+      },
+      "all_reasons": {
+        "too_long": 212,
+        "below_tau": 277,
+        "abandoned": 530,
+        "blocked_keyword": 30
+      },
+      "shift": {
+        "tp": 47,
+        "fp": 360,
+        "fn": 2,
+        "tn": 7
+      },
+      "max_score": 0.2889
+    },
+    "no_abandonment": {
+      "candidates_kept": 0,
+      "needed_kept": 0,
+      "needed_total": 557,
+      "needed_recall_mean_over_dialogues": 0.0,
+      "needed_reasons": {
+        "too_long": 226,
+        "below_tau": 331
+      },
+      "all_reasons": {
+        "too_long": 437,
+        "below_tau": 582,
+        "blocked_keyword": 30
+      },
+      "shift": {
+        "tp": 47,
+        "fp": 362,
+        "fn": 2,
+        "tn": 5
+      },
+      "max_score": 0.242
+    },
+    "no_length_skip": {
+      "candidates_kept": 0,
+      "needed_kept": 0,
+      "needed_total": 557,
+      "needed_recall_mean_over_dialogues": 0.0,
+      "needed_reasons": {
+        "below_tau": 239,
+        "abandoned": 318
+      },
+      "all_reasons": {
+        "below_tau": 489,
+        "abandoned": 530,
+        "blocked_keyword": 30
+      },
+      "shift": {
+        "tp": 47,
+        "fp": 360,
+        "fn": 2,
+        "tn": 7
+      },
+      "max_score": 0.2889
+    },
+    "no_budget": {
+      "candidates_kept": 0,
+      "needed_kept": 0,
+      "needed_total": 557,
+      "needed_recall_mean_over_dialogues": 0.0,
+      "needed_reasons": {
+        "too_long": 91,
+        "abandoned": 318,
+        "below_tau": 148
+      },
+      "all_reasons": {
+        "too_long": 212,
+        "below_tau": 277,
+        "abandoned": 530,
+        "blocked_keyword": 30
+      },
+      "shift": {
+        "tp": 47,
+        "fp": 360,
+        "fn": 2,
+        "tn": 7
+      },
+      "max_score": 0.2889
+    },
+    "no_rank_weight_and_no_abandonment": {
+      "candidates_kept": 0,
+      "needed_kept": 0,
+      "needed_total": 557,
+      "needed_recall_mean_over_dialogues": 0.0,
+      "needed_reasons": {
+        "too_long": 226,
+        "below_tau": 331
+      },
+      "all_reasons": {
+        "too_long": 437,
+        "below_tau": 582,
+        "blocked_keyword": 30
+      },
+      "shift": {
+        "tp": 47,
+        "fp": 362,
+        "fn": 2,
+        "tn": 5
+      },
+      "max_score": 0.2457
+    },
+    "gold_theme_labels": {
+      "candidates_kept": 0,
+      "needed_kept": 0,
+      "needed_total": 557,
+      "needed_recall_mean_over_dialogues": 0.0,
+      "needed_reasons": {
+        "too_long": 152,
+        "below_tau": 243,
+        "abandoned": 162
+      },
+      "all_reasons": {
+        "too_long": 319,
+        "below_tau": 403,
+        "abandoned": 297,
+        "blocked_keyword": 30
+      },
+      "shift": {
+        "tp": 36,
+        "fp": 9,
+        "fn": 13,
+        "tn": 358
+      },
+      "max_score": 0.2786
+    }
+  },
+  "decomposition": {
+    "needed_below_tau": 148,
+    "needed_below_tau_by_priority": {
+      "2": 16,
+      "1": 131,
+      "3": 1
+    },
+    "needed_below_tau_passing_without_rank_weight": 0,
+    "needed_below_tau_failing_even_without_rank_weight": 148,
+    "needed_abandoned": 318,
+    "needed_abandoned_outcome_without_abandonment": {
+      "below_tau": 183,
+      "too_long": 135
+    },
+    "baseline_max_score": 0.2889,
+    "baseline_scores_at_or_above_tau": 0
+  }
+}

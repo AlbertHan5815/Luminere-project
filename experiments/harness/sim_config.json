@@ -19,6 +19,15 @@
     "doc": 250,
     "memory": 20
   },
+  "preview_latency_ms": {
+    "file": 8,
+    "code_search": 20,
+    "web_search": 40,
+    "web_page": 15,
+    "doc": 12,
+    "memory": 5
+  },
+  "cli_command_tokens": 40,
   "prompt_cache_hit_rate": 0.0,
   "prices_usd_per_million": {
     "input": 3.0,

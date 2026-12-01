@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300">
+<rect width="100%" height="100%" fill="white"/>
+<text x="360.0" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">C3 decisions by gold label</text>
+<rect x="120.5" y="260.0" width="61.0" height="0.0" fill="#2c6e49"/>
+<rect x="120.5" y="176.4" width="61.0" height="83.6" fill="#9a9a9a"/>
+<rect x="120.5" y="65.2" width="61.0" height="111.2" fill="#9b2226"/>
+<text x="151.0" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="11">needed</text>
+<rect x="242.5" y="260.0" width="61.0" height="0.0" fill="#2c6e49"/>
+<rect x="242.5" y="195.3" width="61.0" height="64.7" fill="#9a9a9a"/>
+<rect x="242.5" y="149.8" width="61.0" height="45.5" fill="#9b2226"/>
+<text x="273.0" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="11">useful</text>
+<rect x="364.5" y="260.0" width="61.0" height="0.0" fill="#2c6e49"/>
+<rect x="364.5" y="248.5" width="61.0" height="11.5" fill="#9a9a9a"/>
+<rect x="364.5" y="245.0" width="61.0" height="3.5" fill="#9b2226"/>
+<text x="395.0" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="11">irrelevant</text>
+<rect x="486.5" y="260.0" width="61.0" height="0.0" fill="#2c6e49"/>
+<rect x="486.5" y="248.8" width="61.0" height="11.2" fill="#9a9a9a"/>
+<rect x="486.5" y="223.6" width="61.0" height="25.2" fill="#9b2226"/>
+<text x="517.0" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="11">stale</text>
+<rect x="608.5" y="260.0" width="61.0" height="0.0" fill="#2c6e49"/>
+<rect x="608.5" y="260.0" width="61.0" height="0.0" fill="#9a9a9a"/>
+<rect x="608.5" y="249.5" width="61.0" height="10.5" fill="#9b2226"/>
+<text x="639.0" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="11">banned</text>
+<line x1="90" y1="36" x2="90" y2="260" stroke="#333"/>
+<line x1="90" y1="260" x2="700" y2="260" stroke="#333"/>
+<rect x="500" y="30" width="12" height="12" fill="#2c6e49"/>
+<text x="518" y="41" font-family="Arial, sans-serif" font-size="11">keep</text>
+<rect x="500" y="46" width="12" height="12" fill="#9a9a9a"/>
+<text x="518" y="57" font-family="Arial, sans-serif" font-size="11">skip</text>
+<rect x="500" y="62" width="12" height="12" fill="#9b2226"/>
+<text x="518" y="73" font-family="Arial, sans-serif" font-size="11">block</text>
+</svg>

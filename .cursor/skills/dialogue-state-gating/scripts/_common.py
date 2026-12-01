@@ -330,6 +330,16 @@ def is_v2(config: dict[str, Any] | None) -> bool:
     return isinstance(config, dict) and str(config.get("version") or "") == "v2"
 
 
+def has_diagnostic(config: dict[str, Any] | None, name: str) -> bool:
+    """True when a config lifts restriction `name`; `diagnostic` may be one name or a list."""
+    if not isinstance(config, dict):
+        return False
+    value = config.get("diagnostic")
+    if isinstance(value, (list, tuple)):
+        return name in value
+    return value == name
+
+
 _CAMEL_BOUNDARY = re.compile(r"([a-z0-9])([A-Z])")
 _CAMEL_ACRONYM = re.compile(r"([A-Z]+)([A-Z][a-z])")
 _IDENT_DELIMS = re.compile(r"[/\\._\-]+")
@@ -497,7 +507,10 @@ def score_snippet(
             sim = embedding_cosine(text, label)
         else:
             sim = max(lexical_overlap(text, label), ngram_cosine(text, label) * 0.5)
-        weighted = sim * ranked_weight(priority)
+        # Diagnostic only. A missing config, or a v1 config with no diagnostic
+        # key, keeps the rank weight inside the score.
+        ignore_rank = has_diagnostic(config, "no_rank")
+        weighted = sim if ignore_rank else sim * ranked_weight(priority)
         details.append(
             {
                 "theme_id": theme.get("id"),

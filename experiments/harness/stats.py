@@ -116,6 +116,29 @@ def bootstrap_median_diff_ci(
     }
 
 
+def holm(pvalues: dict[str, float], alpha: float = 0.05) -> dict[str, dict]:
+    """Holm step-down adjustment. A hypothesis is rejected only if it and every
+    smaller p-value meet their step thresholds. Later hypotheses stay unrejected
+    once one step fails.
+    """
+    ordered = sorted(pvalues.items(), key=lambda item: (item[1], item[0]))
+    m = len(ordered)
+    out: dict[str, dict] = {}
+    still = True
+    for index, (name, p) in enumerate(ordered):
+        threshold = alpha / (m - index)
+        reject = bool(still and p <= threshold + 1e-15)
+        if not reject:
+            still = False
+        out[name] = {
+            "p": p,
+            "threshold": threshold,
+            "rank": index + 1,
+            "rejected": reject,
+        }
+    return out
+
+
 def paired_report(x: Sequence[float], y: Sequence[float], cfg: dict) -> dict:
     wx = wilcoxon_signed_rank(x, y)
     ci = bootstrap_median_diff_ci(

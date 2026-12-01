@@ -146,7 +146,13 @@ def _update_themes_off(d: Path, text: str, scorer: str | None, config: dict) -> 
     }
 
 
-def _update_from_turn_v2(d: Path, text: str, scorer: str | None, config: dict) -> dict:
+def _update_from_turn_v2(
+    d: Path,
+    text: str,
+    scorer: str | None,
+    config: dict,
+    label_override: list[str] | None = None,
+) -> dict:
     """v2 turn: cue-plus-distance shift demotes P1 and does not pin or abandon."""
     if not bool(config.get("use_themes", True)):
         return _update_themes_off(d, text, scorer, config)
@@ -166,7 +172,7 @@ def _update_from_turn_v2(d: Path, text: str, scorer: str | None, config: dict) -
     p1 = None
     if ranked_before:
         p1 = next((n for n in themes["nodes"] if n["id"] == ranked_before[0]["id"]), None)
-    labels = C.extract_theme_candidates(text)
+    labels = list(label_override) if label_override is not None else C.extract_theme_candidates(text)
     shift = C.detect_shift(text, p1, labels, scorer, config)
 
     freeze_ids = {p1["id"]} if shift["detected"] and p1 is not None else set()
@@ -217,10 +223,15 @@ def _update_from_turn_v2(d: Path, text: str, scorer: str | None, config: dict) -
     }
 
 
-def update_from_turn(d: Path, text: str, scorer: str | None = None) -> dict:
+def update_from_turn(
+    d: Path,
+    text: str,
+    scorer: str | None = None,
+    label_override: list[str] | None = None,
+) -> dict:
     config = C.load_gate_config(d)
     if C.is_v2(config):
-        return _update_from_turn_v2(d, text, scorer, config or {})
+        return _update_from_turn_v2(d, text, scorer, config or {}, label_override)
     themes = C.load_themes(d)
     memory = C.load_memory(d)
     keywords = C.load_keywords(d)
@@ -233,7 +244,7 @@ def update_from_turn(d: Path, text: str, scorer: str | None = None) -> dict:
     p1 = None
     if ranked_before:
         p1 = next((n for n in themes["nodes"] if n["id"] == ranked_before[0]["id"]), None)
-    labels = C.extract_theme_candidates(text)
+    labels = list(label_override) if label_override is not None else C.extract_theme_candidates(text)
     shift = C.detect_shift(text, p1, labels, scorer)
 
     attached = []
@@ -246,7 +257,10 @@ def update_from_turn(d: Path, text: str, scorer: str | None = None) -> dict:
             new_nodes.append(node)
 
     red_events: list[dict] = []
-    if shift["detected"] and p1 is not None:
+    # diagnostic "no_abandon" is off unless a v1 config asks for it. A missing
+    # config leaves this false, so the archived abandon path is unchanged.
+    no_abandon = C.has_diagnostic(config, "no_abandon")
+    if shift["detected"] and p1 is not None and not no_abandon:
         roots = [
             n for n in new_nodes
             if n.get("role") != "subtopic" and n["id"] != p1["id"]

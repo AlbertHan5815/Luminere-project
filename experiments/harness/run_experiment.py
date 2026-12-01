@@ -203,6 +203,7 @@ def account_c3(
     accounting: str,
     cli_ms_turn: float | None = None,
     cli_ms_fetch: float | None = None,
+    before_fetch: bool = False,
 ) -> dict:
     cap = None if accounting == "designed" else cfg["c0_output_cap_tokens"]
     window = Window(cfg["context_window_tokens"], cap)
@@ -253,11 +254,19 @@ def account_c3(
                     )
                     kinds.append(cand["kind"])
             window.overhead += gated.get("turn_json_tokens", 0) + gated.get("fetch_json_tokens", 0)
+            if before_fetch:
+                cli_tok = int(cfg.get("cli_command_tokens", 0))
+                window.overhead += sum(
+                    C.estimate_tokens(c.get("text") or "") + cli_tok for c in fetched
+                )
             window.evict()
             n_fetch = max(1, gated["n_cand"]) if not gated["clarify"] else 1
             gate_ms = (cli_ms_turn or 0.0) + n_fetch * (cli_ms_fetch or 0.0)
             if cli_ms_turn is None:
                 gate_ms = gated["gate_ms_inprocess"]
+        if before_fetch and not gated.get("clarify"):
+            preview = cfg.get("preview_latency_ms") or {}
+            gate_ms += sum(float(preview.get(c.get("kind"), 10)) for c in fetched)
         billed = window.total()
         window.chat += C.estimate_tokens(rnd["assistant"])
         stale_in = sum(f["tokens_in_context"] for f in window.frags if f["gold"] == "stale")
@@ -291,6 +300,7 @@ def replay_c3(
     drop_noise: bool = False,
     gate_config: dict | None = None,
     write_artifacts: bool = True,
+    label_for_round=None,
 ) -> list[dict]:
     """Replay one dialogue through the skill.
 
@@ -306,7 +316,8 @@ def replay_c3(
     rounds_out = []
     for rnd in dialogue["rounds"]:
         t0 = time.perf_counter()
-        turn = TT.update_from_turn(data_dir, rnd["user"], "lexical")
+        override = label_for_round(rnd) if label_for_round is not None else None
+        turn = TT.update_from_turn(data_dir, rnd["user"], "lexical", label_override=override)
         for event in turn.get("abandoned_events") or []:
             event = dict(event)
             event["t"] = turn["turn"]
@@ -429,6 +440,12 @@ def _aggregate(dialogue: dict, condition: str, rounds_out: list[dict], cfg: dict
     billed_out = cfg["decode_tokens_per_round"] * len(rounds_out)
     n_needed = sum(r["needed"] for r in rounds_out)
     n_needed_kept = sum(r["needed_kept"] for r in rounds_out)
+    needed_rounds = [r for r in rounds_out if r["needed"] > 0]
+    capped = 0
+    for rnd in rounds_out:
+        for cand in rnd["fetches"]:
+            if int(cand.get("tokens_kept") or 0) > 0:
+                capped += min(int(cand["tokens"]), 8000)
     clears = [v for v in stale_clear.values() if v is not None]
     never = sum(1 for v in stale_clear.values() if v is None)
     return {
@@ -438,6 +455,12 @@ def _aggregate(dialogue: dict, condition: str, rounds_out: list[dict], cfg: dict
         "rounds": len(rounds_out),
         "tokens_proposed": sum(r["tokens_proposed"] for r in rounds_out),
         "tokens_kept": sum(r["tokens_kept"] for r in rounds_out),
+        "tokens_kept_capped": capped,
+        "rounds_with_needed": len(needed_rounds),
+        "rounds_zero_needed": sum(1 for r in rounds_out if r["needed"] == 0),
+        "answerable_given_needed": (
+            sum(r["answerable"] for r in needed_rounds) / len(needed_rounds) if needed_rounds else 1.0
+        ),
         "tool_calls": sum(r["tool_calls"] for r in rounds_out),
         "n_irrelevant_fetched": sum(r["n_irrelevant_fetched"] for r in rounds_out),
         "n_stale_fetched": sum(r["n_stale_fetched"] for r in rounds_out),
@@ -445,6 +468,7 @@ def _aggregate(dialogue: dict, condition: str, rounds_out: list[dict], cfg: dict
         "needed_recall": (n_needed_kept / n_needed) if n_needed else 1.0,
         "rounds_answerable": sum(r["answerable"] for r in rounds_out) / len(rounds_out),
         "mean_context_tokens": S.mean([r["context_tokens"] for r in rounds_out]),
+        "median_context_tokens": S.median([r["context_tokens"] for r in rounds_out]),
         "max_context_tokens": max(r["context_tokens"] for r in rounds_out),
         "mean_stale_in_context": S.mean([r["stale_in_context"] for r in rounds_out]),
         "mean_response_ms": S.mean([r["response_ms"] for r in rounds_out]),

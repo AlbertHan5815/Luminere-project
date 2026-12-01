@@ -193,7 +193,10 @@ def gate_candidate(
     block_hits = [h for h in hits if h["kind"] == "block"]
     allow_hits = [h for h in hits if h["kind"] == "allow"]
 
-    score, meta = C.score_snippet(text, ranked, keywords, scorer)
+    # Pass config only for the rank-weight diagnostic. Every other v1 call,
+    # including a version-v1 file with no diagnostic key, scores as before.
+    score_config = config if C.has_diagnostic(config, "no_rank") else None
+    score, meta = C.score_snippet(text, ranked, keywords, scorer, score_config)
     chosen_id = theme_id or meta.get("theme_id")
     theme = next((t for t in ranked if t.get("id") == chosen_id), None)
     if theme is None and ranked:
@@ -257,7 +260,8 @@ def gate_candidate(
                 reason = "redundant with kept fragment"
                 break
         else:
-            if tokens_proposed > C.MAX_SNIPPET_TOKENS:
+            length_limit = 10**12 if C.has_diagnostic(config, "no_length") else C.MAX_SNIPPET_TOKENS
+            if tokens_proposed > length_limit:
                 decision, color = "skip", "grey"
                 reason = f"too long ({tokens_proposed} tokens)"
             elif score < tau:
@@ -269,7 +273,7 @@ def gate_candidate(
                 share = float((theme or {}).get("budget_share") or 0.2)
                 cap = total * share
                 already = int(used.get(str(min(priority, 3)), 0))
-                if already + tokens_proposed > cap and already > 0:
+                if not C.has_diagnostic(config, "no_budget") and already + tokens_proposed > cap and already > 0:
                     decision, color = "skip", "grey"
                     reason = f"budget exhausted for P{priority}"
 
